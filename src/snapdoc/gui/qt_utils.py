@@ -9,10 +9,12 @@ from PySide6.QtGui import QImage, QPixmap
 
 
 def pil_to_pixmap(img: Image.Image) -> QPixmap:
+    # BMP is uncompressed, so it's fast for big screenshots; PNG keeps transparency (icons).
+    fmt = "PNG" if img.mode == "RGBA" else "BMP"
     buf = io.BytesIO()
-    img.save(buf, "BMP")  # BMP is uncompressed, so this is fast and lossless
+    img.save(buf, fmt)
     pm = QPixmap()
-    pm.loadFromData(buf.getvalue(), "BMP")
+    pm.loadFromData(buf.getvalue(), fmt)
     return pm
 
 

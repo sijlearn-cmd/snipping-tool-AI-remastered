@@ -12,7 +12,24 @@ Capture screenshots step by step while you walk through a flow, reorder and capt
 - Autosave after every change, with a backup copy; the last session reopens on launch
 - Command-line report builder for automated test screenshots (Playwright etc.)
 
-## Windows setup (easiest)
+## Install on Windows (no Python needed)
+
+1. Download **`SnapDoc-Setup-<version>.exe`** (from the Releases page, or from the latest
+   *build-windows* run under **Actions → Artifacts**; artifacts arrive as a .zip, so unzip it first).
+2. Double-click it. Windows may say **"Windows protected your PC"** because the installer isn't
+   code-signed yet: click **More info → Run anyway**.
+3. Click through the installer (no administrator rights needed). Start SnapDoc from the **Start menu**.
+4. To remove it: **Settings → Apps → Installed apps → SnapDoc → Uninstall**.
+
+Prefer no installer? Download **`SnapDoc-<version>-portable.zip`**, unzip it anywhere and run `SnapDoc.exe`.
+
+**No Microsoft Word?** PDF reports open in any browser (Edge, Chrome). To open the Word (.docx) report,
+use the free [LibreOffice](https://www.libreoffice.org/download/download/), or upload it to Google Docs
+or Word for the web (free with a Microsoft account).
+
+If something goes wrong, the details are in `Documents\SnapDoc\snapdoc.log`.
+
+## Run from the repository (Windows)
 
 1. Install **Python 3.11 or newer** from https://www.python.org/downloads/ and tick **"Add python.exe to PATH"** during install.
 2. Download this repository (green **Code** button → *Download ZIP*) and unzip it, or `git clone` it.
@@ -56,16 +73,23 @@ pytest -q
 
 On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` (CI does this). GitHub Actions runs lint and tests on every push and pull request and uploads a sample report (docx + pdf) as a downloadable artifact.
 
-## Build a Windows .exe
+## Build the Windows app and installer
 
-On a Windows PC, inside the activated `.venv`:
+GitHub builds it automatically: every push runs `.github/workflows/build-windows.yml` on a Windows
+machine, which builds the app, installs it silently, runs `SnapDoc.exe --self-test`, uninstalls it, and
+uploads the installer and portable zip as artifacts. Pushing a tag such as `v0.2.0` also publishes a
+GitHub Release with both files.
+
+To build locally on a Windows PC, inside the activated `.venv`:
 
 ```bash
 pip install -e ".[build]"
 pyinstaller packaging/snapdoc.spec
+dist\SnapDoc\SnapDoc.exe --self-test selftest-out
 ```
 
-The app is created in `dist\SnapDoc\`. Start `dist\SnapDoc\SnapDoc.exe`, or zip the whole `dist\SnapDoc` folder to give it to colleagues (they don't need Python).
+The app is created in `dist\SnapDoc\`. For the installer, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run
+`iscc /DAppVersion=0.2.0 packaging\installer.iss` (output: `dist\SnapDoc-Setup-0.2.0.exe`).
 
 ## Reports from automated tests
 

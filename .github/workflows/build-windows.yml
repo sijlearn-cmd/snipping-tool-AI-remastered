@@ -1,0 +1,100 @@
+# Builds the Windows app on a real Windows machine and checks it like a customer would:
+# install it, run it, uninstall it. Download the result from the run page ("Artifacts").
+# Pushing a tag like v0.2.0 also publishes it as a GitHub Release.
+name: build-windows
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:   # adds a "Run workflow" button on the Actions tab
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # only used to attach files to a Release on tag pushes
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install SnapDoc and PyInstaller
+        run: pip install ".[build]"
+
+      - name: Read version
+        shell: pwsh
+        run: |
+          $v = python -c "import snapdoc; print(snapdoc.__version__)"
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "SnapDoc version $v"
+
+      - name: Build app folder (PyInstaller)
+        run: pyinstaller --noconfirm packaging/snapdoc.spec
+
+      - name: Check the built app can export (self-test)
+        shell: pwsh
+        run: |
+          # A windowed .exe doesn't make PowerShell wait, so Start-Process -Wait is needed.
+          $p = Start-Process dist\SnapDoc\SnapDoc.exe -ArgumentList '--self-test', "$PWD\selftest-built" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+          Get-ChildItem selftest-built\sample.docx, selftest-built\sample.pdf
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" packaging\installer.iss'
+
+      - name: Install, run and uninstall like a customer
+        shell: pwsh
+        run: |
+          $setup = "dist\SnapDoc-Setup-$env:VERSION.exe"
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\SnapDoc\SnapDoc.exe"
+          if (-not (Test-Path $exe)) { throw "SnapDoc.exe not found after install at $exe" }
+          $p = Start-Process $exe -ArgumentList '--self-test', "$PWD\selftest-installed" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installed app self-test failed ($($p.ExitCode))" }
+          Get-ChildItem selftest-installed\sample.docx, selftest-installed\sample.pdf
+          Start-Process "$env:LOCALAPPDATA\Programs\SnapDoc\unins000.exe" -ArgumentList '/VERYSILENT' -Wait
+          if (Test-Path $exe) { throw "Uninstall left SnapDoc.exe behind" }
+
+      - name: Make portable zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\SnapDoc -DestinationPath "dist\SnapDoc-$env:VERSION-portable.zip"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnapDoc-Setup-${{ env.VERSION }}
+          path: dist/SnapDoc-Setup-${{ env.VERSION }}.exe
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnapDoc-${{ env.VERSION }}-portable
+          path: dist/SnapDoc-${{ env.VERSION }}-portable.zip
+
+      - name: Upload sample report made by the installed app
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-report-from-installed-app
+          path: |
+            selftest-installed/sample.docx
+            selftest-installed/sample.pdf
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SnapDoc-Setup-${{ env.VERSION }}.exe
+            dist/SnapDoc-${{ env.VERSION }}-portable.zip

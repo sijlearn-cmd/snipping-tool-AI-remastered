@@ -89,6 +89,21 @@ request means something broke before it reaches `main`.
 PyInstaller copies Python, the libraries and SnapDoc into one folder with `SnapDoc.exe`, so
 colleagues can run it without installing Python. The recipe is `packaging/snapdoc.spec`.
 
+## 11. Installers and smoke tests
+A **customer** never sees the code. They get an **installer** (`SnapDoc-Setup.exe`), made in two steps:
+1. **PyInstaller** bundles Python + libraries + SnapDoc into a folder with `SnapDoc.exe` (`packaging/snapdoc.spec`).
+2. **Inno Setup** wraps that folder into one setup file that adds a Start-menu entry and an uninstaller
+   (`packaging/installer.iss`).
+
+Bundling can silently drop files a library needs at runtime. That really happened here: Word export
+worked in the tests but crashed in the bundled app because python-docx's template files were missing.
+A **smoke test** catches this kind of bug: a quick "does it basically work?" run of the *real* product.
+`SnapDoc.exe --self-test` exports a sample report, and `build-windows.yml` runs it on the installed
+copy, just as a customer would get it.
+
+**Code signing**: Windows warns about installers from unknown publishers ("Windows protected your
+PC"). Paid signing certificates remove that warning; until then, testers click *More info → Run anyway*.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

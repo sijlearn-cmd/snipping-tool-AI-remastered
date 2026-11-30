@@ -19,7 +19,9 @@ Where things live (open only the file the task needs):
 | Main window (toolbar, list, settings form) | `src/snapdoc/gui/main_window.py` |
 | Region overlay, preview, Qt helpers | `src/snapdoc/gui/region_selector.py`, `preview.py`, `qt_utils.py` |
 | Tests (one file per module) | `tests/test_<module>.py`, fixtures in `tests/conftest.py` |
-| CI / packaging / sample report | `.github/workflows/tests.yml`, `packaging/snapdoc.spec`, `scripts/make_sample_report.py` |
+| CI / sample report | `.github/workflows/tests.yml`, `src/snapdoc/selftest.py` |
+| Windows app + installer | `.github/workflows/build-windows.yml`, `packaging/snapdoc.spec`, `packaging/installer.iss`, `src/snapdoc/icon.py` |
+| App entry, logging, `--self-test` | `src/snapdoc/gui/app.py` |
 
 Rules of the design: nothing outside `gui/` imports Qt (enforced by `tests/test_architecture.py`).
 New export formats go in `export/` and are registered in `export/__init__.py:EXPORTERS`.
@@ -29,13 +31,16 @@ Commands (after `pip install -e ".[dev]"`):
 - Tests: `QT_QPA_PLATFORM=offscreen pytest -q`
 - Lint: `ruff check .`
 - Sample report: `python scripts/make_sample_report.py sample-report`
-- Windows exe: `pyinstaller packaging/snapdoc.spec`
+- Windows exe: `pyinstaller packaging/snapdoc.spec`, then `dist/SnapDoc/SnapDoc --self-test out`
 
 Gotchas:
 - Linux containers need `libegl1 libxkbcommon0 libgl1` for Qt offscreen.
 - GUI tests: a modal `QMessageBox` hangs the run; monkeypatch it or avoid the code path.
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
 - Region capture uses one overlay per screen; selection can't span two monitors.
+- Libraries that read their own files at runtime need `collect_data_files` in the spec (python-docx
+  also needs `pyz+py`). Always check a new build with `--self-test`.
+- The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Session rules (follow in every session)
 - One roadmap item or one bug per session. Read ROADMAP.md first, then work on the item I name,

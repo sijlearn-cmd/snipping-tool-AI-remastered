@@ -6,6 +6,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 ## Done
 - [x] Foundation: package layout, DPI-correct region capture, autosave with backup, clear OS
   permission errors, tests, CI, PyInstaller spec, CLAUDE.md / LEARNING.md
+- [x] Windows installer + portable zip built and smoke-tested by CI (`build-windows.yml`)
 
 ## Phase 1 - Core evidence
 - [ ] **Annotate: rectangle, arrow, text, highlight (editable before export)** (L)
@@ -61,6 +62,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - Region selection across two monitors (today it stays inside one screen). (M)
 - Undo/redo for delete and reorder; a "Trash" to restore deleted steps (files are kept on disk). (M)
 - Smaller Windows build: exclude unused Qt libraries from the PyInstaller output (~220 MB now). (S)
-- Signed Windows installer (MSI/Inno Setup) and auto-update check. (M)
+- Code-sign the installer (removes the "Windows protected your PC" warning); auto-update check. (M)
+- In-app "Open Word report" fallback: if no app opens .docx, offer to open the PDF instead. (S)
 - Wayland support via the xdg-desktop-portal Screenshot API. (L)
 - Searchable session browser (open past sessions by title/date). (M)
