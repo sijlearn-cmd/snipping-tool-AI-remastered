@@ -104,6 +104,35 @@ copy, just as a customer would get it.
 **Code signing**: Windows warns about installers from unknown publishers ("Windows protected your
 PC"). Paid signing certificates remove that warning; until then, testers click *More info → Run anyway*.
 
+## 12. Designing for change (the 0.3.0 restructure)
+- **Model and view kept apart.** `document.py` holds the data and the rules (add, move, annotate).
+  The panels in `gui/` only *show* data and *report* what the user did, through signals.
+  `main_window.py` connects the two. This split is the idea behind MVC (Model–View–Controller),
+  the most common structure for desktop apps.
+- **Non-destructive editing.** Highlights, boxes and resizes are saved as small records
+  (`{"kind": "highlight", "x": 10, ...}`) next to the untouched screenshot, and only drawn when a
+  report is exported. Professional photo editors work the same way: everything stays undoable.
+- **Plug-in registry.** `imaging/registry.py` keeps a dictionary from a name (`"box"`) to a class.
+  A new annotation type registers itself with `@ANNOTATIONS.register`; saving, loading and export
+  work without changes elsewhere. This is the *open/closed principle*: open to extension,
+  closed to modification.
+- **Configuration as data.** Report templates and toolbar buttons are lists of values, not code.
+  A new template is a few lines of JSON; a new button is one `ActionSpec` line plus its handler.
+- **Schema versioning.** `session.json` has a `version` number. New fields get defaults, so files
+  saved by older versions still open, and unknown future annotation types are kept, not lost.
+
+## 13. Professional project tooling
+- **Formatter** (`ruff format`): one automatic code style, so diffs only show real changes.
+- **Type checker** (`mypy`): reads the type hints (`def fit_image(px_size: tuple[int, int]) ...`)
+  and reports mismatches before the code runs. It found 8 small issues on its first run.
+- **pre-commit hooks**: run the formatter and linter automatically on every `git commit`.
+- **CI matrix**: the same tests run on Python 3.11, 3.12 and 3.13 in parallel.
+- **Dependabot**: opens pull requests when a library has an update, so security fixes aren't missed.
+- **CHANGELOG + Semantic Versioning**: `MAJOR.MINOR.PATCH`. New features bump MINOR (0.2 → 0.3),
+  bug fixes bump PATCH, incompatible changes bump MAJOR.
+- **Size guard**: a test fails when a file passes 300 lines, forcing a split before a file becomes
+  a "hotspot" that every change (and every AI session) has to read.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

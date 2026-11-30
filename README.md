@@ -8,7 +8,9 @@ Capture screenshots step by step while you walk through a flow, reorder and capt
 - Sharp screenshots: lossless PNG at the screen's native resolution, correct on high-DPI and mixed-scaling multi-monitor setups
 - Capture delay for menus and tooltips; choose which screen to capture
 - Drag to reorder, caption each step, import existing images
+- Mark up screenshots with **Highlight** and **Box**; marks stay editable and never change the original
 - Word and PDF export: cover table (date, tester, environment), one step per page, header/footer, "Page X of Y", optional watermark
+- **Report templates**: Letter or A4, portrait or landscape, compact margins, or your own (JSON in `Documents/SnapDoc/templates/`)
 - Autosave after every change, with a backup copy; the last session reopens on launch
 - Command-line report builder for automated test screenshots (Playwright etc.)
 
@@ -47,6 +49,9 @@ macOS: double-click `run_mac.command` (first time: right-click → Open). Linux 
 | Caption a step | Select it, type in the box under the preview |
 | Reorder | Drag in the list, or ▲ / ▼ |
 | Remove | Select, press **Delete** |
+| Highlight / box something | Click *Highlight* or *Box* above the preview, then drag over the area |
+| Remove marks | *Clear marks* |
+| Page size / layout | *Report settings → Template* |
 | Watermark | *Watermark: ON/OFF* button (the preview shows it live) |
 | Add existing screenshots | *Import Images…* |
 | Export | *Export Word* / *Export PDF* |
@@ -67,9 +72,13 @@ snapdoc                          # or: python -m snapdoc
 ## Run the tests
 
 ```bash
+ruff format --check .
 ruff check .
+mypy
 pytest -q
 ```
+
+Optional: `pre-commit install` runs the formatter and linter automatically on every commit.
 
 On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` (CI does this). GitHub Actions runs lint and tests on every push and pull request and uploads a sample report (docx + pdf) as a downloadable artifact.
 
@@ -77,7 +86,7 @@ On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` (CI does this). GitHu
 
 GitHub builds it automatically: every push runs `.github/workflows/build-windows.yml` on a Windows
 machine, which builds the app, installs it silently, runs `SnapDoc.exe --self-test`, uninstalls it, and
-uploads the installer and portable zip as artifacts. Pushing a tag such as `v0.2.0` also publishes a
+uploads the installer and portable zip as artifacts. Pushing a tag such as `v0.3.0` also publishes a
 GitHub Release with both files.
 
 To build locally on a Windows PC, inside the activated `.venv`:
@@ -89,7 +98,7 @@ dist\SnapDoc\SnapDoc.exe --self-test selftest-out
 ```
 
 The app is created in `dist\SnapDoc\`. For the installer, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run
-`iscc /DAppVersion=0.2.0 packaging\installer.iss` (output: `dist\SnapDoc-Setup-0.2.0.exe`).
+`iscc /DAppVersion=0.3.0 packaging\installer.iss` (output: `dist\SnapDoc-Setup-0.3.0.exe`).
 
 ## Reports from automated tests
 
@@ -110,4 +119,7 @@ snapdoc-report path/to/screenshots --title "Checkout flow" --pdf --watermark DRA
 
 ## Project layout
 
-See [CLAUDE.md](CLAUDE.md) for a map of the code, [ROADMAP.md](ROADMAP.md) for planned features, and [LEARNING.md](LEARNING.md) for beginner explanations of how it all works.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organised, and recipes for adding buttons, markup tools, templates and export formats
+- [CLAUDE.md](CLAUDE.md): file map for AI coding sessions
+- [ROADMAP.md](ROADMAP.md): planned features · [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- [LEARNING.md](LEARNING.md): beginner explanations of how it all works
