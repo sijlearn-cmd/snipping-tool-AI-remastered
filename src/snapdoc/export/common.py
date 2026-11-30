@@ -1,4 +1,5 @@
 """Helpers shared by every export format (DRY: written once, used by docx and pdf)."""
+
 from __future__ import annotations
 
 import datetime as _dt

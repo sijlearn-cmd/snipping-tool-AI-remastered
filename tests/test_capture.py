@@ -1,4 +1,5 @@
 """Platform checks: clear errors for macOS permission and Linux Wayland."""
+
 import pytest
 
 from snapdoc import capture

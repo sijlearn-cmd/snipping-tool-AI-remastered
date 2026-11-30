@@ -1,4 +1,5 @@
 """Session storage: save, load, backups and damaged files."""
+
 import json
 import os
 from pathlib import Path

@@ -3,6 +3,7 @@
 No GUI code here, so it is easy to test and reuse. The GUI calls these
 functions every time something changes (autosave).
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -68,8 +69,10 @@ def to_dict(session: Session) -> dict:
         "version": FORMAT_VERSION,
         "settings": session.settings.to_dict(),
         # Store file names, not full paths, so a session folder can be moved or copied.
-        "steps": [{"file": Path(s.image_path).name, "caption": s.caption, "captured_at": s.captured_at}
-                  for s in session.steps],
+        "steps": [
+            {"file": Path(s.image_path).name, "caption": s.caption, "captured_at": s.captured_at}
+            for s in session.steps
+        ],
     }
 
 

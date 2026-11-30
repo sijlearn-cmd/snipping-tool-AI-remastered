@@ -4,6 +4,7 @@ Used by:
 - `snapdoc --self-test <folder>`: proves an installed copy can export (the Windows build runs it);
 - `scripts/make_sample_report.py`: the sample report CI uploads.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -43,10 +44,16 @@ def run(out_dir: str | Path) -> list[Path]:
         p = out / "images" / f"{i:02d}.png"
         fake_screenshot(size, color, caption).save(p)
         steps.append(Step(str(p), caption))
-    s = ReportSettings(title="Sample: Checkout flow", tester="CI Bot", environment="Chrome 131 / Staging",
-                       description="Sample report generated automatically to check the layout.",
-                       header_text="SnapDoc sample", footer_text="Confidential – Internal use",
-                       watermark_on=True, watermark_text="SAMPLE")
+    s = ReportSettings(
+        title="Sample: Checkout flow",
+        tester="CI Bot",
+        environment="Chrome 131 / Staging",
+        description="Sample report generated automatically to check the layout.",
+        header_text="SnapDoc sample",
+        footer_text="Confidential – Internal use",
+        watermark_on=True,
+        watermark_text="SAMPLE",
+    )
     paths = [out / "sample.docx", out / "sample.pdf"]
     export_docx(steps, s, str(paths[0]))
     export_pdf(steps, s, str(paths[1]))

@@ -4,6 +4,7 @@ so screenshots stay sharp on high-DPI / Retina displays.
 No Qt here. The GUI decides *what* to capture; this module only grabs pixels
 and explains clearly when the operating system won't allow it.
 """
+
 from __future__ import annotations
 
 import os
@@ -31,7 +32,7 @@ MAC_PERMISSION_MSG = (
 )
 WAYLAND_MSG = (
     "This Linux desktop uses Wayland, which blocks apps from taking screenshots directly.\n\n"
-    "Log out, pick an \"Xorg\" / \"X11\" session on the login screen (e.g. \"Ubuntu on Xorg\"), "
+    'Log out, pick an "Xorg" / "X11" session on the login screen (e.g. "Ubuntu on Xorg"), '
     "and start SnapDoc again. You can still use Import Images… for screenshots taken elsewhere."
 )
 
@@ -54,8 +55,11 @@ def mac_screen_permission() -> bool | None:
         return None
 
 
-def check_supported(platform: str | None = None, env: Mapping[str, str] | None = None,
-                    mac_permission: Callable[[], bool | None] = mac_screen_permission) -> None:
+def check_supported(
+    platform: str | None = None,
+    env: Mapping[str, str] | None = None,
+    mac_permission: Callable[[], bool | None] = mac_screen_permission,
+) -> None:
     """Raise CaptureError with a helpful message if capture can't work here.
 
     The arguments exist so tests can pretend to be another OS.
@@ -67,8 +71,9 @@ def check_supported(platform: str | None = None, env: Mapping[str, str] | None =
         if wayland:
             raise CaptureError(WAYLAND_MSG)
         if not env.get("DISPLAY"):
-            raise CaptureError("No X11 display found (the DISPLAY variable is empty), so there is "
-                               "no screen to capture.")
+            raise CaptureError(
+                "No X11 display found (the DISPLAY variable is empty), so there is no screen to capture."
+            )
     elif platform == "darwin":
         if mac_permission() is False:
             raise CaptureError(MAC_PERMISSION_MSG)
@@ -79,8 +84,11 @@ def list_monitors() -> list[MonitorInfo]:
     if not mss:
         return []
     with mss.mss() as s:
-        return [MonitorInfo(i, m["left"], m["top"], m["width"], m["height"])
-                for i, m in enumerate(s.monitors) if i > 0]
+        return [
+            MonitorInfo(i, m["left"], m["top"], m["width"], m["height"])
+            for i, m in enumerate(s.monitors)
+            if i > 0
+        ]
 
 
 def monitor_count() -> int:
@@ -100,6 +108,7 @@ def grab(monitor: int = 0) -> Image.Image:
                 shot = s.grab(mon)
                 return Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
         from PIL import ImageGrab
+
         return ImageGrab.grab(all_screens=(monitor == 0)).convert("RGB")
     except CaptureError:
         raise

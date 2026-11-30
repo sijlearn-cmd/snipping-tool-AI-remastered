@@ -1,7 +1,8 @@
 """Kept for backwards compatibility: same as the `snapdoc-report` command.
 
-    python report_from_folder.py path/to/screenshots --title "Checkout flow" --pdf
+python report_from_folder.py path/to/screenshots --title "Checkout flow" --pdf
 """
+
 import sys
 from pathlib import Path
 

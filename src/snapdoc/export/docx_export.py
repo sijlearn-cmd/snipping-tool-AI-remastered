@@ -1,4 +1,5 @@
 """Word (.docx) export. No GUI code here, so scripts and tests can use it directly."""
+
 from __future__ import annotations
 
 from PIL import Image
@@ -72,8 +73,7 @@ _WATERMARK_XML = """
 
 
 def _xml_escape(text: str) -> str:
-    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                .replace('"', "&quot;"))
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
@@ -104,8 +104,9 @@ def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
         r.font.size = Pt(9)
         r.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
     if s.watermark_on and s.watermark_text.strip():
-        sec.header._element.append(parse_xml(
-            _WATERMARK_XML.replace("{text}", _xml_escape(s.watermark_text.strip()))))
+        sec.header._element.append(
+            parse_xml(_WATERMARK_XML.replace("{text}", _xml_escape(s.watermark_text.strip())))
+        )
 
     # Footer
     fp = sec.footer.paragraphs[0]
@@ -131,8 +132,10 @@ def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
         cells[0].text, cells[1].text = k, v
         cells[0].paragraphs[0].runs[0].bold = True
         cells[0].width, cells[1].width = Inches(1.6), Inches(4.9)
-        shd = parse_xml('<w:shd xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
-                        'w:val="clear" w:color="auto" w:fill="EEF2F8"/>')
+        shd = parse_xml(
+            '<w:shd xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+            'w:val="clear" w:color="auto" w:fill="EEF2F8"/>'
+        )
         cells[0]._tc.get_or_add_tcPr().append(shd)
     table.columns[0].width, table.columns[1].width = Inches(1.6), Inches(4.9)
     if s.description:

@@ -3,6 +3,7 @@
 A blue rounded square with a white page and a dashed "capture" corner.
 Used for the window icon at runtime and turned into SnapDoc.ico for the Windows build.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

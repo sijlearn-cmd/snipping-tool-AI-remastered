@@ -6,6 +6,7 @@ Two coordinate systems are involved:
 - *physical* pixels: the real pixels in the screenshot.
 Each monitor can have its own scaling, so the conversion is done per monitor.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -50,6 +51,7 @@ def logical_to_physical(sel: Rect, logical_size: tuple[int, int], image_size: tu
 @dataclass(frozen=True)
 class ScreenInfo:
     """What Qt tells us about a screen (logical position/size + scale factor)."""
+
     x: int
     y: int
     w: int
@@ -60,6 +62,7 @@ class ScreenInfo:
 @dataclass(frozen=True)
 class MonitorInfo:
     """What mss tells us about a monitor (its index and position/size)."""
+
     index: int
     left: int
     top: int
@@ -75,14 +78,16 @@ def match_monitors(screens: list[ScreenInfo], monitors: list[MonitorInfo]) -> li
     scored against both interpretations and the closest one wins.
     Returns one mss index per screen, or None when nothing fits.
     """
+
     def cost(s: ScreenInfo, m: MonitorInfo) -> float:
         options = []
         for scale in (1.0, s.dpr):
             pos = abs(m.left - s.x * scale) + abs(m.top - s.y * scale)
             options.append(pos)
         # Size: the monitor should be the logical size, or the physical size.
-        size = min(abs(m.width - s.w) + abs(m.height - s.h),
-                   abs(m.width - s.w * s.dpr) + abs(m.height - s.h * s.dpr))
+        size = min(
+            abs(m.width - s.w) + abs(m.height - s.h), abs(m.width - s.w * s.dpr) + abs(m.height - s.h * s.dpr)
+        )
         return min(options) + size
 
     result: list[int | None] = [None] * len(screens)

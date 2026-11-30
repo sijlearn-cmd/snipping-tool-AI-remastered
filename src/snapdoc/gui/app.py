@@ -1,8 +1,9 @@
 """Entry point for the desktop app (`snapdoc` command / `python -m snapdoc` / SnapDoc.exe).
 
-    snapdoc                      start the app
-    snapdoc --self-test FOLDER   export a sample report to FOLDER and exit (checks an install works)
+snapdoc                      start the app
+snapdoc --self-test FOLDER   export a sample report to FOLDER and exit (checks an install works)
 """
+
 from __future__ import annotations
 
 import logging
@@ -36,18 +37,23 @@ def setup_logging(base_dir: Path) -> Path:
 
 def install_crash_handler(log_path: Path) -> None:
     """Show unexpected errors in a dialog (and the log) instead of silently closing."""
+
     def handler(exc_type, exc, tb):
         text = "".join(traceback.format_exception(exc_type, exc, tb))
         log.error("Unhandled error:\n%s", text)
         from PySide6.QtWidgets import QApplication, QMessageBox
+
         if QApplication.instance():
-            QMessageBox.critical(None, APP_NAME, f"Something went wrong:\n{exc}\n\n"
-                                 f"Details were saved to:\n{log_path}")
+            QMessageBox.critical(
+                None, APP_NAME, f"Something went wrong:\n{exc}\n\nDetails were saved to:\n{log_path}"
+            )
+
     sys.excepthook = handler
 
 
 def self_test(folder: str) -> int:
     from snapdoc.selftest import run
+
     try:
         for p in run(folder):
             print(f"Wrote {p}")

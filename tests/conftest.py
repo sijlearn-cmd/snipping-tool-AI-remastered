@@ -3,6 +3,7 @@
 A *fixture* is a function that prepares something a test needs (sample images,
 a temp folder...). A test asks for it just by naming it as an argument.
 """
+
 from __future__ import annotations
 
 import os
@@ -33,8 +34,10 @@ def make_screenshot(path, size=(1600, 900), label="", color=(70, 120, 200)):
 @pytest.fixture
 def make_png(tmp_path):
     """Factory fixture: call make_png("name.png", size=...) to create an image file."""
+
     def _make(name="shot.png", size=(1600, 900), **kw):
         return str(make_screenshot(tmp_path / name, size=size, **kw))
+
     return _make
 
 
@@ -49,6 +52,11 @@ def sample_steps(make_png):
 
 @pytest.fixture
 def settings():
-    return ReportSettings(title="Checkout flow", tester="Sam Tester", environment="Chrome / Staging",
-                          header_text="ACME QA", footer_text="Internal use",
-                          watermark_text="WMTEST")
+    return ReportSettings(
+        title="Checkout flow",
+        tester="Sam Tester",
+        environment="Chrome / Staging",
+        header_text="ACME QA",
+        footer_text="Internal use",
+        watermark_text="WMTEST",
+    )

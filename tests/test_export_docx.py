@@ -1,4 +1,5 @@
 """Word export: open the generated file with python-docx and check its contents."""
+
 from docx import Document
 from docx.oxml.ns import qn
 

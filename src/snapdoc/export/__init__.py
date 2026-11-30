@@ -3,6 +3,7 @@
 Nothing in this package imports Qt, so it runs in scripts, CI and tests
 without a screen.
 """
+
 from snapdoc.export.docx_export import export_docx
 from snapdoc.export.pdf_export import export_pdf
 

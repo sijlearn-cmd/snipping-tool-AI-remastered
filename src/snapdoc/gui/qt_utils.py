@@ -1,4 +1,5 @@
 """Small conversions between Pillow images and Qt images."""
+
 from __future__ import annotations
 
 import io

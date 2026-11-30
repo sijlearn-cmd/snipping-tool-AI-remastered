@@ -1,4 +1,5 @@
 """Region-crop math, including high-DPI and mixed-scaling monitors."""
+
 import pytest
 
 from snapdoc.geometry import MonitorInfo, Rect, ScreenInfo, logical_to_physical, match_monitors

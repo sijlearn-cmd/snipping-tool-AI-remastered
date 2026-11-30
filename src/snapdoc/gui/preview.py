@@ -3,6 +3,7 @@
 It also paints the watermark live, so turning the watermark on is visible
 before you export.
 """
+
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
@@ -31,8 +32,11 @@ class Preview(QWidget):
         p.fillRect(self.rect(), QColor("#eef0f3"))
         if not self.pm or self.pm.isNull():
             p.setPen(QColor("#777"))
-            p.drawText(self.rect(), Qt.AlignCenter,
-                       "Capture a screen to get started\n\nF9 = full screen     F10 = select a region")
+            p.drawText(
+                self.rect(),
+                Qt.AlignCenter,
+                "Capture a screen to get started\n\nF9 = full screen     F10 = select a region",
+            )
             return
         size = self.pm.size().scaled(self.size() - QSize(24, 24), Qt.KeepAspectRatio)
         r = QRect(QPoint(0, 0), size)
@@ -49,5 +53,7 @@ class Preview(QWidget):
             f.setPixelSize(max(18, int(min(r.width(), r.height()) / 4)))
             p.setFont(f)
             p.setPen(QColor(140, 140, 140, 120))
-            p.drawText(QRect(-r.width(), -r.height() // 2, r.width() * 2, r.height()), Qt.AlignCenter, self.wm)
+            p.drawText(
+                QRect(-r.width(), -r.height() // 2, r.width() * 2, r.height()), Qt.AlignCenter, self.wm
+            )
             p.restore()

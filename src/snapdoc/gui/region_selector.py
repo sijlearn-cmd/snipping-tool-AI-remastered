@@ -6,6 +6,7 @@ can't map mouse positions to pixels correctly in that case. Each overlay
 covers exactly one screen and knows that screen's real pixel size.
 The math lives in snapdoc.geometry, so it is unit-tested without a display.
 """
+
 from __future__ import annotations
 
 from PIL import Image
@@ -22,7 +23,8 @@ MIN_SIZE = 5  # logical px; smaller drags are treated as accidental clicks
 
 class RegionSelector(QWidget):
     """Covers one screen with a frozen screenshot of it; the user drags a rectangle."""
-    selected = Signal(object)   # PIL.Image, cropped at full native resolution
+
+    selected = Signal(object)  # PIL.Image, cropped at full native resolution
     cancelled = Signal()
 
     def __init__(self, img: Image.Image, geometry: QRect, show_hint: bool = True):
@@ -37,8 +39,9 @@ class RegionSelector(QWidget):
 
     def image_rect(self, r: QRect) -> Rect:
         """Widget (logical) rectangle -> rectangle in this screen's screenshot pixels."""
-        return logical_to_physical(Rect(r.x(), r.y(), r.width(), r.height()),
-                                   (self.width(), self.height()), self.img.size)
+        return logical_to_physical(
+            Rect(r.x(), r.y(), r.width(), r.height()), (self.width(), self.height()), self.img.size
+        )
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -50,7 +53,7 @@ class RegionSelector(QWidget):
             p.drawPixmap(r, self.pm, QRect(src.x, src.y, src.w, src.h))
             p.setPen(QPen(QColor("#2f80ed"), 2))
             p.drawRect(r)
-            label = f"{src.w} × {src.h}"   # real pixel size, not logical
+            label = f"{src.w} × {src.h}"  # real pixel size, not logical
             box = QRect(r.left(), max(0, r.top() - 24), 110, 22)
             p.fillRect(box, QColor(0, 0, 0, 170))
             p.setPen(Qt.white)
@@ -127,6 +130,7 @@ def grab_screens(screens: list[QScreen]) -> list[Image.Image]:
 
 class RegionCapture(QObject):
     """Shows one RegionSelector per screen and reports the first selection made."""
+
     selected = Signal(object)
     cancelled = Signal()
 

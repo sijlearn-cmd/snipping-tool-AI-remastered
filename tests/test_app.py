@@ -1,4 +1,5 @@
 """App entry point: --self-test and --version (what the Windows build checks), and the icon."""
+
 import sys
 
 import pytest

@@ -4,6 +4,7 @@ Used by CI (uploaded as a build artifact) and to eyeball layout changes:
 
     python scripts/make_sample_report.py [output_folder]
 """
+
 import sys
 
 from snapdoc.selftest import run

@@ -1,4 +1,5 @@
 """PDF export: open the generated file with pypdf and check its contents."""
+
 from pypdf import PdfReader
 
 from snapdoc.export import export, export_pdf
@@ -66,5 +67,6 @@ def test_special_characters_in_text(tmp_path, sample_steps, settings):
 
 def test_export_dispatch_rejects_unknown_format(tmp_path, sample_steps, settings):
     import pytest
+
     with pytest.raises(ValueError):
         export("odt", sample_steps, settings, str(tmp_path / "x.odt"))

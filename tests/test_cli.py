@@ -1,4 +1,5 @@
 """The no-GUI report builder (snapdoc-report / report_from_folder.py)."""
+
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,7 @@ def test_empty_folder_errors(tmp_path):
 def test_legacy_script_still_works(tmp_path, make_png):
     make_png("01_a.png")
     out = tmp_path / "r.docx"
-    subprocess.run([sys.executable, str(ROOT / "report_from_folder.py"), str(tmp_path), "-o", str(out)],
-                   check=True)
+    subprocess.run(
+        [sys.executable, str(ROOT / "report_from_folder.py"), str(tmp_path), "-o", str(out)], check=True
+    )
     assert out.exists()

@@ -4,6 +4,7 @@
 type and wait for signals like a user would. `monkeypatch` (built into pytest)
 swaps a function for a fake one during a single test only.
 """
+
 from __future__ import annotations
 
 import json
@@ -118,6 +119,7 @@ def test_export(monkeypatch, tmp_path, window, kind):
 def test_capture_error_is_shown_not_crashed(monkeypatch, window):
     def refuse(*a, **k):
         raise capture.CaptureError(capture.WAYLAND_MSG)
+
     monkeypatch.setattr(capture, "check_supported", refuse)
     shown = []
     monkeypatch.setattr(mw.QMessageBox, "warning", lambda *a: shown.append(a[2]))
@@ -176,6 +178,7 @@ def test_damaged_last_session_falls_back_to_new(qtbot, tmp_path, qsettings, fake
     (bad / session.SESSION_FILE).write_text("not json")
     qsettings.setValue("last_session", str(bad))
     import snapdoc.gui.main_window as m
+
     shown = []
     orig = m.QMessageBox.warning
     m.QMessageBox.warning = lambda *a: shown.append(a[2])

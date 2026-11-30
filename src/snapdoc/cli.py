@@ -7,6 +7,7 @@ Handy after an automated run, e.g. Playwright saving page.screenshot() files:
 Images are ordered by file name, and each file name becomes the step caption
 (01_open_home.png -> "open home").
 """
+
 from __future__ import annotations
 
 import argparse
@@ -47,8 +48,14 @@ def main(argv: list[str] | None = None) -> int:
     steps = steps_from_folder(folder)
     if not steps:
         raise SystemExit(f"No images found in {folder}")
-    s = ReportSettings(title=a.title, tester=a.tester, environment=a.environment, footer_text=a.footer,
-                       watermark_on=bool(a.watermark), watermark_text=a.watermark or "DRAFT")
+    s = ReportSettings(
+        title=a.title,
+        tester=a.tester,
+        environment=a.environment,
+        footer_text=a.footer,
+        watermark_on=bool(a.watermark),
+        watermark_text=a.watermark or "DRAFT",
+    )
     kind = "pdf" if a.pdf else "docx"
     out = a.output or str(folder / (a.title.replace(" ", "_") + "." + kind))
     export(kind, steps, s, out)

@@ -3,6 +3,7 @@
 Plain dataclasses with no GUI or file-format code, so every other module
 (GUI, export, session storage, tests) can share them.
 """
+
 from __future__ import annotations
 
 import datetime as _dt

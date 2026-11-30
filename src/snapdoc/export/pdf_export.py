@@ -1,4 +1,5 @@
 """PDF export (reportlab). No GUI code here, so scripts and tests can use it directly."""
+
 from __future__ import annotations
 
 from xml.sax.saxutils import escape
@@ -26,6 +27,7 @@ def export_pdf(steps: list[Step], s: ReportSettings, out_path: str) -> str:
 
     class NumberedCanvas(rl_canvas.Canvas):
         """Two-pass canvas so we can print 'Page X of Y'."""
+
         def __init__(self, *a, **k):
             super().__init__(*a, **k)
             self._saved = []
@@ -72,22 +74,36 @@ def export_pdf(steps: list[Step], s: ReportSettings, out_path: str) -> str:
     small = ParagraphStyle("S", parent=styles["Normal"], fontSize=8.5, textColor=colors.HexColor("#888888"))
     body = styles["Normal"]
 
-    doc = SimpleDocTemplate(out_path, pagesize=letter, leftMargin=margin, rightMargin=margin,
-                            topMargin=0.9 * inch, bottomMargin=0.9 * inch,
-                            title=s.title, author=s.tester)
+    doc = SimpleDocTemplate(
+        out_path,
+        pagesize=letter,
+        leftMargin=margin,
+        rightMargin=margin,
+        topMargin=0.9 * inch,
+        bottomMargin=0.9 * inch,
+        title=s.title,
+        author=s.tester,
+    )
     avail_w = page_w - 2 * margin
     avail_h = page_h - 1.8 * inch - 1.1 * inch
 
     story = [Paragraph(escape(s.title or DEFAULT_TITLE), title_st)]
     rows = info_rows(s, steps)
-    t = Table([[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(v), body)] for k, v in rows],
-              colWidths=[1.6 * inch, avail_w - 1.6 * inch])
-    t.setStyle(TableStyle([
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C9D3E3")),
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EEF2F8")),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-    ]))
+    t = Table(
+        [[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(v), body)] for k, v in rows],
+        colWidths=[1.6 * inch, avail_w - 1.6 * inch],
+    )
+    t.setStyle(
+        TableStyle(
+            [
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C9D3E3")),
+                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EEF2F8")),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]
+        )
+    )
     story.append(t)
     if s.description:
         story += [Spacer(1, 14), Paragraph(escape(s.description).replace("\n", "<br/>"), body)]

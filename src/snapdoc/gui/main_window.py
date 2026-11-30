@@ -3,6 +3,7 @@
 Capture, export and saving live in their own modules (snapdoc.capture,
 snapdoc.export, snapdoc.session); this file only wires them to the UI.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -53,6 +54,7 @@ class StepList(QListWidget):
 
 class HotkeyBridge(QObject):
     """pynput calls us from another thread; a Qt signal safely hands it to the GUI thread."""
+
     triggered = Signal(str)
 
 
@@ -60,8 +62,9 @@ class HotkeyBridge(QObject):
 # Main window
 # --------------------------------------------------------------------------
 class MainWindow(QMainWindow):
-    def __init__(self, base_dir: Path | None = None, qsettings: QSettings | None = None,
-                 global_hotkeys: bool = True):
+    def __init__(
+        self, base_dir: Path | None = None, qsettings: QSettings | None = None, global_hotkeys: bool = True
+    ):
         """The arguments let tests use a temporary folder and skip system-wide hotkeys."""
         super().__init__()
         self.setWindowTitle(APP_NAME)
@@ -223,13 +226,18 @@ class MainWindow(QMainWindow):
             if not global_hotkeys:
                 raise RuntimeError("global hotkeys disabled")
             from pynput import keyboard
-            self._hk = keyboard.GlobalHotKeys({
-                "<f9>": lambda: self.bridge.triggered.emit("full"),
-                "<f10>": lambda: self.bridge.triggered.emit("region"),
-            })
+
+            self._hk = keyboard.GlobalHotKeys(
+                {
+                    "<f9>": lambda: self.bridge.triggered.emit("full"),
+                    "<f10>": lambda: self.bridge.triggered.emit("region"),
+                }
+            )
             self._hk.daemon = True
             self._hk.start()
-            self.statusBar().showMessage("Global hotkeys active: F9 full screen, F10 region (work even when minimized)", 8000)
+            self.statusBar().showMessage(
+                "Global hotkeys active: F9 full screen, F10 region (work even when minimized)", 8000
+            )
         except Exception:
             self._hk = None
             # Fall back to shortcuts that work while this window has focus
@@ -338,7 +346,10 @@ class MainWindow(QMainWindow):
         items = self.list.selectedItems()
         if not items:
             return
-        if len(items) > 1 and QMessageBox.question(self, APP_NAME, f"Remove {len(items)} steps?") != QMessageBox.Yes:
+        if (
+            len(items) > 1
+            and QMessageBox.question(self, APP_NAME, f"Remove {len(items)} steps?") != QMessageBox.Yes
+        ):
             return
         for it in items:
             sid = it.data(Qt.UserRole)
@@ -350,8 +361,9 @@ class MainWindow(QMainWindow):
             self._on_current_changed(None, None)
 
     def import_images(self):
-        files, _ = QFileDialog.getOpenFileNames(self, "Import screenshots", str(Path.home()),
-                                                "Images (*.png *.jpg *.jpeg *.bmp)")
+        files, _ = QFileDialog.getOpenFileNames(
+            self, "Import screenshots", str(Path.home()), "Images (*.png *.jpg *.jpeg *.bmp)"
+        )
         for f in sorted(files):
             try:
                 with Image.open(f) as im:
@@ -430,17 +442,27 @@ class MainWindow(QMainWindow):
         self.steps.clear()
         self.list.clear()
         keep = self.settings
-        self.settings = ReportSettings(tester=keep.tester, environment=keep.environment,
-                                       footer_text=keep.footer_text, header_text=keep.header_text)
+        self.settings = ReportSettings(
+            tester=keep.tester,
+            environment=keep.environment,
+            footer_text=keep.footer_text,
+            header_text=keep.header_text,
+        )
         self._settings_to_form()
         self._on_current_changed(None, None)
         self.save_session()
         self._update_title()
 
     def confirm_new_session(self):
-        if self.steps and QMessageBox.question(
-                self, APP_NAME, "Start a new session?\nThe current one is saved and can be reopened "
-                                "with Open Session.") != QMessageBox.Yes:
+        if (
+            self.steps
+            and QMessageBox.question(
+                self,
+                APP_NAME,
+                "Start a new session?\nThe current one is saved and can be reopened with Open Session.",
+            )
+            != QMessageBox.Yes
+        ):
             return
         self.new_session()
 
@@ -472,8 +494,9 @@ class MainWindow(QMainWindow):
         else:
             self._on_current_changed(None, None)
         if loaded.missing_files:
-            self.statusBar().showMessage(f"{len(loaded.missing_files)} screenshot file(s) were missing "
-                                         "and were skipped.", 10000)
+            self.statusBar().showMessage(
+                f"{len(loaded.missing_files)} screenshot file(s) were missing and were skipped.", 10000
+            )
         self.qs.setValue("last_session", str(d))
         self._update_title()
 
@@ -503,7 +526,9 @@ class MainWindow(QMainWindow):
 
     def _update_title(self):
         n = self.list.count()
-        self.setWindowTitle(f"{APP_NAME} — {self.settings.title or 'Untitled'}  ({n} step{'s' if n != 1 else ''})")
+        self.setWindowTitle(
+            f"{APP_NAME} — {self.settings.title or 'Untitled'}  ({n} step{'s' if n != 1 else ''})"
+        )
 
     # ---------- export ----------
     def export(self, kind: str):
@@ -525,8 +550,11 @@ class MainWindow(QMainWindow):
             export_report(kind, steps, self.settings, path)
         except PermissionError:
             QApplication.restoreOverrideCursor()
-            QMessageBox.warning(self, APP_NAME, "Couldn't save — is that file open in another program? "
-                                                "Close it and try again.")
+            QMessageBox.warning(
+                self,
+                APP_NAME,
+                "Couldn't save — is that file open in another program? Close it and try again.",
+            )
             return
         except Exception as e:
             QApplication.restoreOverrideCursor()
