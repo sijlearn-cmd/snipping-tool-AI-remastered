@@ -1,0 +1,105 @@
+"""Right panel: the report settings form (title, tester, header/footer, watermark, template...).
+
+It edits a ReportSettings object and emits `changed` after every edit. To add a
+setting: add the field to ReportSettings (model.py), then one row in _build()
+and one line each in _read() and set_settings().
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QGroupBox, QLineEdit, QPlainTextEdit
+
+from snapdoc.export.templates import ReportTemplate
+from snapdoc.model import ReportSettings
+
+
+class SettingsPanel(QGroupBox):
+    changed = Signal()
+
+    def __init__(self, templates: dict[str, ReportTemplate]):
+        super().__init__("Report settings")
+        self.settings = ReportSettings()
+        self._loading = False
+        self._build(templates)
+
+    def _build(self, templates: dict[str, ReportTemplate]) -> None:
+        f = QFormLayout(self)
+        self.f_title = QLineEdit()
+        self.f_tester = QLineEdit()
+        self.f_env = QLineEdit()
+        self.f_env.setPlaceholderText("e.g. Chrome 131 / Staging")
+        self.f_desc = QPlainTextEdit()
+        self.f_desc.setPlaceholderText("What this test covers (optional)")
+        self.f_desc.setMaximumHeight(90)
+        self.f_header = QLineEdit()
+        self.f_header.setPlaceholderText("Defaults to the title")
+        self.f_footer = QLineEdit()
+        self.f_footer.setPlaceholderText("e.g. Confidential – Internal use")
+        self.f_template = QComboBox()
+        self.f_template.setToolTip("Page size, orientation, margins and colours of the exported report")
+        for t in templates.values():
+            self.f_template.addItem(t.name, t.id)
+        self.f_wm_on = QCheckBox("Show watermark")
+        self.f_wm_text = QLineEdit()
+        self.f_ts = QCheckBox("Show capture time on each step")
+        self.f_pn = QCheckBox("Page numbers in footer")
+        f.addRow("Title", self.f_title)
+        f.addRow("Tester", self.f_tester)
+        f.addRow("Environment", self.f_env)
+        f.addRow("Description", self.f_desc)
+        f.addRow("Header", self.f_header)
+        f.addRow("Footer", self.f_footer)
+        f.addRow("Template", self.f_template)
+        f.addRow("", self.f_wm_on)
+        f.addRow("Watermark text", self.f_wm_text)
+        f.addRow("", self.f_ts)
+        f.addRow("", self.f_pn)
+        for w in (self.f_title, self.f_tester, self.f_env, self.f_header, self.f_footer, self.f_wm_text):
+            w.textChanged.connect(self._on_edit)
+        self.f_desc.textChanged.connect(self._on_edit)
+        self.f_template.currentIndexChanged.connect(self._on_edit)
+        for w in (self.f_wm_on, self.f_ts, self.f_pn):
+            w.toggled.connect(self._on_edit)
+
+    def _on_edit(self, *_):
+        if self._loading:
+            return
+        self._read()
+        self.changed.emit()
+
+    def _read(self) -> None:
+        s = self.settings
+        s.title = self.f_title.text()
+        s.tester = self.f_tester.text()
+        s.environment = self.f_env.text()
+        s.description = self.f_desc.toPlainText()
+        s.header_text = self.f_header.text()
+        s.footer_text = self.f_footer.text()
+        s.template = self.f_template.currentData() or "standard"
+        s.watermark_on = self.f_wm_on.isChecked()
+        s.watermark_text = self.f_wm_text.text()
+        s.show_timestamps = self.f_ts.isChecked()
+        s.page_numbers = self.f_pn.isChecked()
+
+    def set_settings(self, s: ReportSettings) -> None:
+        """Show these settings; later edits are written into the same object."""
+        self._loading = True
+        self.settings = s
+        self.f_title.setText(s.title)
+        self.f_tester.setText(s.tester)
+        self.f_env.setText(s.environment)
+        self.f_desc.setPlainText(s.description)
+        self.f_header.setText(s.header_text)
+        self.f_footer.setText(s.footer_text)
+        i = self.f_template.findData(s.template)
+        self.f_template.setCurrentIndex(max(0, i))
+        self.f_wm_on.setChecked(s.watermark_on)
+        self.f_wm_text.setText(s.watermark_text)
+        self.f_ts.setChecked(s.show_timestamps)
+        self.f_pn.setChecked(s.page_numbers)
+        self._loading = False
+
+    def set_watermark_on(self, on: bool) -> None:
+        if self.f_wm_on.isChecked() != on:
+            self.f_wm_on.setChecked(on)  # triggers _on_edit -> changed

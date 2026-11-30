@@ -70,3 +70,16 @@ def test_export_dispatch_rejects_unknown_format(tmp_path, sample_steps, settings
 
     with pytest.raises(ValueError):
         export("odt", sample_steps, settings, str(tmp_path / "x.odt"))
+
+
+def test_annotations_appear_in_export_but_not_in_original(tmp_path, sample_steps, settings):
+    from snapdoc.imaging import Box
+
+    sample_steps[0].annotations = [Box(0, 0, 400, 300, color="#FF0000", width=20)]
+    pdf = _build(tmp_path, sample_steps, settings)
+    embedded = pdf.pages[1].images[0].image.convert("RGB")
+    assert embedded.getpixel((5, 150))[0] > 200 and embedded.getpixel((5, 150))[1] < 80  # red box edge
+    from PIL import Image
+
+    with Image.open(sample_steps[0].image_path) as orig:
+        assert orig.convert("RGB").getpixel((5, 150)) != embedded.getpixel((5, 150))

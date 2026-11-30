@@ -1,0 +1,116 @@
+"""The capture workflow: hide the window, wait, grab (full screen or region), show it again.
+
+Also owns the global F9/F10 hotkeys. It only *produces* images (the `captured` signal);
+what happens to them is the main window's business.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
+
+from snapdoc import APP_NAME, capture
+from snapdoc.gui.region_selector import RegionCapture
+
+HIDE_DELAY_MS = 350  # time for the window to disappear before the screenshot
+
+
+class _HotkeyBridge(QObject):
+    """pynput calls us from another thread; a Qt signal safely hands it to the GUI thread."""
+
+    triggered = Signal(str)
+
+
+class CaptureFlow(QObject):
+    captured = Signal(object)  # PIL.Image
+    status = Signal(str)
+
+    def __init__(self, window: QMainWindow, delay_s: Callable[[], int], monitor: Callable[[], int]):
+        super().__init__(window)
+        self.window = window
+        self.delay_s = delay_s
+        self.monitor = monitor
+        self.busy = False
+        self._restore_after = True
+        self.region: RegionCapture | None = None
+        self._hk = None
+
+    # ---------- hotkeys ----------
+    def setup_hotkeys(self, global_hotkeys: bool = True) -> None:
+        self._bridge = _HotkeyBridge()
+        self._bridge.triggered.connect(lambda mode: self.start(mode, from_hotkey=True))
+        try:
+            if not global_hotkeys:
+                raise RuntimeError("global hotkeys disabled")
+            from pynput import keyboard
+
+            self._hk = keyboard.GlobalHotKeys(
+                {
+                    "<f9>": lambda: self._bridge.triggered.emit("full"),
+                    "<f10>": lambda: self._bridge.triggered.emit("region"),
+                }
+            )
+            self._hk.daemon = True
+            self._hk.start()
+            self.status.emit("Global hotkeys active: F9 full screen, F10 region (work even when minimized)")
+        except Exception:
+            self._hk = None
+            # Fall back to shortcuts that work while the window has focus.
+            QShortcut(QKeySequence("F9"), self.window, activated=lambda: self.start("full"))
+            QShortcut(QKeySequence("F10"), self.window, activated=lambda: self.start("region"))
+
+    def stop_hotkeys(self) -> None:
+        if self._hk:
+            try:
+                self._hk.stop()
+            except Exception:
+                pass
+
+    # ---------- capture ----------
+    def start(self, mode: str, from_hotkey: bool = False) -> None:
+        """mode: "full" or "region"."""
+        if self.busy:
+            return
+        try:
+            capture.check_supported()  # fail early, before hiding the window
+        except capture.CaptureError as e:
+            QMessageBox.warning(self.window, APP_NAME, str(e))
+            return
+        self.busy = True
+        stay_hidden = from_hotkey and self.window.isMinimized()
+        self._restore_after = not stay_hidden
+        if not stay_hidden:
+            self.window.hide()
+        QTimer.singleShot(self.delay_s() * 1000 + HIDE_DELAY_MS, lambda: self._grab(mode))
+
+    def _grab(self, mode: str) -> None:
+        try:
+            if mode == "full":
+                img = capture.grab(self.monitor())
+                self._finish()
+                self.captured.emit(img)
+            else:
+                self.region = RegionCapture(self)
+                self.region.selected.connect(self._on_region)
+                self.region.cancelled.connect(self._finish)
+                self.region.start()
+        except capture.CaptureError as e:
+            self._finish()
+            QMessageBox.critical(self.window, APP_NAME, str(e))
+
+    def _on_region(self, crop) -> None:
+        self._finish()
+        self.captured.emit(crop)
+
+    def _finish(self) -> None:
+        self.busy = False
+        self.region = None
+        if self._restore_after:
+            self.window.showNormal()
+            self.window.raise_()
+            self.window.activateWindow()
+        else:
+            QApplication.beep()

@@ -1,0 +1,100 @@
+"""The open capture session as one object: its folder, report settings and ordered steps.
+
+All changes to steps go through these methods (add, remove, move, caption, annotate...),
+so the GUI never edits lists directly. That keeps the rules in one Qt-free place,
+easy to test, and lets a future undo/redo or a web UI reuse it unchanged.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PIL import Image
+
+from snapdoc import session
+from snapdoc.imaging.annotations import Annotation
+from snapdoc.imaging.operations import Operation
+from snapdoc.model import ReportSettings, Step
+
+
+class Document:
+    def __init__(self, folder: Path, settings: ReportSettings | None = None, steps: list[Step] | None = None):
+        self.folder = Path(folder)
+        self.settings = settings or ReportSettings()
+        self.steps: list[Step] = list(steps or [])
+        self.missing_files: list[str] = []
+
+    # ---------- creating / opening / saving ----------
+    @classmethod
+    def new(cls, base_dir: Path, carry_over: ReportSettings | None = None) -> Document:
+        """A new empty session. Tester, environment, header and footer carry over from carry_over."""
+        settings = ReportSettings()
+        if carry_over:
+            for name in ("tester", "environment", "header_text", "footer_text", "template"):
+                setattr(settings, name, getattr(carry_over, name))
+        return cls(session.new_session_dir(base_dir), settings)
+
+    @classmethod
+    def open(cls, folder: Path) -> Document:
+        """Raises session.SessionError if the folder can't be read."""
+        loaded = session.load(folder)
+        doc = cls(loaded.folder, loaded.settings, loaded.steps)
+        doc.missing_files = loaded.missing_files
+        return doc
+
+    def save(self) -> None:
+        session.save(session.Session(self.folder, self.settings, self.steps))
+
+    # ---------- reading ----------
+    def get(self, step_id: str) -> Step:
+        for s in self.steps:
+            if s.id == step_id:
+                return s
+        raise KeyError(step_id)
+
+    def index(self, step_id: str) -> int:
+        return self.steps.index(self.get(step_id))
+
+    def ids(self) -> list[str]:
+        return [s.id for s in self.steps]
+
+    # ---------- changing ----------
+    def add_image(self, img: Image.Image, caption: str = "") -> Step:
+        """Store the screenshot as a lossless PNG in the session folder and append a step."""
+        path = session.save_image(self.folder, img)
+        step = Step(str(path), caption)
+        self.steps.append(step)
+        return step
+
+    def remove(self, step_ids: list[str]) -> None:
+        """Remove steps from the report. Their PNG files stay on disk as a backup."""
+        drop = set(step_ids)
+        self.steps = [s for s in self.steps if s.id not in drop]
+
+    def move(self, step_id: str, delta: int) -> bool:
+        """Move a step up (delta<0) or down. Returns False if it is already at the edge."""
+        i = self.index(step_id)
+        j = i + delta
+        if not 0 <= j < len(self.steps):
+            return False
+        self.steps.insert(j, self.steps.pop(i))
+        return True
+
+    def reorder(self, step_ids: list[str]) -> None:
+        """Apply a new order (e.g. after drag-and-drop). Must contain exactly the current ids."""
+        if sorted(step_ids) != sorted(self.ids()):
+            raise ValueError("reorder needs exactly the current step ids")
+        by_id = {s.id: s for s in self.steps}
+        self.steps = [by_id[i] for i in step_ids]
+
+    def set_caption(self, step_id: str, caption: str) -> None:
+        self.get(step_id).caption = caption
+
+    def add_annotation(self, step_id: str, annotation: Annotation) -> None:
+        self.get(step_id).annotations.append(annotation)
+
+    def clear_annotations(self, step_id: str) -> None:
+        self.get(step_id).annotations.clear()
+
+    def set_operations(self, step_id: str, operations: list[Operation]) -> None:
+        self.get(step_id).operations = list(operations)

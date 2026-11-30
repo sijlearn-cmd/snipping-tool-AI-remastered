@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from PIL import Image
 
-from snapdoc.export.common import DEFAULT_TITLE, info_rows, step_heading
+from snapdoc.export.common import (
+    DEFAULT_TITLE,
+    fit_image,
+    info_rows,
+    prepared_images,
+    resolve_template,
+    step_heading,
+)
+from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
 
 
@@ -76,25 +84,44 @@ def _xml_escape(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
+def _rgb(hex_color: str):
+    from docx.shared import RGBColor
+
+    return RGBColor.from_string(hex_color.lstrip("#").upper())
+
+
+def export_docx(
+    steps: list[Step], s: ReportSettings, out_path: str, template: ReportTemplate | None = None
+) -> str:
+    """Write a Word report. Layout values come from the template (see export/templates.py)."""
+    t = resolve_template(s, template)
+    with prepared_images(steps) as images:
+        return _build(steps, images, s, t, out_path)
+
+
+def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTemplate, out_path: str) -> str:
     from docx import Document
+    from docx.enum.section import WD_ORIENT
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
     from docx.oxml import parse_xml
-    from docx.shared import Inches, Pt, RGBColor
+    from docx.shared import Inches, Pt
 
     doc = Document()
     sec = doc.sections[0]
-    sec.page_width, sec.page_height = Inches(8.5), Inches(11)
-    for side in ("left_margin", "right_margin"):
-        setattr(sec, side, Inches(1))
-    sec.top_margin = sec.bottom_margin = Inches(0.9)
-    usable_w = sec.page_width - sec.left_margin - sec.right_margin
-    usable_h_in = 11 - 1.8 - 1.6  # page minus margins minus heading/caption room
+    page_w, page_h = t.page_size_in()
+    sec.orientation = WD_ORIENT.LANDSCAPE if t.orientation == "landscape" else WD_ORIENT.PORTRAIT
+    sec.page_width, sec.page_height = Inches(page_w), Inches(page_h)
+    sec.left_margin = sec.right_margin = Inches(t.margin_side_in)
+    sec.top_margin = sec.bottom_margin = Inches(t.margin_top_in)
+    content_w, content_h = t.content_size_in()
+    image_box = (content_w, content_h - 0.9)  # leave room for the step heading and timestamp
 
     normal = doc.styles["Normal"]
-    normal.font.name = "Calibri"
+    normal.font.name = t.font_docx
     normal.font.size = Pt(11)
+    for style in ("Title", "Heading 1"):
+        doc.styles[style].font.color.rgb = _rgb(t.accent)
 
     # Header
     hp = sec.header.paragraphs[0]
@@ -102,7 +129,7 @@ def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     for r in hp.runs:
         r.font.size = Pt(9)
-        r.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+        r.font.color.rgb = _rgb(t.muted)
     if s.watermark_on and s.watermark_text.strip():
         sec.header._element.append(
             parse_xml(_WATERMARK_XML.replace("{text}", _xml_escape(s.watermark_text.strip())))
@@ -119,7 +146,7 @@ def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
         _add_page_number_field(fp)
     for r in fp.runs:
         r.font.size = Pt(9)
-        r.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+        r.font.color.rgb = _rgb(t.muted)
 
     # Title block
     doc.add_heading(s.title or DEFAULT_TITLE, level=0)
@@ -131,32 +158,28 @@ def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
         cells = table.add_row().cells
         cells[0].text, cells[1].text = k, v
         cells[0].paragraphs[0].runs[0].bold = True
-        cells[0].width, cells[1].width = Inches(1.6), Inches(4.9)
+        cells[0].width, cells[1].width = Inches(1.6), Inches(content_w - 1.6)
         shd = parse_xml(
             '<w:shd xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
-            'w:val="clear" w:color="auto" w:fill="EEF2F8"/>'
+            f'w:val="clear" w:color="auto" w:fill="{t.table_fill.lstrip("#")}"/>'
         )
         cells[0]._tc.get_or_add_tcPr().append(shd)
-    table.columns[0].width, table.columns[1].width = Inches(1.6), Inches(4.9)
+    table.columns[0].width, table.columns[1].width = Inches(1.6), Inches(content_w - 1.6)
     if s.description:
         doc.add_paragraph()
         doc.add_paragraph(s.description)
 
     # Steps: one per page so screenshots stay big and readable
-    for i, step in enumerate(steps, 1):
+    for i, (step, image) in enumerate(zip(steps, images, strict=True), 1):
         doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
         doc.add_heading(step_heading(i, step), level=1)
         if s.show_timestamps and step.captured_at:
             p = doc.add_paragraph(f"Captured {step.captured_at}")
             p.runs[0].font.size = Pt(9)
-            p.runs[0].font.color.rgb = RGBColor(0x88, 0x88, 0x88)
-        with Image.open(step.image_path) as im:
-            w, h = im.size
-        width_in = usable_w / 914400
-        if h / w * width_in > usable_h_in:  # very tall shot: fit by height
-            doc.add_picture(step.image_path, height=Inches(usable_h_in))
-        else:
-            doc.add_picture(step.image_path, width=usable_w)
+            p.runs[0].font.color.rgb = _rgb(t.muted)
+        with Image.open(image) as im:
+            w_in, h_in = fit_image(im.size, image_box, t.max_upscale)
+        doc.add_picture(image, width=Inches(w_in), height=Inches(h_in))
         doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     doc.core_properties.title = s.title

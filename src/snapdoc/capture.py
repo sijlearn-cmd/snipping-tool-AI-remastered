@@ -79,11 +79,16 @@ def check_supported(
             raise CaptureError(MAC_PERMISSION_MSG)
 
 
+def _open_mss():
+    """mss 10+ calls it mss.MSS (mss.mss is deprecated); older versions only have mss.mss."""
+    return (getattr(mss, "MSS", None) or mss.mss)()
+
+
 def list_monitors() -> list[MonitorInfo]:
     """Every physical monitor (mss index 1..N). Index 0 means 'all screens combined'."""
     if not mss:
         return []
-    with mss.mss() as s:
+    with _open_mss() as s:
         return [
             MonitorInfo(i, m["left"], m["top"], m["width"], m["height"])
             for i, m in enumerate(s.monitors)
@@ -103,7 +108,7 @@ def grab(monitor: int = 0) -> Image.Image:
     check_supported()
     try:
         if mss:
-            with mss.mss() as s:
+            with _open_mss() as s:
                 mon = s.monitors[monitor if monitor < len(s.monitors) else 0]
                 shot = s.grab(mon)
                 return Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")

@@ -48,6 +48,6 @@ def test_grab_wraps_low_level_errors(monkeypatch):
             return False
 
     monkeypatch.setattr(capture, "check_supported", lambda: None)
-    monkeypatch.setattr(capture.mss, "mss", lambda: Broken())
+    monkeypatch.setattr(capture, "_open_mss", lambda: Broken())
     with pytest.raises(CaptureError, match="XGetImage failed"):
         capture.grab(1)

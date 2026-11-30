@@ -1,0 +1,93 @@
+"""Left panel: the list of steps with thumbnails. Drag to reorder, Delete to remove.
+
+It shows a list of Steps and reports what the user did (signals); it never
+changes the Document itself.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import QAbstractItemView, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+
+from snapdoc.model import Step
+
+THUMB = QSize(160, 96)
+
+
+class _List(QListWidget):
+    dropped = Signal()
+
+    def dropEvent(self, e):
+        super().dropEvent(e)
+        self.dropped.emit()
+
+
+class StepListPanel(QWidget):
+    currentChanged = Signal(object)  # step id, or None when nothing is selected
+    orderChanged = Signal(list)  # all step ids in the new order
+    deleteRequested = Signal(list)  # ids of the selected steps
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(6, 6, 6, 6)
+        lay.addWidget(QLabel("<b>Steps</b>  <span style='color:#888'>(drag to reorder)</span>"))
+        self.list = _List()
+        self.list.setIconSize(THUMB)
+        self.list.setSpacing(3)
+        self.list.setWordWrap(True)
+        self.list.setDragDropMode(QAbstractItemView.InternalMove)
+        self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.list.currentItemChanged.connect(lambda cur, _prev: self.currentChanged.emit(self._id(cur)))
+        self.list.dropped.connect(lambda: self.orderChanged.emit(self.ids()))
+        lay.addWidget(self.list)
+        sc = QShortcut(QKeySequence.Delete, self.list, activated=self.request_delete)
+        sc.setContext(Qt.WidgetShortcut)  # only when the list has focus
+
+    @staticmethod
+    def _id(item: QListWidgetItem | None) -> str | None:
+        return item.data(Qt.UserRole) if item else None
+
+    def ids(self) -> list[str]:
+        return [self.list.item(i).data(Qt.UserRole) for i in range(self.list.count())]
+
+    def current_id(self) -> str | None:
+        return self._id(self.list.currentItem())
+
+    def selected_ids(self) -> list[str]:
+        return [it.data(Qt.UserRole) for it in self.list.selectedItems()]
+
+    def request_delete(self) -> None:
+        ids = self.selected_ids() or ([self.current_id()] if self.current_id() else [])
+        if ids:
+            self.deleteRequested.emit(ids)
+
+    def set_steps(self, steps: list[Step], current: str | None = None) -> None:
+        """Rebuild the list (thumbnails are cached by Qt, so this stays fast)."""
+        self.list.blockSignals(True)  # avoid a burst of currentChanged while rebuilding
+        self.list.clear()
+        for step in steps:
+            pm = QPixmap(step.image_path)
+            item = QListWidgetItem(QIcon(pm.scaled(THUMB, Qt.KeepAspectRatio, Qt.SmoothTransformation)), "")
+            item.setData(Qt.UserRole, step.id)
+            item.setSizeHint(QSize(THUMB.width() + 140, THUMB.height() + 10))
+            self.list.addItem(item)
+        self.refresh_labels(steps)
+        self.list.blockSignals(False)
+        ids = [s.id for s in steps]
+        if current in ids:
+            self.list.setCurrentRow(ids.index(current))
+        elif steps:
+            self.list.setCurrentRow(0)
+        else:
+            self.currentChanged.emit(None)
+
+    def refresh_labels(self, steps: list[Step]) -> None:
+        by_id = {s.id: s for s in steps}
+        for i in range(self.list.count()):
+            it = self.list.item(i)
+            step = by_id.get(it.data(Qt.UserRole))
+            if step:
+                marks = f"  ✎{len(step.annotations)}" if step.annotations else ""
+                it.setText(f"{i + 1}. {step.caption or '(no caption)'}{marks}")

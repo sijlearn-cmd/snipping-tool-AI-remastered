@@ -16,11 +16,15 @@ from pathlib import Path
 from PIL import Image
 
 from snapdoc import APP_NAME
+from snapdoc.imaging import ANNOTATIONS, OPERATIONS
 from snapdoc.model import ReportSettings, Step
 
 SESSION_FILE = "session.json"
 BACKUP_FILE = "session.json.bak"
-FORMAT_VERSION = 1
+# Version history of session.json:
+#   1: steps had file, caption, captured_at
+#   2: + id, annotations, operations, extra   (version-1 files still load: missing keys get defaults)
+FORMAT_VERSION = 2
 
 
 class SessionError(Exception):
@@ -63,16 +67,39 @@ def save_image(folder: Path, img: Image.Image) -> Path:
     return path
 
 
+def step_to_dict(step: Step) -> dict:
+    return {
+        # Store the file name, not the full path, so a session folder can be moved or copied.
+        "file": Path(step.image_path).name,
+        "id": step.id,
+        "caption": step.caption,
+        "captured_at": step.captured_at,
+        "annotations": [a.to_dict() for a in step.annotations],
+        "operations": [o.to_dict() for o in step.operations],
+        "extra": step.extra,
+    }
+
+
+def step_from_dict(d: dict, folder: Path) -> Step:
+    step = Step(
+        str(folder / d["file"]),
+        d.get("caption", ""),
+        d.get("captured_at", ""),
+        annotations=[ANNOTATIONS.from_dict(a) for a in d.get("annotations", [])],
+        operations=[OPERATIONS.from_dict(o) for o in d.get("operations", [])],
+        extra=dict(d.get("extra", {})),
+    )
+    if d.get("id"):
+        step.id = d["id"]
+    return step
+
+
 def to_dict(session: Session) -> dict:
     return {
         "app": APP_NAME,
         "version": FORMAT_VERSION,
         "settings": session.settings.to_dict(),
-        # Store file names, not full paths, so a session folder can be moved or copied.
-        "steps": [
-            {"file": Path(s.image_path).name, "caption": s.caption, "captured_at": s.captured_at}
-            for s in session.steps
-        ],
+        "steps": [step_to_dict(s) for s in session.steps],
     }
 
 
@@ -124,5 +151,5 @@ def load(folder: Path) -> Session:
         if not s.get("file") or not p.exists():
             session.missing_files.append(s.get("file", "?"))
             continue
-        session.steps.append(Step(str(p), s.get("caption", ""), s.get("captured_at", "")))
+        session.steps.append(step_from_dict(s, folder))
     return session

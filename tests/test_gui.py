@@ -3,6 +3,7 @@
 `qtbot` comes from pytest-qt. It creates the QApplication and can click,
 type and wait for signals like a user would. `monkeypatch` (built into pytest)
 swaps a function for a fake one during a single test only.
+Region-overlay tests live in test_region_selector.py, editing tools in test_gui_tools.py.
 """
 
 from __future__ import annotations
@@ -12,12 +13,11 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QPoint, QRect, QSettings, Qt
+from PySide6.QtCore import QSettings
 
 from snapdoc import capture, session
 from snapdoc.geometry import MonitorInfo
 from snapdoc.gui import main_window as mw
-from snapdoc.gui.region_selector import RegionCapture, RegionSelector
 
 
 @pytest.fixture
@@ -36,12 +36,22 @@ def fake_capture(monkeypatch):
 
 
 @pytest.fixture
+def no_dialogs(monkeypatch):
+    """Record message boxes instead of showing them (a real one would wait forever for a click)."""
+    shown = []
+    for name in ("warning", "critical", "information"):
+        monkeypatch.setattr(mw.QMessageBox, name, lambda *a, _n=name: shown.append((_n, a[2])))
+    monkeypatch.setattr(mw.QMessageBox, "question", lambda *a: mw.QMessageBox.Yes)
+    return shown
+
+
+@pytest.fixture
 def qsettings(tmp_path):
     return QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
 
 
 @pytest.fixture
-def window(qtbot, tmp_path, qsettings, fake_capture):
+def window(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
     w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(w)
     w.show()
@@ -49,20 +59,23 @@ def window(qtbot, tmp_path, qsettings, fake_capture):
 
 
 def _session_json(w) -> dict:
-    return json.loads((w.session_dir / session.SESSION_FILE).read_text())
+    return json.loads((w.doc.folder / session.SESSION_FILE).read_text())
 
 
 def test_starts_with_empty_autosaved_session(window):
-    assert window.list.count() == 0
+    assert window.steps_panel.list.count() == 0
     assert _session_json(window)["steps"] == []
 
 
+def test_toolbar_is_built_from_specs(window):
+    assert set(window.actions) == {spec.id for spec in mw.MAIN_TOOLBAR}
+
+
 def test_full_screen_capture_adds_step(qtbot, window, fake_capture):
-    window.start_capture("full")
-    qtbot.waitUntil(lambda: window.list.count() == 1, timeout=3000)
+    window.capture_flow.start("full")
+    qtbot.waitUntil(lambda: window.steps_panel.list.count() == 1, timeout=3000)
     assert fake_capture  # the mocked grab was used
-    step = window.ordered_steps()[0]
-    with Image.open(step.image_path) as im:
+    with Image.open(window.doc.steps[0].image_path) as im:
         assert im.size == (1600, 1600)  # stored at native resolution
     assert len(_session_json(window)["steps"]) == 1
     qtbot.waitUntil(window.isVisible)  # window comes back after capture
@@ -70,38 +83,64 @@ def test_full_screen_capture_adds_step(qtbot, window, fake_capture):
 
 def test_caption_is_autosaved(qtbot, window):
     window.add_image(Image.new("RGB", (200, 100)))
-    qtbot.keyClicks(window.caption, "Click Login")
+    qtbot.keyClicks(window.editor.caption, "Click Login")
     qtbot.waitUntil(lambda: _session_json(window)["steps"][0]["caption"] == "Click Login", timeout=3000)
-    assert window.list.item(0).text() == "1. Click Login"
+    assert window.steps_panel.list.item(0).text() == "1. Click Login"
 
 
 def test_session_reopens_on_next_launch(qtbot, tmp_path, qsettings, window):
     window.add_image(Image.new("RGB", (200, 100)), caption="first")
-    window.f_title.setText("My run")
+    window.settings_panel.f_title.setText("My run")
     window.close()  # flushes pending autosave
     again = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(again)
-    assert again.list.count() == 1
-    assert again.settings.title == "My run"
-    assert again.ordered_steps()[0].caption == "first"
+    assert again.steps_panel.list.count() == 1
+    assert again.doc.settings.title == "My run"
+    assert again.doc.steps[0].caption == "first"
+    assert again.settings_panel.f_title.text() == "My run"
 
 
 def test_reorder_and_delete(window):
     for c in ("a", "b", "c"):
         window.add_image(Image.new("RGB", (50, 50)), caption=c)
-    window.list.setCurrentRow(2)
+    window.steps_panel.list.setCurrentRow(2)
     window.move_selected(-1)
-    assert [s.caption for s in window.ordered_steps()] == ["a", "c", "b"]
-    window.list.clearSelection()
-    window.list.setCurrentRow(0)  # one selected step -> no "are you sure?" dialog
-    window.delete_selected()
+    assert [s.caption for s in window.doc.steps] == ["a", "c", "b"]
+    window.steps_panel.list.clearSelection()
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel_delete()
     assert [s["caption"] for s in _session_json(window)["steps"]] == ["c", "b"]
 
 
+def test_drag_reorder_updates_document(window):
+    for c in ("a", "b"):
+        window.add_image(Image.new("RGB", (50, 50)), caption=c)
+    ids = window.steps_panel.ids()
+    window.steps_panel.orderChanged.emit(list(reversed(ids)))
+    assert [s.caption for s in window.doc.steps] == ["b", "a"]
+
+
 def test_watermark_toggle_syncs_form(window):
-    window.wm_action.setChecked(True)
-    assert window.f_wm_on.isChecked() and window.settings.watermark_on
-    assert window.preview.wm == window.settings.watermark_text
+    window.actions["watermark"].setChecked(True)
+    assert window.settings_panel.f_wm_on.isChecked() and window.doc.settings.watermark_on
+    assert window.editor.preview.wm == window.doc.settings.watermark_text
+    assert window.actions["watermark"].text() == "Watermark: ON"
+
+
+def test_template_choice_is_saved(qtbot, window):
+    combo = window.settings_panel.f_template
+    combo.setCurrentIndex(combo.findData("landscape"))
+    assert window.doc.settings.template == "landscape"
+    window.flush_save()
+    assert _session_json(window)["settings"]["template"] == "landscape"
+
+
+def test_user_template_appears_in_dropdown(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates" / "acme.json").write_text('{"id": "acme", "name": "ACME"}')
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert w.settings_panel.f_template.findData("acme") >= 0
 
 
 @pytest.mark.parametrize("kind", ["docx", "pdf"])
@@ -110,81 +149,41 @@ def test_export(monkeypatch, tmp_path, window, kind):
     out = tmp_path / f"out.{kind}"
     monkeypatch.setattr(mw.QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
     opened = []
-    monkeypatch.setattr(mw.QDesktopServices, "openUrl", lambda url: opened.append(url))
+    from snapdoc.gui import export_flow
+
+    monkeypatch.setattr(export_flow.QDesktopServices, "openUrl", lambda url: opened.append(url))
     window.export(kind)
     assert out.exists() and out.stat().st_size > 0
     assert opened
 
 
-def test_capture_error_is_shown_not_crashed(monkeypatch, window):
+def test_capture_error_is_shown_not_crashed(monkeypatch, window, no_dialogs):
     def refuse(*a, **k):
         raise capture.CaptureError(capture.WAYLAND_MSG)
 
     monkeypatch.setattr(capture, "check_supported", refuse)
-    shown = []
-    monkeypatch.setattr(mw.QMessageBox, "warning", lambda *a: shown.append(a[2]))
-    window.start_capture("region")
-    assert shown and "Wayland" in shown[0]
-    assert window.isVisible() and not window._capturing
+    from snapdoc.gui import capture_flow
+
+    monkeypatch.setattr(capture_flow.QMessageBox, "warning", lambda *a: no_dialogs.append(("warning", a[2])))
+    window.capture_flow.start("region")
+    assert no_dialogs and "Wayland" in no_dialogs[-1][1]
+    assert window.isVisible() and not window.capture_flow.busy
 
 
-def _drag(qtbot, widget, a: QPoint, b: QPoint):
-    qtbot.mousePress(widget, Qt.LeftButton, pos=a)
-    qtbot.mouseMove(widget, b)
-    qtbot.mouseRelease(widget, Qt.LeftButton, pos=b)
-
-
-def test_region_selector_crops_in_physical_pixels(qtbot):
-    # A 200% screen: 500x400 logical, 1000x800 real pixels.
-    img = Image.new("RGB", (1000, 800), "white")
-    sel = RegionSelector(img, QRect(0, 0, 500, 400))
-    qtbot.addWidget(sel)
-    sel.show()
-    with qtbot.waitSignal(sel.selected) as sig:
-        _drag(qtbot, sel, QPoint(50, 40), QPoint(150, 140))
-    assert sig.args[0].size == (200, 200)
-
-
-def test_tiny_drag_is_ignored(qtbot):
-    sel = RegionSelector(Image.new("RGB", (100, 100)), QRect(0, 0, 100, 100))
-    qtbot.addWidget(sel)
-    sel.show()
-    with qtbot.assertNotEmitted(sel.selected):
-        _drag(qtbot, sel, QPoint(10, 10), QPoint(12, 12))
-
-
-def test_region_capture_end_to_end(qtbot, window, fake_capture):
-    # Offscreen Qt screen is 800x800 logical; the mocked monitor is 1600x1600 px (like 200%).
-    rc = RegionCapture()
-    rc.start()
-    assert fake_capture == [1]  # matched Qt's screen to mss monitor 1
-    ov = rc.overlays[0]
-    with qtbot.waitSignal(rc.selected) as sig:
-        _drag(qtbot, ov, QPoint(100, 100), QPoint(300, 200))
-    assert sig.args[0].size == (400, 200)
-    assert rc.overlays == []  # overlays closed
-
-
-def test_region_capture_escape_cancels(qtbot, window):
-    rc = RegionCapture()
-    rc.start()
-    with qtbot.waitSignal(rc.cancelled):
-        qtbot.keyClick(rc.overlays[0], Qt.Key_Escape)
-
-
-def test_damaged_last_session_falls_back_to_new(qtbot, tmp_path, qsettings, fake_capture):
+def test_damaged_last_session_falls_back_to_new(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
     bad = tmp_path / "sessions" / "bad"
     bad.mkdir(parents=True)
     (bad / session.SESSION_FILE).write_text("not json")
     qsettings.setValue("last_session", str(bad))
-    import snapdoc.gui.main_window as m
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert no_dialogs and Path(w.doc.folder) != bad
 
-    shown = []
-    orig = m.QMessageBox.warning
-    m.QMessageBox.warning = lambda *a: shown.append(a[2])
-    try:
-        w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
-        qtbot.addWidget(w)
-    finally:
-        m.QMessageBox.warning = orig
-    assert shown and Path(w.session_dir) != bad
+
+def test_new_session_keeps_tester_and_template(window):
+    window.settings_panel.f_tester.setText("Ann")
+    window.settings_panel.f_title.setText("Run 1")
+    window.new_session()
+    assert window.doc.settings.tester == "Ann"
+    assert window.doc.settings.title != "Run 1"
+    assert window.settings_panel.f_tester.text() == "Ann"

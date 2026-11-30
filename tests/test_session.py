@@ -93,3 +93,24 @@ def test_unknown_settings_keys_are_ignored(tmp_path):
 def test_new_session_dirs_are_unique(tmp_path):
     a, b = session.new_session_dir(tmp_path), session.new_session_dir(tmp_path)
     assert a != b and a.is_dir() and b.is_dir()
+
+
+def test_version_1_files_still_load(tmp_path):
+    folder = tmp_path / "old"
+    folder.mkdir()
+    Image.new("RGB", (10, 10)).save(folder / "a.png")
+    (folder / session.SESSION_FILE).write_text(
+        json.dumps(
+            {
+                "app": "SnapDoc",
+                "version": 1,
+                "settings": {"title": "Old"},
+                "steps": [{"file": "a.png", "caption": "c", "captured_at": "t"}],
+            }
+        )
+    )
+    loaded = session.load(folder)
+    s = loaded.steps[0]
+    assert (s.caption, s.annotations, s.operations) == ("c", [], [])
+    assert s.id  # a fresh id is assigned
+    assert loaded.settings.template == "standard"
