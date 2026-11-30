@@ -1,57 +1,10 @@
-"""Report export: turns captured steps into a Word (.docx) or PDF document.
-
-No GUI code here, so this module can be reused from scripts -- for example,
-to build a report from Playwright screenshots after an automated test run.
-"""
+"""Word (.docx) export. No GUI code here, so scripts and tests can use it directly."""
 from __future__ import annotations
-
-import datetime as _dt
-from dataclasses import dataclass, field, asdict
-from pathlib import Path
-from typing import List
 
 from PIL import Image
 
-
-# --------------------------------------------------------------------------
-# Data model
-# --------------------------------------------------------------------------
-@dataclass
-class Step:
-    image_path: str
-    caption: str = ""
-    captured_at: str = field(default_factory=lambda: _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-
-
-@dataclass
-class ReportSettings:
-    title: str = "Test Evidence Report"
-    tester: str = ""
-    environment: str = ""
-    description: str = ""
-    header_text: str = ""
-    footer_text: str = ""
-    watermark_on: bool = False
-    watermark_text: str = "DRAFT"
-    show_timestamps: bool = True
-    page_numbers: bool = True
-
-    def to_dict(self):
-        return asdict(self)
-
-    @classmethod
-    def from_dict(cls, d):
-        known = {k: v for k, v in (d or {}).items() if k in cls.__dataclass_fields__}
-        return cls(**known)
-
-
-def _info_rows(s: ReportSettings):
-    rows = [("Date", _dt.date.today().strftime("%B %d, %Y"))]
-    if s.tester:
-        rows.append(("Tester", s.tester))
-    if s.environment:
-        rows.append(("Environment", s.environment))
-    return rows
+from snapdoc.export.common import DEFAULT_TITLE, info_rows, step_heading
+from snapdoc.model import ReportSettings, Step
 
 
 # --------------------------------------------------------------------------
@@ -123,7 +76,7 @@ def _xml_escape(text: str) -> str:
                 .replace('"', "&quot;"))
 
 
-def export_docx(steps: List[Step], s: ReportSettings, out_path: str) -> str:
+def export_docx(steps: list[Step], s: ReportSettings, out_path: str) -> str:
     from docx import Document
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
@@ -168,12 +121,12 @@ def export_docx(steps: List[Step], s: ReportSettings, out_path: str) -> str:
         r.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
 
     # Title block
-    doc.add_heading(s.title or "Test Evidence Report", level=0)
+    doc.add_heading(s.title or DEFAULT_TITLE, level=0)
     table = doc.add_table(rows=0, cols=2)
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.LEFT
     table.autofit = False
-    for k, v in _info_rows(s) + [("Steps", str(len(steps)))]:
+    for k, v in info_rows(s, steps):
         cells = table.add_row().cells
         cells[0].text, cells[1].text = k, v
         cells[0].paragraphs[0].runs[0].bold = True
@@ -189,7 +142,7 @@ def export_docx(steps: List[Step], s: ReportSettings, out_path: str) -> str:
     # Steps: one per page so screenshots stay big and readable
     for i, step in enumerate(steps, 1):
         doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-        doc.add_heading(f"Step {i}" + (f": {step.caption}" if step.caption else ""), level=1)
+        doc.add_heading(step_heading(i, step), level=1)
         if s.show_timestamps and step.captured_at:
             p = doc.add_paragraph(f"Captured {step.captured_at}")
             p.runs[0].font.size = Pt(9)
@@ -206,105 +159,4 @@ def export_docx(steps: List[Step], s: ReportSettings, out_path: str) -> str:
     doc.core_properties.title = s.title
     doc.core_properties.author = s.tester
     doc.save(out_path)
-    return out_path
-
-
-# --------------------------------------------------------------------------
-# PDF export
-# --------------------------------------------------------------------------
-def export_pdf(steps: List[Step], s: ReportSettings, out_path: str) -> str:
-    from reportlab.lib import colors
-    from reportlab.lib.pagesizes import letter
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import inch
-    from reportlab.pdfgen import canvas as rl_canvas
-    from reportlab.platypus import (Image as RLImage, PageBreak, Paragraph,
-                                    SimpleDocTemplate, Spacer, Table, TableStyle)
-    from xml.sax.saxutils import escape
-
-    page_w, page_h = letter
-    margin = 1 * inch
-
-    class NumberedCanvas(rl_canvas.Canvas):
-        """Two-pass canvas so we can print 'Page X of Y'."""
-        def __init__(self, *a, **k):
-            super().__init__(*a, **k)
-            self._saved = []
-
-        def showPage(self):
-            self._saved.append(dict(self.__dict__))
-            self._startPage()
-
-        def save(self):
-            total = len(self._saved)
-            for state in self._saved:
-                self.__dict__.update(state)
-                self._decorate(total)
-                super().showPage()
-            super().save()
-
-        def _decorate(self, total):
-            # Translucent watermark (drawn over the page, so keep it light)
-            if s.watermark_on and s.watermark_text.strip():
-                self.saveState()
-                self.setFillColor(colors.Color(0.6, 0.6, 0.6, alpha=0.28))
-                self.setFont("Helvetica-Bold", 80)
-                self.translate(page_w / 2, page_h / 2)
-                self.rotate(45)
-                self.drawCentredString(0, -28, s.watermark_text.strip())
-                self.restoreState()
-            self.saveState()
-            self.setFont("Helvetica", 8.5)
-            self.setFillColor(colors.HexColor("#666666"))
-            self.drawRightString(page_w - margin, page_h - 0.55 * inch, s.header_text or s.title)
-            self.setStrokeColor(colors.HexColor("#DDDDDD"))
-            self.line(margin, page_h - 0.62 * inch, page_w - margin, page_h - 0.62 * inch)
-            parts = []
-            if s.footer_text:
-                parts.append(s.footer_text)
-            if s.page_numbers:
-                parts.append(f"Page {self._pageNumber} of {total}")
-            self.drawCentredString(page_w / 2, 0.5 * inch, "    |    ".join(parts))
-            self.restoreState()
-
-    styles = getSampleStyleSheet()
-    title_st = ParagraphStyle("T", parent=styles["Title"], alignment=0, fontSize=24, spaceAfter=14)
-    h_st = ParagraphStyle("H", parent=styles["Heading2"], fontSize=14, spaceAfter=4)
-    small = ParagraphStyle("S", parent=styles["Normal"], fontSize=8.5, textColor=colors.HexColor("#888888"))
-    body = styles["Normal"]
-
-    doc = SimpleDocTemplate(out_path, pagesize=letter, leftMargin=margin, rightMargin=margin,
-                            topMargin=0.9 * inch, bottomMargin=0.9 * inch,
-                            title=s.title, author=s.tester)
-    avail_w = page_w - 2 * margin
-    avail_h = page_h - 1.8 * inch - 1.1 * inch
-
-    story = [Paragraph(escape(s.title or "Test Evidence Report"), title_st)]
-    rows = _info_rows(s) + [("Steps", str(len(steps)))]
-    t = Table([[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(v), body)] for k, v in rows],
-              colWidths=[1.6 * inch, avail_w - 1.6 * inch])
-    t.setStyle(TableStyle([
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#C9D3E3")),
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EEF2F8")),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-    ]))
-    story.append(t)
-    if s.description:
-        story += [Spacer(1, 14), Paragraph(escape(s.description).replace("\n", "<br/>"), body)]
-
-    for i, step in enumerate(steps, 1):
-        story.append(PageBreak())
-        story.append(Paragraph(escape(f"Step {i}" + (f": {step.caption}" if step.caption else "")), h_st))
-        if s.show_timestamps and step.captured_at:
-            story.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
-        story.append(Spacer(1, 8))
-        with Image.open(step.image_path) as im:
-            w, h = im.size
-        scale = min(avail_w / w, avail_h / h)
-        img = RLImage(step.image_path, width=w * scale, height=h * scale)  # full-res pixels embedded
-        img.hAlign = "CENTER"
-        story.append(img)
-
-    doc.build(story, canvasmaker=NumberedCanvas)
     return out_path

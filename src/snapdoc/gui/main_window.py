@@ -1,178 +1,46 @@
-"""SnapDoc - capture screenshots of a test flow and export them as a Word or PDF report.
+"""The main SnapDoc window: toolbar, step list, preview and report settings.
 
-Run:  python app.py   (or use the run_windows.bat / run_mac.command launchers)
+Capture, export and saving live in their own modules (snapdoc.capture,
+snapdoc.export, snapdoc.session); this file only wires them to the UI.
 """
 from __future__ import annotations
 
-import datetime as dt
-import io
-import json
-import re
-import sys
-import uuid
 from pathlib import Path
 
 from PIL import Image
-from PySide6.QtCore import QObject, QPoint, QRect, QSettings, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import (QAction, QColor, QDesktopServices, QGuiApplication, QIcon,
-                           QKeySequence, QPainter, QPen, QPixmap, QShortcut)
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
-                               QFileDialog, QFormLayout, QGroupBox, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
-                               QPlainTextEdit, QSpinBox, QSplitter, QToolBar, QVBoxLayout,
-                               QWidget)
+from PySide6.QtCore import QObject, QSettings, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QAction, QDesktopServices, QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QSpinBox,
+    QSplitter,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
+)
 
-import capture
-from report import ReportSettings, Step, export_docx, export_pdf
+from snapdoc import APP_NAME, capture, session
+from snapdoc.export import export as export_report
+from snapdoc.export.common import DEFAULT_TITLE, safe_filename
+from snapdoc.gui.preview import Preview
+from snapdoc.gui.region_selector import RegionCapture
+from snapdoc.model import ReportSettings, Step
 
-APP_NAME = "SnapDoc"
-BASE_DIR = Path.home() / "Documents" / APP_NAME
 THUMB = QSize(160, 96)
-
-
-def pil_to_pixmap(img: Image.Image) -> QPixmap:
-    buf = io.BytesIO()
-    img.save(buf, "BMP")
-    pm = QPixmap()
-    pm.loadFromData(buf.getvalue(), "BMP")
-    return pm
-
-
-def safe_filename(name: str) -> str:
-    return re.sub(r'[<>:"/\\|?*]+', "_", name).strip() or "report"
-
-
-# --------------------------------------------------------------------------
-# Region selection overlay
-# --------------------------------------------------------------------------
-class RegionSelector(QWidget):
-    """Shows a frozen screenshot of the desktop; the user drags a rectangle."""
-    selected = Signal(object)   # PIL.Image
-    cancelled = Signal()
-
-    def __init__(self, img: Image.Image):
-        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.img = img
-        self.pm = pil_to_pixmap(img)
-        self.setGeometry(QGuiApplication.primaryScreen().virtualGeometry())
-        self.setCursor(Qt.CrossCursor)
-        self.origin: QPoint | None = None
-        self.sel = QRect()
-        self._done = False
-
-    def _to_image_rect(self, r: QRect) -> QRect:
-        sx = self.img.width / max(1, self.width())
-        sy = self.img.height / max(1, self.height())
-        return QRect(round(r.x() * sx), round(r.y() * sy), round(r.width() * sx), round(r.height() * sy))
-
-    def paintEvent(self, _):
-        p = QPainter(self)
-        p.drawPixmap(self.rect(), self.pm)
-        p.fillRect(self.rect(), QColor(0, 0, 0, 110))
-        if self.sel.isValid() and not self.sel.isEmpty():
-            r = self.sel.normalized()
-            src = self._to_image_rect(r)
-            p.drawPixmap(r, self.pm, src)
-            p.setPen(QPen(QColor("#2f80ed"), 2))
-            p.drawRect(r)
-            label = f"{src.width()} × {src.height()}"
-            p.fillRect(QRect(r.left(), max(0, r.top() - 24), 110, 22), QColor(0, 0, 0, 170))
-            p.setPen(Qt.white)
-            p.drawText(QRect(r.left(), max(0, r.top() - 24), 110, 22), Qt.AlignCenter, label)
-        else:
-            f = p.font()
-            f.setPointSize(16)
-            p.setFont(f)
-            p.setPen(Qt.white)
-            p.drawText(self.rect(), Qt.AlignCenter, "Drag to select an area   ·   Esc to cancel")
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.RightButton:
-            return self._cancel()
-        self.origin = e.position().toPoint()
-        self.sel = QRect(self.origin, self.origin)
-        self.update()
-
-    def mouseMoveEvent(self, e):
-        if self.origin is not None:
-            self.sel = QRect(self.origin, e.position().toPoint()).normalized()
-            self.update()
-
-    def mouseReleaseEvent(self, e):
-        if self.origin is None:
-            return
-        r = self.sel.normalized()
-        self.origin = None
-        if r.width() < 5 or r.height() < 5:
-            self.sel = QRect()
-            self.update()
-            return
-        src = self._to_image_rect(r)
-        crop = self.img.crop((src.left(), src.top(), src.left() + src.width(), src.top() + src.height()))
-        self._done = True
-        self.close()
-        self.selected.emit(crop)
-
-    def keyPressEvent(self, e):
-        if e.key() == Qt.Key_Escape:
-            self._cancel()
-
-    def _cancel(self):
-        self._done = True
-        self.close()
-        self.cancelled.emit()
-
-    def closeEvent(self, e):
-        if not self._done:
-            self._done = True
-            self.cancelled.emit()
-        super().closeEvent(e)
-
-
-# --------------------------------------------------------------------------
-# Preview (shows the watermark live so the toggle is visible)
-# --------------------------------------------------------------------------
-class Preview(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.pm: QPixmap | None = None
-        self.wm: str | None = None
-        self.setMinimumSize(320, 240)
-
-    def set_pixmap(self, pm):
-        self.pm = pm
-        self.update()
-
-    def set_watermark(self, text):
-        self.wm = text or None
-        self.update()
-
-    def paintEvent(self, _):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        p.fillRect(self.rect(), QColor("#eef0f3"))
-        if not self.pm or self.pm.isNull():
-            p.setPen(QColor("#777"))
-            p.drawText(self.rect(), Qt.AlignCenter,
-                       "Capture a screen to get started\n\nF9 = full screen     F10 = select a region")
-            return
-        size = self.pm.size().scaled(self.size() - QSize(24, 24), Qt.KeepAspectRatio)
-        r = QRect(QPoint(0, 0), size)
-        r.moveCenter(self.rect().center())
-        p.drawPixmap(r, self.pm)
-        p.setPen(QColor("#c8ccd2"))
-        p.drawRect(r.adjusted(0, 0, -1, -1))
-        if self.wm:
-            p.save()
-            p.translate(r.center())
-            p.rotate(-45)
-            f = p.font()
-            f.setBold(True)
-            f.setPixelSize(max(18, int(min(r.width(), r.height()) / 4)))
-            p.setFont(f)
-            p.setPen(QColor(140, 140, 140, 120))
-            p.drawText(QRect(-r.width(), -r.height() // 2, r.width() * 2, r.height()), Qt.AlignCenter, self.wm)
-            p.restore()
+SAVE_DELAY_MS = 400  # wait this long after typing stops before autosaving
 
 
 class StepList(QListWidget):
@@ -184,6 +52,7 @@ class StepList(QListWidget):
 
 
 class HotkeyBridge(QObject):
+    """pynput calls us from another thread; a Qt signal safely hands it to the GUI thread."""
     triggered = Signal(str)
 
 
@@ -191,24 +60,32 @@ class HotkeyBridge(QObject):
 # Main window
 # --------------------------------------------------------------------------
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, base_dir: Path | None = None, qsettings: QSettings | None = None,
+                 global_hotkeys: bool = True):
+        """The arguments let tests use a temporary folder and skip system-wide hotkeys."""
         super().__init__()
         self.setWindowTitle(APP_NAME)
         self.resize(1280, 800)
-        self.qs = QSettings(APP_NAME, APP_NAME)
+        self.base_dir = Path(base_dir) if base_dir else session.default_base_dir()
+        self.qs = qsettings or QSettings(APP_NAME, APP_NAME)
         self.steps: dict[str, Step] = {}
         self.session_dir: Path | None = None
         self.settings = ReportSettings()
         self._capturing = False
         self._loading = False
-        self.selector = None
+        self._restore_after = True
+        self._next_id = 0
+        self.region: RegionCapture | None = None
+        # Autosave timer: restarted on every keystroke, fires once typing pauses.
+        self._save_timer = QTimer(self, singleShot=True, interval=SAVE_DELAY_MS)
+        self._save_timer.timeout.connect(self.save_session)
 
         self._build_toolbar()
         self._build_body()
-        self._setup_hotkeys()
+        self._setup_hotkeys(global_hotkeys)
 
         last = self.qs.value("last_session", "")
-        if last and (Path(last) / "session.json").exists():
+        if last and session.is_session_dir(Path(last)):
             self.load_session(Path(last))
         else:
             self.new_session()
@@ -338,11 +215,13 @@ class MainWindow(QMainWindow):
         self.statusBar()
 
     # ---------- hotkeys ----------
-    def _setup_hotkeys(self):
+    def _setup_hotkeys(self, global_hotkeys: bool = True):
         self.bridge = HotkeyBridge()
         self.bridge.triggered.connect(lambda mode: self.start_capture(mode, from_hotkey=True))
         self._hk = None
         try:
+            if not global_hotkeys:
+                raise RuntimeError("global hotkeys disabled")
             from pynput import keyboard
             self._hk = keyboard.GlobalHotKeys({
                 "<f9>": lambda: self.bridge.triggered.emit("full"),
@@ -361,6 +240,11 @@ class MainWindow(QMainWindow):
     def start_capture(self, mode: str, from_hotkey: bool = False):
         if self._capturing:
             return
+        try:
+            capture.check_supported()  # fail early, before hiding the window
+        except capture.CaptureError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return
         self._capturing = True
         stay_hidden = from_hotkey and self.isMinimized()
         self._restore_after = not stay_hidden
@@ -370,27 +254,21 @@ class MainWindow(QMainWindow):
 
     def _do_capture(self, mode: str):
         try:
-            img = capture.grab(0 if mode == "region" else self.monitor.currentData())
-        except Exception as e:
+            if mode == "full":
+                self.add_image(capture.grab(self.monitor.currentData()))
+                self._finish_capture()
+            else:
+                self.region = RegionCapture(self)
+                self.region.selected.connect(lambda crop: (self.add_image(crop), self._finish_capture()))
+                self.region.cancelled.connect(self._finish_capture)
+                self.region.start()
+        except capture.CaptureError as e:
             self._finish_capture()
-            QMessageBox.critical(self, APP_NAME, f"Screen capture failed:\n{e}\n\n"
-                                 "On macOS, allow screen recording for your terminal/Python in "
-                                 "System Settings → Privacy & Security → Screen Recording.")
-            return
-        if mode == "full":
-            self.add_image(img)
-            self._finish_capture()
-        else:
-            self.selector = RegionSelector(img)
-            self.selector.selected.connect(lambda crop: (self.add_image(crop), self._finish_capture()))
-            self.selector.cancelled.connect(self._finish_capture)
-            self.selector.show()
-            self.selector.raise_()
-            self.selector.activateWindow()
+            QMessageBox.critical(self, APP_NAME, str(e))
 
     def _finish_capture(self):
         self._capturing = False
-        self.selector = None
+        self.region = None
         if self._restore_after:
             self.showNormal()
             self.raise_()
@@ -400,20 +278,29 @@ class MainWindow(QMainWindow):
 
     # ---------- steps ----------
     def add_image(self, img: Image.Image, caption: str = "", captured_at: str | None = None):
-        sid = uuid.uuid4().hex[:10]
-        path = self.session_dir / f"step_{dt.datetime.now():%Y%m%d_%H%M%S}_{sid}.png"
-        img.save(path, "PNG", optimize=False)  # PNG = lossless, keeps text crisp
+        try:
+            path = session.save_image(self.session_dir, img)
+        except OSError as e:
+            QMessageBox.critical(self, APP_NAME, f"Couldn't save the screenshot:\n{e}")
+            return
         step = Step(str(path), caption)
         if captured_at:
             step.captured_at = captured_at
-        self.steps[sid] = step
-        item = self._make_item(sid)
-        self.list.addItem(item)
+        self._add_step(step)
+        item = self.list.item(self.list.count() - 1)
         self.list.setCurrentItem(item)
         self._renumber()
         self.save_session()
         self.statusBar().showMessage(f"Captured step {self.list.count()}  ({img.width} × {img.height})", 4000)
         self.caption.setFocus()
+
+    def _add_step(self, step: Step) -> str:
+        """Register a step and append it to the list; returns its id."""
+        self._next_id += 1
+        sid = f"s{self._next_id}"  # unique key for this step in the list
+        self.steps[sid] = step
+        self.list.addItem(self._make_item(sid))
+        return sid
 
     def _make_item(self, sid: str) -> QListWidgetItem:
         step = self.steps[sid]
@@ -492,7 +379,7 @@ class MainWindow(QMainWindow):
             return
         self.steps[it.data(Qt.UserRole)].caption = text
         self._renumber()
-        self.save_session()
+        self.schedule_save()
 
     # ---------- settings ----------
     def _on_watermark_toggled(self, on):
@@ -517,7 +404,7 @@ class MainWindow(QMainWindow):
         if self.wm_action.isChecked() != s.watermark_on:
             self.wm_action.setChecked(s.watermark_on)
         self.preview.set_watermark(s.watermark_text if s.watermark_on else None)
-        self.save_session()
+        self.schedule_save()
 
     def _settings_to_form(self):
         self._loading = True
@@ -538,8 +425,8 @@ class MainWindow(QMainWindow):
 
     # ---------- sessions (auto-saved) ----------
     def new_session(self):
-        self.session_dir = BASE_DIR / "sessions" / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-        self.session_dir.mkdir(parents=True, exist_ok=True)
+        self.flush_save()
+        self.session_dir = session.new_session_dir(self.base_dir)
         self.steps.clear()
         self.list.clear()
         keep = self.settings
@@ -558,51 +445,59 @@ class MainWindow(QMainWindow):
         self.new_session()
 
     def open_session(self):
-        d = QFileDialog.getExistingDirectory(self, "Open a session folder", str(BASE_DIR / "sessions"))
+        d = QFileDialog.getExistingDirectory(self, "Open a session folder", str(self.base_dir / "sessions"))
         if d:
-            if not (Path(d) / "session.json").exists():
+            if not session.is_session_dir(Path(d)):
                 QMessageBox.warning(self, APP_NAME, "That folder isn't a SnapDoc session.")
                 return
             self.load_session(Path(d))
 
     def load_session(self, d: Path):
+        self.flush_save()
         try:
-            data = json.loads((d / "session.json").read_text(encoding="utf-8"))
-        except Exception as e:
+            loaded = session.load(d)
+        except session.SessionError as e:
             QMessageBox.warning(self, APP_NAME, f"Couldn't open session:\n{e}")
             return self.new_session()
-        self.session_dir = d
+        self.session_dir = loaded.folder
         self.steps.clear()
         self.list.clear()
-        self.settings = ReportSettings.from_dict(data.get("settings"))
-        for s in data.get("steps", []):
-            p = d / s["file"]
-            if not p.exists():
-                continue
-            sid = uuid.uuid4().hex[:10]
-            self.steps[sid] = Step(str(p), s.get("caption", ""), s.get("captured_at", ""))
-            self.list.addItem(self._make_item(sid))
+        self.settings = loaded.settings
+        for step in loaded.steps:
+            self._add_step(step)
         self._renumber()
         self._settings_to_form()
         if self.list.count():
             self.list.setCurrentRow(0)
         else:
             self._on_current_changed(None, None)
+        if loaded.missing_files:
+            self.statusBar().showMessage(f"{len(loaded.missing_files)} screenshot file(s) were missing "
+                                         "and were skipped.", 10000)
         self.qs.setValue("last_session", str(d))
         self._update_title()
 
+    def schedule_save(self):
+        """Save soon (used while typing, so we don't write the file on every key)."""
+        if not self._loading:
+            self._save_timer.start()
+
+    def flush_save(self):
+        """Write any pending autosave right now."""
+        if self._save_timer.isActive():
+            self._save_timer.stop()
+            self.save_session()
+
     def save_session(self):
+        self._save_timer.stop()
         if self._loading or not self.session_dir:
             return
-        data = {
-            "app": APP_NAME, "version": 1,
-            "settings": self.settings.to_dict(),
-            "steps": [{"file": Path(s.image_path).name, "caption": s.caption, "captured_at": s.captured_at}
-                      for s in self.ordered_steps()],
-        }
-        tmp = self.session_dir / "session.json.tmp"
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        tmp.replace(self.session_dir / "session.json")
+        try:
+            session.save(session.Session(self.session_dir, self.settings, self.ordered_steps()))
+        except OSError as e:
+            # Don't interrupt the user with a dialog on every autosave; the status bar is enough.
+            self.statusBar().showMessage(f"Autosave failed: {e}", 10000)
+            return
         self.qs.setValue("last_session", str(self.session_dir))
         self._update_title()
 
@@ -617,9 +512,9 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, APP_NAME, "Capture at least one screenshot first.")
             return
         ext, label = (".docx", "Word document (*.docx)") if kind == "docx" else (".pdf", "PDF (*.pdf)")
-        out_dir = Path(self.qs.value("last_export_dir", str(BASE_DIR)))
+        out_dir = Path(self.qs.value("last_export_dir", str(self.base_dir)))
         out_dir.mkdir(parents=True, exist_ok=True)
-        default = out_dir / (safe_filename(self.settings.title or "Test Evidence Report") + ext)
+        default = out_dir / (safe_filename(self.settings.title or DEFAULT_TITLE) + ext)
         path, _ = QFileDialog.getSaveFileName(self, f"Export {kind.upper()}", str(default), label)
         if not path:
             return
@@ -627,7 +522,7 @@ class MainWindow(QMainWindow):
             path += ext
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            (export_docx if kind == "docx" else export_pdf)(steps, self.settings, path)
+            export_report(kind, steps, self.settings, path)
         except PermissionError:
             QApplication.restoreOverrideCursor()
             QMessageBox.warning(self, APP_NAME, "Couldn't save — is that file open in another program? "
@@ -643,23 +538,10 @@ class MainWindow(QMainWindow):
         QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
     def closeEvent(self, e):
-        self.save_session()
+        self.save_session()  # also covers a pending (debounced) autosave
         if self._hk:
             try:
                 self._hk.stop()
             except Exception:
                 pass
         super().closeEvent(e)
-
-
-def main():
-    app = QApplication(sys.argv)
-    app.setApplicationName(APP_NAME)
-    BASE_DIR.mkdir(parents=True, exist_ok=True)
-    w = MainWindow()
-    w.show()
-    sys.exit(app.exec())
-
-
-if __name__ == "__main__":
-    main()

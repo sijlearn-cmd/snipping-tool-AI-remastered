@@ -1,0 +1,54 @@
+# pyproject.toml is the single place that describes this Python package:
+# its name, the libraries it needs, and the commands it installs.
+# `pip install -e .` reads this file. ("-e" = editable: code changes apply without reinstalling.)
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snapdoc"
+version = "0.2.0"
+description = "Capture screenshots of a test flow and export them as a Word or PDF evidence report."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.6",
+    "mss>=9.0",
+    "Pillow>=10.0",
+    "python-docx>=1.1",
+    "reportlab>=4.0",
+    "pynput>=1.7",
+]
+
+[project.optional-dependencies]
+# Extra tools for developers only: `pip install -e ".[dev]"`
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "pypdf>=4",
+    "ruff>=0.6",
+]
+build = ["pyinstaller>=6.5"]
+
+[project.scripts]
+# After installing, typing `snapdoc` in a terminal runs snapdoc.gui.app:main
+snapdoc = "snapdoc.gui.app:main"
+snapdoc-report = "snapdoc.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F = classic errors, I = sorted imports, B = common bugs, UP = modern syntax
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # long lines are handled by the formatter's judgement, not enforced
