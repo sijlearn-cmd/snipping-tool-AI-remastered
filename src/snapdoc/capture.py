@@ -18,7 +18,7 @@ from snapdoc.geometry import MonitorInfo
 try:
     import mss  # fast, multi-monitor, DPI-aware
 except ImportError:  # pragma: no cover
-    mss = None
+    mss = None  # type: ignore[assignment]
 
 
 class CaptureError(Exception):
@@ -43,7 +43,10 @@ def mac_screen_permission() -> bool | None:
         import ctypes
         import ctypes.util
 
-        cg = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreGraphics"))
+        lib = ctypes.util.find_library("CoreGraphics")
+        if not lib:
+            return None
+        cg = ctypes.cdll.LoadLibrary(lib)
         cg.CGPreflightScreenCaptureAccess.restype = ctypes.c_bool
         if cg.CGPreflightScreenCaptureAccess():
             return True

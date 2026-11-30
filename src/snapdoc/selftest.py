@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from snapdoc.export import export_docx, export_pdf
+from snapdoc.imaging import Box, Highlight, Resize
 from snapdoc.model import ReportSettings, Step
 
 SHOTS = [
@@ -44,6 +45,9 @@ def run(out_dir: str | Path) -> list[Path]:
         p = out / "images" / f"{i:02d}.png"
         fake_screenshot(size, color, caption).save(p)
         steps.append(Step(str(p), caption))
+    # Exercise the editing layer too, so the packaged app proves annotations and resize work.
+    steps[0].annotations = [Highlight(20, 90, 620, 30), Box(1700, 1000, 190, 60)]
+    steps[1].operations = [Resize(max_width=1000)]
     s = ReportSettings(
         title="Sample: Checkout flow",
         tester="CI Bot",

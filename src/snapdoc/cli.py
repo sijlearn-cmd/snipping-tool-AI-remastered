@@ -14,7 +14,7 @@ import argparse
 import re
 from pathlib import Path
 
-from snapdoc.export import export
+from snapdoc.export import export, templates
 from snapdoc.model import ReportSettings, Step
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
@@ -39,6 +39,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--footer", default="")
     ap.add_argument("--watermark", default="", help="watermark text (omit for none)")
     ap.add_argument("--pdf", action="store_true", help="export PDF instead of Word")
+    ap.add_argument(
+        "--template",
+        default="standard",
+        help=f"report template: {', '.join(templates.BUILTIN)} (or the id of a JSON in --templates-dir)",
+    )
+    ap.add_argument("--templates-dir", help="folder with your own *.json templates")
     ap.add_argument("-o", "--output", help="output file path")
     a = ap.parse_args(argv)
 
@@ -58,7 +64,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     kind = "pdf" if a.pdf else "docx"
     out = a.output or str(folder / (a.title.replace(" ", "_") + "." + kind))
-    export(kind, steps, s, out)
+    s.template = a.template
+    template = templates.get(a.template, Path(a.templates_dir) if a.templates_dir else None)
+    export(kind, steps, s, out, template)
     print(f"Wrote {out} ({len(steps)} steps)")
     return 0
 

@@ -103,7 +103,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     from docx import Document
     from docx.enum.section import WD_ORIENT
     from docx.enum.table import WD_TABLE_ALIGNMENT
-    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import parse_xml
     from docx.shared import Inches, Pt
 
@@ -115,7 +115,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     sec.left_margin = sec.right_margin = Inches(t.margin_side_in)
     sec.top_margin = sec.bottom_margin = Inches(t.margin_top_in)
     content_w, content_h = t.content_size_in()
-    image_box = (content_w, content_h - 0.9)  # leave room for the step heading and timestamp
+    image_box = (content_w, content_h - 1.6)  # leave room for the heading and timestamp (less -> blank pages)
 
     normal = doc.styles["Normal"]
     normal.font.name = t.font_docx
@@ -171,8 +171,10 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
 
     # Steps: one per page so screenshots stay big and readable
     for i, (step, image) in enumerate(zip(steps, images, strict=True), 1):
-        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-        doc.add_heading(step_heading(i, step), level=1)
+        heading = doc.add_heading(step_heading(i, step), level=1)
+        # "Page break before" on the heading, not an empty paragraph with a break: a full-page
+        # screenshot can't push that empty paragraph onto a blank page of its own.
+        heading.paragraph_format.page_break_before = True
         if s.show_timestamps and step.captured_at:
             p = doc.add_paragraph(f"Captured {step.captured_at}")
             p.runs[0].font.size = Pt(9)

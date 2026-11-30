@@ -1,0 +1,20 @@
+# Runs quick checks automatically before each `git commit` on your machine.
+# One-time setup:  pip install -e ".[dev]"  then  pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+        exclude: \.bat$
+      - id: trailing-whitespace
+        exclude: \.bat$
+      - id: check-added-large-files
+        args: [--maxkb=1024]

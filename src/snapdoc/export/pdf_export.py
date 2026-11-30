@@ -36,8 +36,16 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
     from reportlab.pdfgen import canvas as rl_canvas
+    from reportlab.platypus import (
+        Flowable,
+        PageBreak,
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
     from reportlab.platypus import Image as RLImage
-    from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     page_w, page_h = (v * inch for v in t.page_size_in())
     margin = t.margin_side_in * inch
@@ -52,7 +60,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
 
         def showPage(self):
             self._saved.append(dict(self.__dict__))
-            self._startPage()
+            self._startPage()  # type: ignore[attr-defined]  # reportlab internal, standard "Page X of Y" recipe
 
         def save(self):
             total = len(self._saved)
@@ -83,7 +91,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             if s.footer_text:
                 parts.append(s.footer_text)
             if s.page_numbers:
-                parts.append(f"Page {self._pageNumber} of {total}")
+                parts.append(f"Page {self._pageNumber} of {total}")  # type: ignore[attr-defined]
             self.drawCentredString(page_w / 2, margin_top * 0.55, "    |    ".join(parts))
             self.restoreState()
 
@@ -113,7 +121,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     content_w_in, content_h_in = t.content_size_in()
     image_box = (content_w_in, content_h_in - 1.1)  # leave room for the step heading and timestamp
 
-    story = [Paragraph(escape(s.title or DEFAULT_TITLE), title_st)]
+    story: list[Flowable] = [Paragraph(escape(s.title or DEFAULT_TITLE), title_st)]
     rows = info_rows(s, steps)
     info_table = Table(
         [[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(v), body)] for k, v in rows],

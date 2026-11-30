@@ -40,3 +40,10 @@ def test_legacy_script_still_works(tmp_path, make_png):
         [sys.executable, str(ROOT / "report_from_folder.py"), str(tmp_path), "-o", str(out)], check=True
     )
     assert out.exists()
+
+
+def test_template_option(tmp_path, make_png):
+    make_png("01_a.png")
+    out = tmp_path / "r.pdf"
+    cli.main([str(tmp_path), "--pdf", "-o", str(out), "--template", "landscape"])
+    assert float(PdfReader(str(out)).pages[0].mediabox.width) / 72 == pytest.approx(11.0)

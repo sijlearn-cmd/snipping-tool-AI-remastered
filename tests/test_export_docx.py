@@ -12,14 +12,13 @@ def _build(tmp_path, steps, settings):
     return Document(str(out))
 
 
-def _page_breaks(doc):
-    return [br for br in doc.element.body.iter(qn("w:br")) if br.get(qn("w:type")) == "page"]
-
-
 def test_one_page_per_step_plus_cover(tmp_path, sample_steps, settings):
     doc = _build(tmp_path, sample_steps, settings)
-    # Word decides page layout when opening; we check the explicit page breaks instead.
-    assert len(_page_breaks(doc)) == len(sample_steps)
+    # Word decides page layout when opening; we check that every step heading starts a new page
+    # and that there are no stray manual page breaks (they caused a blank page before).
+    starts = [p for p in doc.paragraphs if p.paragraph_format.page_break_before]
+    assert [p.text.split(":")[0] for p in starts] == [f"Step {i}" for i in range(1, len(sample_steps) + 1)]
+    assert not [br for br in doc.element.body.iter(qn("w:br")) if br.get(qn("w:type")) == "page"]
     assert len(doc.inline_shapes) == len(sample_steps)
 
 
