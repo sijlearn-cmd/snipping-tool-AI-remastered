@@ -182,6 +182,13 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
   work with no other changes (the payoff of section 12).
 
+## 19. Shared settings object (the mark Style)
+- All drawing tools hold a reference to **one** `Style` object (colour, highlight colour, width).
+  The colour bar changes that object; the next mark a tool makes reads it. No tool needs to be told.
+- This works because Python passes objects **by reference**: five tools, one `Style` in memory.
+- The "recent colours" list is plain Python (`colours.py`, no Qt) so it is easy to test; the GUI only
+  saves `to_list()` in **QSettings** (Qt's small per-user settings store) and rebuilds with `from_list()`.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

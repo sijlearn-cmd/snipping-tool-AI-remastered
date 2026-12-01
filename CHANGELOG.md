@@ -17,6 +17,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   GitHub, Jira or a wiki. Marks, summary table and watermark match Word/PDF.
 - **Ellipse, Line and Arrow marks:** new tools above the preview; hold Shift while drawing a line
   or arrow to snap it to 45°. The arrow head points to where you let go.
+- **Mark colours and width:** a colour bar under the mark-up tools: one click on a swatch sets the
+  colour of new boxes, ellipses, lines and arrows; *More…* picks any colour; the last 8 colours
+  you used stay as one-click swatches (kept after restart); four highlight colours; width 1–20 px.
 
 ## [0.3.0] - 2026-11-30
 ### Added

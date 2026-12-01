@@ -2,7 +2,7 @@
 
 **Why:** Testers need to check small text in big screenshots, and draw marks precisely, without exporting first.
 
-**Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Modern UI
+**Status:** done  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Modern UI
 
 ## Files to read
 - CLAUDE.md

@@ -14,6 +14,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | All edits to steps (add/move/caption/annotate) | `src/snapdoc/document.py` |
 | session.json save/load, PNG storage | `src/snapdoc/session.py` |
 | Annotations (box, highlight), operations (resize), rendering | `src/snapdoc/imaging/` |
+| Mark palettes + recent colours (no Qt) / colour bar widget | `src/snapdoc/colours.py`, `gui/colour_bar.py` |
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
@@ -49,6 +50,8 @@ Gotchas:
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
   set them only via `Document.set_status` / `set_note`.
+- Tools share one `tools.Style` (colour, highlight_colour, width); `ColourBar` edits it. Recent
+  colours live in QSettings key `marks/recent_colours`.
 - Region capture uses one overlay per screen; selection can't span two monitors.
 - Word export: keep `page_break_before` on step headings and >=1.6 in of room above images, or
   tall screenshots leave blank pages. Check layout with LibreOffice (`soffice --convert-to pdf`).

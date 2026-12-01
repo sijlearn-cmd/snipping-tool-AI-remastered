@@ -16,7 +16,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - [ ] **Annotate: arrow, text; select/move/delete one mark; undo** (M)
   *Task cards:* Cards [05](docs/tasks/05-ellipse-line-arrow.md), [06](docs/tasks/06-colour-width-picker.md), [07](docs/tasks/07-badge-and-text.md), [09](docs/tasks/09-select-move-delete.md), [10](docs/tasks/10-restyle-selected.md), [11](docs/tasks/11-undo-redo-marks.md).
   Mark what matters on a screenshot. *Why:* reviewers shouldn't have to hunt for the button or error
-  the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0); Ellipse, Line, Arrow (card 05). Recipe: ARCHITECTURE.md.
+  the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0); Ellipse, Line, Arrow (card 05); colour swatches, recent colours, highlight colour and width (card 06). Recipe: ARCHITECTURE.md.
 - [ ] **Redact/blur sensitive data** (M)
   *Task cards:* Card [08](docs/tasks/08-blur-redact.md).
   Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who

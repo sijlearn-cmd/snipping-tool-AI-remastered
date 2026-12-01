@@ -2,7 +2,7 @@
 
 **Why:** Today Box is always red and Highlight always yellow; testers need to pick and reuse colours in one click.
 
-**Size:** S  ·  **Depends on:** card 05  ·  **Roadmap item:** Annotate
+**Status:** in review  ·  **Size:** S  ·  **Depends on:** card 05  ·  **Roadmap item:** Annotate
 
 ## Files to read
 - CLAUDE.md
@@ -21,10 +21,10 @@
 3. ColourBar: one click on a swatch sets the colour; one click on a highlight swatch sets the highlight colour; width 1–20. Recent colours are saved in QSettings.
 
 ## Acceptance criteria
-- [ ] A new Box uses the chosen colour and width
-- [ ] One click changes the highlight colour
-- [ ] Recent colours: newest first, max 8, kept after restart
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] A new Box uses the chosen colour and width
+- [x] One click changes the highlight colour
+- [x] Recent colours: newest first, max 8, kept after restart
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_colours.py`: ordering, duplicates, max length, case, serialisation.
