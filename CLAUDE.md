@@ -73,3 +73,7 @@ Gotchas:
 ## Learning
 The owner is learning. In every session, explain changes in beginner-friendly terms and update
 LEARNING.md when adding new concepts.
+
+## Playbook
+Use the **playbook** skill (`.claude/skills/playbook/`) at the start of every session. It loads the
+owner's AI project playbook from `sijlearn-cmd/ai-project-playbook`.
