@@ -48,7 +48,8 @@ Gotchas:
 - GUI tests: a modal `QMessageBox` hangs the run; monkeypatch it or avoid the code path.
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
-  set them only via `Document.set_status` / `set_note`.
+  set them only via `Document.set_status` / `set_note`. Exporters read them via `export/common.py`
+  (`step_status`, `step_notes`, `status_summary`); status colours are template fields.
 - Region capture uses one overlay per screen; selection can't span two monitors.
 - Word export: keep `page_break_before` on step headings and >=1.6 in of room above images, or
   tall screenshots leave blank pages. Check layout with LibreOffice (`soffice --convert-to pdf`).

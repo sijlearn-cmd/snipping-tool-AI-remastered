@@ -10,7 +10,11 @@ from snapdoc.export.common import (
     info_rows,
     prepared_images,
     resolve_template,
+    status_color,
+    status_lines_height_in,
     step_heading,
+    step_notes,
+    step_status,
 )
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
@@ -175,12 +179,22 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
         # "Page break before" on the heading, not an empty paragraph with a break: a full-page
         # screenshot can't push that empty paragraph onto a blank page of its own.
         heading.paragraph_format.page_break_before = True
+        status = step_status(step)
+        if status:
+            run = doc.add_paragraph().add_run(status.upper())
+            run.bold = True
+            run.font.color.rgb = _rgb(status_color(t, status))
+        for label, text in step_notes(step):
+            p = doc.add_paragraph()
+            p.add_run(f"{label}: ").bold = True
+            p.add_run(text)
         if s.show_timestamps and step.captured_at:
             p = doc.add_paragraph(f"Captured {step.captured_at}")
             p.runs[0].font.size = Pt(9)
             p.runs[0].font.color.rgb = _rgb(t.muted)
         with Image.open(image) as im:
-            w_in, h_in = fit_image(im.size, image_box, t.max_upscale)
+            box = (image_box[0], image_box[1] - status_lines_height_in(step))
+            w_in, h_in = fit_image(im.size, box, t.max_upscale)
         doc.add_picture(image, width=Inches(w_in), height=Inches(h_in))
         doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 

@@ -182,6 +182,16 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
   work with no other changes (the payoff of section 12).
 
+## 19. Step results in reports: optional output and a space budget
+- **"Absent means unchanged":** `status_summary()` returns `None` when no step has a status, and
+  the exporters only add the *Result* row when there is one. Old reports come out exactly as
+  before. Making new output *opt-in* like this is how features stay **backward compatible**.
+- **One helper, every format:** the counting lives once in `export/common.py`, so Word, PDF and
+  (for free) HTML and Markdown all show the same *Result* line.
+- **A layout budget:** each page has a fixed height. Every extra line above a screenshot is
+  subtracted from the space the image may use (`status_lines_height_in`), otherwise a tall
+  screenshot spills onto an empty page.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

@@ -12,7 +12,11 @@ from snapdoc.export.common import (
     info_rows,
     prepared_images,
     resolve_template,
+    status_color,
+    status_lines_height_in,
     step_heading,
+    step_notes,
+    step_status,
 )
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
@@ -145,11 +149,18 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     for i, (step, image) in enumerate(zip(steps, images, strict=True), 1):
         story.append(PageBreak())
         story.append(Paragraph(escape(step_heading(i, step)), h_st))
+        status = step_status(step)
+        if status:
+            color = status_color(t, status)
+            story.append(Paragraph(f'<font color="{color}"><b>{status.upper()}</b></font>', body))
+        for label, text in step_notes(step):
+            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(text)}", body))
         if s.show_timestamps and step.captured_at:
             story.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
         story.append(Spacer(1, 8))
         with Image.open(image) as im:
-            w_in, h_in = fit_image(im.size, image_box, t.max_upscale)
+            box = (image_box[0], image_box[1] - status_lines_height_in(step))
+            w_in, h_in = fit_image(im.size, box, t.max_upscale)
         img = RLImage(image, width=w_in * inch, height=h_in * inch)  # full-res pixels embedded
         img.hAlign = "CENTER"
         story.append(img)

@@ -83,3 +83,27 @@ def test_annotations_appear_in_export_but_not_in_original(tmp_path, sample_steps
 
     with Image.open(sample_steps[0].image_path) as orig:
         assert orig.convert("RGB").getpixel((5, 150)) != embedded.getpixel((5, 150))
+
+
+def test_step_status_notes_and_summary(tmp_path, sample_steps, settings):
+    sample_steps[0].extra.update(status="pass", expected="Login form shows", actual="It shows")
+    sample_steps[1].extra.update(status="fail")
+    sample_steps[2].extra.update(status="blocked")
+    settings.test_case_id = "TC-104"
+    pdf = _build(tmp_path, sample_steps, settings)
+    cover = pdf.pages[0].extract_text()
+    assert "1 passed, 1 failed, 1 blocked" in cover
+    assert "TC-104" in cover
+    page1 = pdf.pages[1].extract_text()
+    assert "PASS" in page1
+    assert "Expected: Login form shows" in page1
+    assert "Actual: It shows" in page1
+    assert "FAIL" in pdf.pages[2].extract_text()
+    assert "BLOCKED" in pdf.pages[3].extract_text()
+    assert len(pdf.pages) == 1 + len(sample_steps)  # extra lines don't push images onto new pages
+
+
+def test_no_status_report_unchanged(tmp_path, sample_steps, settings):
+    pdf = _build(tmp_path, sample_steps, settings)
+    text = " ".join(p.extract_text() for p in pdf.pages)
+    assert "Result" not in text and "PASS" not in text and "Expected:" not in text
