@@ -182,7 +182,33 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
   work with no other changes (the payoff of section 12).
 
-## 19. Shared settings object (the mark Style)
+### Click marker and desktop coordinates (card 20)
+- **Desktop coordinates:** all monitors share one big coordinate grid. The main monitor starts at
+  (0, 0); a monitor to its *left* has negative x (e.g. -1920). To find the pixel in that monitor's
+  screenshot, subtract the monitor's top-left corner first, then scale for DPI.
+- **Reuse over rewrite:** `screen_to_image` treats a click as a 1-pixel selection and calls the
+  existing `logical_to_physical`, so the DPI maths lives in one place (DRY).
+
+## 19. Pure functions: logic you can test without the app
+- `captioning.suggest_caption(title)` takes text and returns text; it reads no screen, file or
+  setting. That's a **pure function**: same input, same output, so a test is one line
+  (`assert suggest_caption("Cart - Google Chrome") == "Cart"`).
+- The messy parts (asking Windows for the title, reading the on/off setting) stay in the GUI
+  layer, which just passes the result along. Keep the "thinking" pure and the "doing" thin.
+- **Defensive input:** `None`, blank or 500-character titles all give a usable caption, so a
+  missing title can never crash a capture.
+
+## 20. Step results in reports: optional output and a space budget
+- **"Absent means unchanged":** `status_summary()` returns `None` when no step has a status, and
+  the exporters only add the *Result* row when there is one. Old reports come out exactly as
+  before. Making new output *opt-in* like this is how features stay **backward compatible**.
+- **One helper, every format:** the counting lives once in `export/common.py`, so Word, PDF and
+  (for free) HTML and Markdown all show the same *Result* line.
+- **A layout budget:** each page has a fixed height. Every extra line above a screenshot is
+  subtracted from the space the image may use (`status_lines_height_in`), otherwise a tall
+  screenshot spills onto an empty page.
+
+## 21. Shared settings object (the mark Style)
 - All drawing tools hold a reference to **one** `Style` object (colour, highlight colour, width).
   The colour bar changes that object; the next mark a tool makes reads it. No tool needs to be told.
 - This works because Python passes objects **by reference**: five tools, one `Style` in memory.

@@ -82,3 +82,35 @@ def test_tall_image_fits_on_page(tmp_path, sample_steps, settings):
     for shape in doc.inline_shapes:
         assert shape.height < usable_h
         assert shape.width <= sec.page_width - sec.left_margin - sec.right_margin
+
+
+def _with_statuses(steps):
+    steps[0].extra.update(status="pass", expected="Login form shows", actual="It shows")
+    steps[1].extra.update(status="fail")
+    return steps
+
+
+def test_step_status_and_notes(tmp_path, sample_steps, settings):
+    doc = _build(tmp_path, _with_statuses(sample_steps), settings)
+    text = [p.text for p in doc.paragraphs]
+    assert "PASS" in text and "FAIL" in text and "BLOCKED" not in text
+    assert "Expected: Login form shows" in text
+    assert "Actual: It shows" in text
+    pass_run = next(p.runs[0] for p in doc.paragraphs if p.text == "PASS")
+    assert str(pass_run.font.color.rgb) == "2E7D32"  # colour comes from the template
+
+
+def test_result_summary_and_test_case_id(tmp_path, sample_steps, settings):
+    settings.test_case_id = "TC-104"
+    doc = _build(tmp_path, _with_statuses(sample_steps), settings)
+    cells = {r.cells[0].text: r.cells[1].text for r in doc.tables[0].rows}
+    assert cells["Result"] == "1 passed, 1 failed, 0 blocked"
+    assert cells["Test case ID"] == "TC-104"
+
+
+def test_no_status_report_unchanged(tmp_path, sample_steps, settings):
+    doc = _build(tmp_path, sample_steps, settings)
+    cells = {r.cells[0].text for r in doc.tables[0].rows}
+    assert "Result" not in cells and "Test case ID" not in cells
+    text = " ".join(p.text for p in doc.paragraphs)
+    assert "PASS" not in text and "Expected:" not in text
