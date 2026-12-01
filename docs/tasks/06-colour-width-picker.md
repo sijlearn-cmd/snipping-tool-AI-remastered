@@ -2,7 +2,7 @@
 
 **Why:** Today Box is always red and Highlight always yellow; testers need to pick and reuse colours in one click.
 
-**Status:** in review  ·  **Size:** S  ·  **Depends on:** card 05  ·  **Roadmap item:** Annotate
+**Status:** done  ·  **Size:** S  ·  **Depends on:** card 05  ·  **Roadmap item:** Annotate
 
 ## Files to read
 - CLAUDE.md

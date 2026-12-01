@@ -2,7 +2,7 @@
 
 **Why:** A lead can sign off at a glance (second half of "Step status and notes").
 
-**Status:** in review  ·  **Size:** M  ·  **Depends on:** card 16  ·  **Roadmap item:** Step status and notes
+**Status:** done  ·  **Size:** M  ·  **Depends on:** card 16  ·  **Roadmap item:** Step status and notes
 
 ## Files to read
 - CLAUDE.md
