@@ -2,7 +2,7 @@
 
 **Why:** Turns a picture book into real test evidence (first half of the "Step status and notes" roadmap item).
 
-**Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Step status and notes
+**Status:** in review  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Step status and notes
 
 ## Files to read
 - CLAUDE.md
@@ -16,6 +16,7 @@
 - src/snapdoc/gui/step_editor.py (Pass / Fail / Blocked toggle; optional Expected and Actual fields)
 - src/snapdoc/gui/step_list.py (coloured dot per status)
 - src/snapdoc/model.py + src/snapdoc/gui/settings_panel.py (`test_case_id` report setting, recipe "Add a report setting")
+- src/snapdoc/gui/main_window.py (connect the editor's new `statusChanged` / `noteEdited` signals to `Document`; added during the session, the card missed it)
 
 ## Steps
 1. Use `Step.extra` (`status`, `expected`, `actual`) so `session.json` needs no format change.
@@ -23,13 +24,13 @@
 3. Shortcuts: Ctrl+Shift+P / Ctrl+Shift+F for pass/fail on the current step.
 
 ## Acceptance criteria
-- [ ] Status, expected and actual are saved and reload
-- [ ] Old sessions load with no status
-- [ ] The list shows a status dot
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] Status, expected and actual are saved and reload
+- [x] Old sessions load with no status
+- [x] The list shows a status dot
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
-- `tests/test_document.py`: setters; `tests/test_session.py`: round trip of `extra`.
+- `tests/test_document.py`: setters; `tests/test_session.py`: round trip of `extra`; `tests/test_gui.py`: buttons, shortcut, notes and test case ID autosave.
 
 ## Ready-to-paste prompt
 ```

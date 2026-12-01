@@ -14,7 +14,7 @@ from PIL import Image
 from snapdoc import session
 from snapdoc.imaging.annotations import Annotation
 from snapdoc.imaging.operations import Operation
-from snapdoc.model import ReportSettings, Step
+from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
 
 
 class Document:
@@ -98,3 +98,23 @@ class Document:
 
     def set_operations(self, step_id: str, operations: list[Operation]) -> None:
         self.get(step_id).operations = list(operations)
+
+    def set_status(self, step_id: str, status: str | None) -> None:
+        """Mark a step "pass", "fail" or "blocked"; None or "" clears it."""
+        extra = self.get(step_id).extra
+        if not status:
+            extra.pop("status", None)
+        elif status in STEP_STATUSES:
+            extra["status"] = status
+        else:
+            raise ValueError(f"unknown status {status!r}; use one of {STEP_STATUSES}")
+
+    def set_note(self, step_id: str, key: str, text: str) -> None:
+        """Set the "expected" or "actual" note of a step; empty text removes it."""
+        if key not in STEP_NOTE_KEYS:
+            raise ValueError(f"unknown note {key!r}; use one of {STEP_NOTE_KEYS}")
+        extra = self.get(step_id).extra
+        if text:
+            extra[key] = text
+        else:
+            extra.pop(key, None)

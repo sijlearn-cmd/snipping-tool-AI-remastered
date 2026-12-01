@@ -141,6 +141,15 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   then move the offset so that point is back under the mouse.
 - The maths lives in `viewport.py` with no Qt, so it can be tested with plain numbers.
 
+## 15. Adding a field without changing the file format
+- `Step.extra` is a free-form dictionary ("key → value") that was saved in `session.json` from
+  the start. Step status, expected and actual live there, so old session files still open (a
+  missing key simply means "not set") and no format version bump was needed.
+- Planning ahead like this is called leaving an **extension point**.
+- **Signals and slots (Qt):** the editor only *announces* "status changed to fail" (a signal);
+  the main window *listens* (a slot) and asks `Document` to make the change. The widget never
+  edits data itself, which keeps the rules in one testable place.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

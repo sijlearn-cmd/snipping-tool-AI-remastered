@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ### Added
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
+- **Step result:** Pass / Fail / Blocked buttons under the caption (Ctrl+Shift+P / Ctrl+Shift+F),
+  optional Expected and Actual fields, a coloured dot on each step in the list, and a
+  *Test case ID* report setting. Saved in the session; not yet printed in reports (card 17).
 
 ## [0.3.0] - 2026-11-30
 ### Added
