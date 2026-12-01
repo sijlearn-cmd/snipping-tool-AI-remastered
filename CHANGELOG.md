@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ### Added
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
+- **Export HTML and Markdown:** *Export HTML* writes one web page with the screenshots inside
+  (opens offline, easy to email); *Export Markdown* writes a .md file plus an `images/` folder for
+  GitHub, Jira or a wiki. Marks, summary table and watermark match Word/PDF.
 
 ## [0.3.0] - 2026-11-30
 ### Added

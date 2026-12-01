@@ -45,6 +45,8 @@ MAIN_TOOLBAR = [
     ),
     ActionSpec("export_docx", "Export Word", separator_before=True),
     ActionSpec("export_pdf", "Export PDF"),
+    ActionSpec("export_html", "Export HTML", "One web page with the screenshots inside"),
+    ActionSpec("export_md", "Export Markdown", "A .md file plus an images folder (GitHub, Jira, wikis)"),
     ActionSpec("new_session", "New Session", separator_before=True),
     ActionSpec("open_session", "Open Session…"),
 ]
@@ -93,6 +95,8 @@ class MainWindow(QMainWindow):
             "watermark": self._on_watermark_toggled,
             "export_docx": lambda: self.export("docx"),
             "export_pdf": lambda: self.export("pdf"),
+            "export_html": lambda: self.export("html"),
+            "export_md": lambda: self.export("md"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
         }

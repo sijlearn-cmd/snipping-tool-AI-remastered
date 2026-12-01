@@ -57,6 +57,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 ## Phase 3 - Integrations
 - [ ] **Export to HTML and JSON as well as Word/PDF** (M)
   *Task cards:* Card [22](docs/tasks/22-html-markdown-export.md) (HTML + Markdown; JSON later).
+  *Done so far:* HTML (one self-contained file) and Markdown (+ images/ folder) export. JSON still to do.
   *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
 - [ ] **Attach a report to a Jira issue or an Azure DevOps test run** (M)
   *Why:* evidence ends up where the team already tracks bugs and test runs, with no manual upload.

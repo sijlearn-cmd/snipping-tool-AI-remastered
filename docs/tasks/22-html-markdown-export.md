@@ -15,6 +15,7 @@
 - src/snapdoc/export/markdown_export.py (new: .md + an images/ folder)
 - src/snapdoc/export/__init__.py (register both in EXPORTERS)
 - src/snapdoc/gui/main_window.py (Export HTML / Export Markdown buttons)
+- src/snapdoc/gui/export_flow.py (file extension + save-dialog filter for the two formats; added during the session)
 
 ## Steps
 1. Use `common.prepared_images` and `common.info_rows` so marks and the summary match Word/PDF.
@@ -22,10 +23,10 @@
 3. JSON export (also on the roadmap) can follow the same pattern later.
 
 ## Acceptance criteria
-- [ ] HTML opens offline with all images
-- [ ] Markdown shows images on GitHub
-- [ ] `<script>` in a caption is escaped
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] HTML opens offline with all images
+- [x] Markdown shows images on GitHub
+- [x] `<script>` in a caption is escaped
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_export_html.py`, `tests/test_export_markdown.py`: file exists, captions present, escaping, image count.

@@ -15,7 +15,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | session.json save/load, PNG storage | `src/snapdoc/session.py` |
 | Annotations (box, highlight), operations (resize), rendering | `src/snapdoc/imaging/` |
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
-| Word / PDF export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `common.py` |
+| Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
@@ -51,6 +51,8 @@ Gotchas:
   tall screenshots leave blank pages. Check layout with LibreOffice (`soffice --convert-to pdf`).
 - Libraries that read their own files at runtime need `collect_data_files` in the spec (python-docx
   also needs `pyz+py`). Always check a new build with `--self-test`.
+- Adding an export format also needs an entry in `gui/export_flow.py:FORMATS` (extension + dialog filter).
+- This container's numpy stubs break `mypy` under `python_version = 3.11`; check with `mypy --python-version 3.12` here. CI may hit it too once it installs numpy 2.5+.
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Session rules (follow in every session)
