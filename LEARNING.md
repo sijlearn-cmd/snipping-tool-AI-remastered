@@ -189,6 +189,15 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - **Reuse over rewrite:** `screen_to_image` treats a click as a 1-pixel selection and calls the
   existing `logical_to_physical`, so the DPI maths lives in one place (DRY).
 
+## 19. Pure functions: logic you can test without the app
+- `captioning.suggest_caption(title)` takes text and returns text; it reads no screen, file or
+  setting. That's a **pure function**: same input, same output, so a test is one line
+  (`assert suggest_caption("Cart - Google Chrome") == "Cart"`).
+- The messy parts (asking Windows for the title, reading the on/off setting) stay in the GUI
+  layer, which just passes the result along. Keep the "thinking" pure and the "doing" thin.
+- **Defensive input:** `None`, blank or 500-character titles all give a usable caption, so a
+  missing title can never crash a capture.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

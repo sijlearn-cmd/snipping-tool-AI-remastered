@@ -20,10 +20,10 @@
 2. A setting (QSettings) turns it off.
 
 ## Acceptance criteria
-- [ ] On Windows, captions pre-fill from the window title
-- [ ] Off = empty captions as today
-- [ ] Missing title never crashes
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] On Windows, captions pre-fill from the window title
+- [x] Off = empty captions as today
+- [x] Missing title never crashes
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_captioning.py`: suffix stripping, empty, very long.

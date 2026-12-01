@@ -47,6 +47,8 @@ Gotchas:
 - Linux containers need `libegl1 libxkbcommon0 libgl1` for Qt offscreen.
 - GUI tests: a modal `QMessageBox` hangs the run; monkeypatch it or avoid the code path.
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
+- Capture caption pre-fill: `captioning.suggest_caption` (no Qt); QSettings `auto_caption` (default on) turns it off.
+  `CaptureFlow.captured` emits `(image, window_title)`. `gui/main_window.py` is at the 300-line limit.
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
   set them only via `Document.set_status` / `set_note`.
 - Click points → screenshot pixels: `geometry.screen_to_image` (returns None if the click is on another monitor).
