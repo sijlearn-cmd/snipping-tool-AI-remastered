@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ### Added
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
+- **Active-window capture:** *Window (F11)* captures only the window in front (Windows),
+  without the taskbar or other windows. Other systems fall back to full screen and say so.
 
 ## [0.3.0] - 2026-11-30
 ### Added

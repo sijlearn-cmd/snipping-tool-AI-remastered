@@ -23,10 +23,10 @@
 4. `gui/main_window.py` is near the 300-line limit: put new handler logic in a small `gui/*_flow.py` module (like `export_flow.py`) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
-- [ ] On Windows, F11 captures only the front window
-- [ ] Elsewhere it falls back to full screen and says so
-- [ ] No crash when no window is active
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] On Windows, F11 captures only the front window *(code done; owner to check on Windows)*
+- [x] Elsewhere it falls back to full screen and says so
+- [x] No crash when no window is active
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_capture.py`: `grab_rect` clamping; `window_info` fallback (monkeypatch `sys.platform`).

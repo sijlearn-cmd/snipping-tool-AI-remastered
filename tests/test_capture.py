@@ -51,3 +51,77 @@ def test_grab_wraps_low_level_errors(monkeypatch):
     monkeypatch.setattr(capture, "_open_mss", lambda: Broken())
     with pytest.raises(CaptureError, match="XGetImage failed"):
         capture.grab(1)
+
+
+# ---------- active-window capture (card 12) ----------
+from snapdoc import window_info  # noqa: E402
+from snapdoc.geometry import Rect  # noqa: E402
+
+
+class _FakeShot:
+    def __init__(self, w, h):
+        self.size = (w, h)
+        self.bgra = b"\x00" * (w * h * 4)
+
+
+class _FakeMss:
+    """Two 100x100 screens side by side: the virtual desktop is (0, 0, 200, 100)."""
+
+    monitors = [{"left": 0, "top": 0, "width": 200, "height": 100}]
+
+    def __init__(self):
+        self.grabbed = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def grab(self, mon):
+        self.grabbed = mon
+        return _FakeShot(mon["width"], mon["height"])
+
+
+@pytest.fixture
+def fake_mss(monkeypatch):
+    fake = _FakeMss()
+    monkeypatch.setattr(capture, "check_supported", lambda: None)
+    monkeypatch.setattr(capture, "_open_mss", lambda: fake)
+    return fake
+
+
+def test_grab_rect_inside_screen(fake_mss):
+    img = capture.grab_rect(Rect(10, 20, 30, 40))
+    assert img.size == (30, 40)
+    assert fake_mss.grabbed == {"left": 10, "top": 20, "width": 30, "height": 40}
+
+
+def test_grab_rect_is_clamped_to_virtual_screen(fake_mss):
+    # A maximized window pokes a few pixels past every edge.
+    img = capture.grab_rect(Rect(-8, -8, 216, 116))
+    assert img.size == (200, 100)
+    assert fake_mss.grabbed == {"left": 0, "top": 0, "width": 200, "height": 100}
+
+
+def test_grab_rect_off_screen_is_a_clear_error(fake_mss):
+    with pytest.raises(CaptureError, match="off screen"):
+        capture.grab_rect(Rect(500, 500, 50, 50))
+
+
+def test_clamp_rect_no_overlap():
+    assert capture.clamp_rect(Rect(0, 0, 10, 10), Rect(10, 0, 10, 10)) is None
+
+
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
+def test_window_info_falls_back_elsewhere(monkeypatch, platform):
+    monkeypatch.setattr(window_info.sys, "platform", platform)
+    assert window_info.active_window() is None
+
+
+def test_window_info_never_crashes_on_windows(monkeypatch):
+    def boom():
+        raise OSError("no foreground window")
+
+    monkeypatch.setattr(window_info, "_windows_active_window", boom)
+    assert window_info.active_window("win32") is None

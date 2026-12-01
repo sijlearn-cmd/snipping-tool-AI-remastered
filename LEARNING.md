@@ -141,6 +141,17 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   then move the offset so that point is back under the mouse.
 - The maths lives in `viewport.py` with no Qt, so it can be tested with plain numbers.
 
+## 15. Calling the operating system directly (ctypes)
+- **ctypes** lets Python call functions inside Windows' own DLLs, with no extra package.
+  `window_info.py` asks Windows: which window is in front (`GetForegroundWindow`), where is it
+  (`DwmGetWindowAttribute`), and what is its title (`GetWindowTextW`).
+- Windows 10/11 windows have an invisible resize border; the "extended frame bounds" give the
+  visible edge, so the screenshot has no strip of desktop around it.
+- **Graceful fallback:** on other systems the function returns `None`, and the capture flow
+  takes a full screenshot and says so in the status bar, instead of crashing.
+- **Clamping:** a maximized window pokes a few pixels past the screen edge, so the rectangle is
+  cut to the screens before grabbing (`capture.clamp_rect`).
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
