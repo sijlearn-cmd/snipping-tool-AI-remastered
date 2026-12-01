@@ -1,6 +1,6 @@
-"""The capture workflow: hide the window, wait, grab (full screen or region), show it again.
+"""The capture workflow: hide the window, wait, grab (full screen, region or active window), show it again.
 
-Also owns the global F9/F10 hotkeys. It only *produces* images (the `captured` signal);
+Also owns the global F9/F10/F11 hotkeys. It only *produces* images (the `captured` signal);
 what happens to them is the main window's business.
 """
 
@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
 
-from snapdoc import APP_NAME, capture
+from snapdoc import APP_NAME, capture, window_info
 from snapdoc.gui.region_selector import RegionCapture
 
 HIDE_DELAY_MS = 350  # time for the window to disappear before the screenshot
@@ -51,16 +51,20 @@ class CaptureFlow(QObject):
                 {
                     "<f9>": lambda: self._bridge.triggered.emit("full"),
                     "<f10>": lambda: self._bridge.triggered.emit("region"),
+                    "<f11>": lambda: self._bridge.triggered.emit("window"),
                 }
             )
             self._hk.daemon = True
             self._hk.start()
-            self.status.emit("Global hotkeys active: F9 full screen, F10 region (work even when minimized)")
+            self.status.emit(
+                "Global hotkeys active: F9 full screen, F10 region, F11 window (work even when minimized)"
+            )
         except Exception:
             self._hk = None
             # Fall back to shortcuts that work while the window has focus.
             QShortcut(QKeySequence("F9"), self.window, activated=lambda: self.start("full"))
             QShortcut(QKeySequence("F10"), self.window, activated=lambda: self.start("region"))
+            QShortcut(QKeySequence("F11"), self.window, activated=lambda: self.start("window"))
 
     def stop_hotkeys(self) -> None:
         if self._hk:
@@ -71,7 +75,7 @@ class CaptureFlow(QObject):
 
     # ---------- capture ----------
     def start(self, mode: str, from_hotkey: bool = False) -> None:
-        """mode: "full" or "region"."""
+        """mode: "full", "region" or "window"."""
         if self.busy:
             return
         try:
@@ -92,6 +96,10 @@ class CaptureFlow(QObject):
                 img = capture.grab(self.monitor())
                 self._finish()
                 self.captured.emit(img)
+            elif mode == "window":
+                img = self._grab_window()
+                self._finish()
+                self.captured.emit(img)
             else:
                 self.region = RegionCapture(self)
                 self.region.selected.connect(self._on_region)
@@ -100,6 +108,14 @@ class CaptureFlow(QObject):
         except capture.CaptureError as e:
             self._finish()
             QMessageBox.critical(self.window, APP_NAME, str(e))
+
+    def _grab_window(self):
+        """Read the front window *after* SnapDoc hid itself, so it is the app under test."""
+        info = window_info.active_window()
+        if info is None:
+            self.status.emit("Active-window capture isn't available here, so the full screen was captured.")
+            return capture.grab(self.monitor())
+        return capture.grab_rect(info.rect)
 
     def _on_region(self, crop) -> None:
         self._finish()

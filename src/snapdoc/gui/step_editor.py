@@ -1,4 +1,4 @@
-"""Middle panel: preview of the selected step, its caption, and the editing tools.
+"""Middle panel: preview of the selected step, its caption, result and the editing tools.
 
 Shows one Step (with its annotations drawn) and reports edits through signals;
 the main window applies them to the Document.
@@ -14,13 +14,22 @@ from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.gui.tools import RectTool, default_tools
 from snapdoc.imaging.render import render_step
-from snapdoc.model import Step
+from snapdoc.model import STEP_NOTE_KEYS, Step
+
+# Pass / Fail / Blocked buttons: status -> (label, tooltip, shortcut or "").
+STATUS_BUTTONS = {
+    "pass": ("Pass", "This step passed (Ctrl+Shift+P)", "Ctrl+Shift+P"),
+    "fail": ("Fail", "This step failed (Ctrl+Shift+F)", "Ctrl+Shift+F"),
+    "blocked": ("Blocked", "Could not be tested", ""),
+}
 
 
 class StepEditor(QWidget):
     captionEdited = Signal(str)
     annotationAdded = Signal(object)  # Annotation for the current step
     clearAnnotations = Signal()
+    statusChanged = Signal(str)  # "pass" / "fail" / "blocked", or "" to clear
+    noteEdited = Signal(str, str)  # note key ("expected" / "actual"), text
 
     def __init__(self):
         super().__init__()
@@ -55,6 +64,7 @@ class StepEditor(QWidget):
         self.caption.setPlaceholderText("Caption for this step, e.g. “Click Add to Cart”")
         self.caption.textEdited.connect(self.captionEdited.emit)
         lay.addWidget(self.caption)
+        lay.addLayout(self._result_bar())
         self.info = QLabel("")
         self.info.setStyleSheet("color:#777")
         lay.addWidget(self.info)
@@ -90,6 +100,39 @@ class StepEditor(QWidget):
         pv.zoomChanged.connect(lambda z: self.zoom_label.setText(f"{round(z * 100)} %"))
         return bar
 
+    def _result_bar(self) -> QHBoxLayout:
+        """Result: [Pass] [Fail] [Blocked]   Expected [....]   Actual [....]"""
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel("Result:"))
+        self.status_buttons: dict[str, QPushButton] = {}
+        for status, (label, tip, key) in STATUS_BUTTONS.items():
+            b = QPushButton(label)
+            b.setCheckable(True)
+            b.setToolTip(tip)
+            b.clicked.connect(lambda _on, st=status: self._on_status_clicked(st))
+            bar.addWidget(b)
+            self.status_buttons[status] = b
+            if key:
+                QShortcut(QKeySequence(key), self, activated=b.click)
+        self.notes: dict[str, QLineEdit] = {}
+        for key in STEP_NOTE_KEYS:
+            e = QLineEdit()
+            e.setPlaceholderText(f"{key.capitalize()} result (optional)")
+            e.textEdited.connect(lambda text, k=key: self.noteEdited.emit(k, text))
+            bar.addWidget(e, 1)
+            self.notes[key] = e
+        return bar
+
+    def _on_status_clicked(self, status: str) -> None:
+        """Clicking the lit button again clears the status; otherwise only one button stays lit."""
+        new = status if self.status_buttons[status].isChecked() else ""
+        self._show_status(new)
+        self.statusChanged.emit(new)
+
+    def _show_status(self, status: str) -> None:
+        for st, b in self.status_buttons.items():
+            b.setChecked(st == status)
+
     def _select_tool(self, tool: RectTool | None) -> None:
         for tid, b in self.tool_buttons.items():  # only one tool at a time
             if tool is not None and tid != tool.id and b.isChecked():
@@ -104,8 +147,12 @@ class StepEditor(QWidget):
     def set_step(self, step: Step | None) -> None:
         self.step = step
         enabled = step is not None
-        for w in (self.caption, self.clear_btn, *self.tool_buttons.values(), *self.zoom_buttons.values()):
+        widgets = (self.caption, self.clear_btn, *self.notes.values(), *self.status_buttons.values())
+        for w in (*widgets, *self.tool_buttons.values(), *self.zoom_buttons.values()):
             w.setEnabled(enabled)
+        self._show_status(step.extra.get("status", "") if step else "")
+        for key, e in self.notes.items():
+            e.setText(step.extra.get(key, "") if step else "")
         if step is None:
             self.preview.set_pixmap(None)
             self.caption.clear()

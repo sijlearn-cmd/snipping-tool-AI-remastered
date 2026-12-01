@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings, Qt
 
 from snapdoc import capture, session
 from snapdoc.geometry import MonitorInfo
@@ -187,3 +187,25 @@ def test_new_session_keeps_tester_and_template(window):
     assert window.doc.settings.tester == "Ann"
     assert window.doc.settings.title != "Run 1"
     assert window.settings_panel.f_tester.text() == "Ann"
+
+
+def test_status_and_notes_are_saved_and_shown(qtbot, window):
+    window.add_image(Image.new("RGB", (200, 100)))
+    ed = window.editor
+    qtbot.keyClick(ed, Qt.Key_F, Qt.ControlModifier | Qt.ShiftModifier)  # Ctrl+Shift+F = fail
+    assert ed.status_buttons["fail"].isChecked()
+    assert _session_json(window)["steps"][0]["extra"]["status"] == "fail"
+    assert window.steps_panel.list.item(0).toolTip() == "Result: Fail"
+    ed.status_buttons["pass"].click()  # switching keeps only one lit
+    assert [s for s, b in ed.status_buttons.items() if b.isChecked()] == ["pass"]
+    ed.status_buttons["pass"].click()  # clicking again clears
+    assert "status" not in window.doc.steps[0].extra
+    qtbot.keyClicks(ed.notes["expected"], "Total is 10")
+    qtbot.waitUntil(
+        lambda: _session_json(window)["steps"][0]["extra"] == {"expected": "Total is 10"}, timeout=3000
+    )
+
+
+def test_test_case_id_is_saved(qtbot, window):
+    qtbot.keyClicks(window.settings_panel.f_case, "TC-12")
+    qtbot.waitUntil(lambda: _session_json(window)["settings"]["test_case_id"] == "TC-12", timeout=3000)

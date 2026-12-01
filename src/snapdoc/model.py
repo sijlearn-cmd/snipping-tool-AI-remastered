@@ -25,6 +25,12 @@ def new_id() -> str:
     return uuid.uuid4().hex[:12]
 
 
+# Per-step test result, stored in Step.extra["status"] (no key = not set yet).
+STEP_STATUSES = ("pass", "fail", "blocked")
+# Optional per-step notes, stored in Step.extra[key].
+STEP_NOTE_KEYS = ("expected", "actual")
+
+
 @dataclass
 class Step:
     """One screenshot in the report.
@@ -40,7 +46,7 @@ class Step:
     id: str = field(default_factory=new_id)
     annotations: list[Annotation | Unknown] = field(default_factory=list)
     operations: list[Operation | Unknown] = field(default_factory=list)
-    extra: dict[str, Any] = field(default_factory=dict)  # room for future per-step fields (status, notes)
+    extra: dict[str, Any] = field(default_factory=dict)  # status, expected, actual (see STEP_STATUSES)
 
 
 @dataclass
@@ -55,6 +61,7 @@ class ReportSettings:
     watermark_text: str = "DRAFT"
     show_timestamps: bool = True
     page_numbers: bool = True
+    test_case_id: str = ""  # e.g. "TC-104"; shown in the report (card 17)
     template: str = "standard"  # id of a ReportTemplate (snapdoc.export.templates)
 
     def to_dict(self) -> dict:

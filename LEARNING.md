@@ -141,7 +141,27 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   then move the offset so that point is back under the mouse.
 - The maths lives in `viewport.py` with no Qt, so it can be tested with plain numbers.
 
-## 15. HTML and Markdown export: embedding and escaping
+## 15. Calling the operating system directly (ctypes)
+- **ctypes** lets Python call functions inside Windows' own DLLs, with no extra package.
+  `window_info.py` asks Windows: which window is in front (`GetForegroundWindow`), where is it
+  (`DwmGetWindowAttribute`), and what is its title (`GetWindowTextW`).
+- Windows 10/11 windows have an invisible resize border; the "extended frame bounds" give the
+  visible edge, so the screenshot has no strip of desktop around it.
+- **Graceful fallback:** on other systems the function returns `None`, and the capture flow
+  takes a full screenshot and says so in the status bar, instead of crashing.
+- **Clamping:** a maximized window pokes a few pixels past the screen edge, so the rectangle is
+  cut to the screens before grabbing (`capture.clamp_rect`).
+
+## 16. Adding a field without changing the file format
+- `Step.extra` is a free-form dictionary ("key → value") that was saved in `session.json` from
+  the start. Step status, expected and actual live there, so old session files still open (a
+  missing key simply means "not set") and no format version bump was needed.
+- Planning ahead like this is called leaving an **extension point**.
+- **Signals and slots (Qt):** the editor only *announces* "status changed to fail" (a signal);
+  the main window *listens* (a slot) and asks `Document` to make the change. The widget never
+  edits data itself, which keeps the rules in one testable place.
+
+## 17. HTML and Markdown export: embedding and escaping
 - **Data URI**: an image written *inside* the HTML as text (`src="data:image/png;base64,..."`).
   Base64 turns bytes into letters. The page gets ~33% bigger but needs no separate image files,
   so one .html file works offline and can be emailed.

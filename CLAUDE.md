@@ -17,6 +17,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
+| Front window title + rectangle (Windows ctypes, None elsewhere) | `src/snapdoc/window_info.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
 | Step list / preview + markup tools / settings form | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/settings_panel.py` |
@@ -46,6 +47,8 @@ Gotchas:
 - Linux containers need `libegl1 libxkbcommon0 libgl1` for Qt offscreen.
 - GUI tests: a modal `QMessageBox` hangs the run; monkeypatch it or avoid the code path.
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
+- Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
+  set them only via `Document.set_status` / `set_note`.
 - Region capture uses one overlay per screen; selection can't span two monitors.
 - Word export: keep `page_break_before` on step headings and >=1.6 in of room above images, or
   tall screenshots leave blank pages. Check layout with LibreOffice (`soffice --convert-to pdf`).
