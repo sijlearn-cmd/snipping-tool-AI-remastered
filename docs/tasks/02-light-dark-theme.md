@@ -21,10 +21,10 @@
 4. `gui/main_window.py` is near the 300-line limit: put new handler logic in a small `gui/*_flow.py` module (like `export_flow.py`) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
-- [ ] Switching theme applies instantly and is remembered after restart
-- [ ] Settings form, step list and preview text are readable in both themes
-- [ ] Exports are unchanged (theme is GUI-only)
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] Switching theme applies instantly and is remembered after restart
+- [x] Settings form, step list and preview text are readable in both themes
+- [x] Exports are unchanged (theme is GUI-only)
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_gui.py`: `apply_theme` sets a non-empty stylesheet for light and dark; an unknown name falls back to light.

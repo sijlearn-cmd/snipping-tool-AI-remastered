@@ -2,7 +2,7 @@
 
 **Why:** Shows exactly where the tester clicked, like Steps Recorder's green box.
 
-**Status:** in review  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Auto-capture on click
+**Status:** done  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Auto-capture on click
 
 ## Files to read
 - CLAUDE.md

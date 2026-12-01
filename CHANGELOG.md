@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 - **Click-location marker:** a green ring-and-dot mark (`ClickMarker`) and
   `geometry.screen_to_image` to place a desktop click on a screenshot, including monitors left of
   the main one and high-DPI screens. Building block for auto-capture on click (card 21).
+- **Light / dark theme:** a *Theme* toolbar button cycles Light → Dark → System (follows the OS);
+  the choice is remembered. Only the app window changes; exported reports look the same.
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
 - **Active-window capture:** *Window (F11)* captures only the window in front (Windows),
@@ -27,6 +29,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 - **Caption from the window title:** on Windows a new capture's caption is pre-filled from the
   window in front (browser name removed, max 80 characters) and selected, so typing replaces it.
   Turn off with the `auto_caption=false` setting.
+- **Mark colours and width:** a colour bar under the mark-up tools: one click on a swatch sets the
+  colour of new boxes, ellipses, lines and arrows; *More…* picks any colour; the last 8 colours
+  you used stay as one-click swatches (kept after restart); four highlight colours; width 1–20 px.
 
 ## [0.3.0] - 2026-11-30
 ### Added

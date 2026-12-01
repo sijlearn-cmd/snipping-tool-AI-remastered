@@ -14,6 +14,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | All edits to steps (add/move/caption/annotate) | `src/snapdoc/document.py` |
 | session.json save/load, PNG storage | `src/snapdoc/session.py` |
 | Annotations (box, highlight), operations (resize), rendering | `src/snapdoc/imaging/` |
+| Mark palettes + recent colours (no Qt) / colour bar widget | `src/snapdoc/colours.py`, `gui/colour_bar.py` |
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
@@ -53,6 +54,8 @@ Gotchas:
   set them only via `Document.set_status` / `set_note`. Exporters read them via `export/common.py`
   (`step_status`, `step_notes`, `status_summary`); status colours are template fields.
 - Click points → screenshot pixels: `geometry.screen_to_image` (returns None if the click is on another monitor).
+- Tools share one `tools.Style` (colour, highlight_colour, width); `ColourBar` edits it. Recent
+  colours live in QSettings key `marks/recent_colours`.
 - Region capture uses one overlay per screen; selection can't span two monitors.
 - Word export: keep `page_break_before` on step headings and >=1.6 in of room above images, or
   tall screenshots leave blank pages. Check layout with LibreOffice (`soffice --convert-to pdf`).
@@ -60,6 +63,8 @@ Gotchas:
   also needs `pyz+py`). Always check a new build with `--self-test`.
 - Adding an export format also needs an entry in `gui/export_flow.py:FORMATS` (extension + dialog filter).
 - This container's numpy stubs break `mypy` under `python_version = 3.11`; check with `mypy --python-version 3.12` here. CI may hit it too once it installs numpy 2.5+.
+- Theme colours live only in `gui/theme.py` (token dicts + one QSS template); add colours there, not
+  inline. Small inline greys (`#777`/`#888` in step_editor/step_list) read fine in both themes.
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Session rules (follow in every session)
