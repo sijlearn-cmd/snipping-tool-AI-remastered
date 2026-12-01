@@ -74,9 +74,11 @@ def main() -> None:
         sys.exit(0)
 
     # Qt is imported here, not at the top, so --self-test works without a display.
+    from PySide6.QtCore import QSettings
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
+    from snapdoc.gui import theme
     from snapdoc.gui.main_window import MainWindow
     from snapdoc.gui.qt_utils import pil_to_pixmap
     from snapdoc.icon import draw_icon
@@ -87,6 +89,7 @@ def main() -> None:
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setWindowIcon(QIcon(pil_to_pixmap(draw_icon(256))))
+    theme.apply_theme(app, theme.saved_theme(QSettings(APP_NAME, APP_NAME)))  # before the window shows
     w = MainWindow()
     w.show()
     sys.exit(app.exec())  # the event loop: waits for clicks/keys until the window closes

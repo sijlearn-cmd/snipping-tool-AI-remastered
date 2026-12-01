@@ -215,6 +215,16 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - The "recent colours" list is plain Python (`colours.py`, no Qt) so it is easy to test; the GUI only
   saves `to_list()` in **QSettings** (Qt's small per-user settings store) and rebuilds with `from_list()`.
 
+## 22. Themes: colour tokens and stylesheets
+- A **colour token** is a named role (`window`, `text`, `accent`) instead of a raw colour like `#1e1f22`.
+  A theme is just a dict of tokens, so dark mode is one more dict, not edits all over the code.
+- **QSS** is Qt's version of CSS: `QPushButton { background: ... }` styles every button at once.
+  `gui/theme.py` fills one QSS template from the chosen dict (`string.Template`, `$text` placeholders,
+  because QSS itself uses `{ }`).
+- **QSettings** remembers small choices between runs (the registry on Windows); the theme is read
+  at start-up, before the window shows, so it never flashes the wrong colours.
+- The **Fusion** style gives the same base look on Windows, macOS and Linux, so the stylesheet does too.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
