@@ -2,7 +2,7 @@
 
 **Why:** A lead can sign off at a glance (second half of "Step status and notes").
 
-**Size:** M  ·  **Depends on:** card 16  ·  **Roadmap item:** Step status and notes
+**Status:** in review  ·  **Size:** M  ·  **Depends on:** card 16  ·  **Roadmap item:** Step status and notes
 
 ## Files to read
 - CLAUDE.md
@@ -14,6 +14,7 @@
 - src/snapdoc/export/common.py (`status_summary(steps)`, rows for Test case ID and Result)
 - src/snapdoc/export/docx_export.py
 - src/snapdoc/export/pdf_export.py
+- src/snapdoc/export/templates.py (`status_pass` / `status_fail` / `status_blocked` colours; step 2 allows it)
 
 ## Steps
 1. Under each step heading: a coloured PASS/FAIL/BLOCKED label, then "Expected: …" / "Actual: …" when filled in.
@@ -21,10 +22,10 @@
 3. With no statuses, reports look exactly as before.
 
 ## Acceptance criteria
-- [ ] Status, expected and actual appear in both formats
-- [ ] Summary counts are right
-- [ ] Reports without statuses are unchanged
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] Status, expected and actual appear in both formats
+- [x] Summary counts are right
+- [x] Reports without statuses are unchanged
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_export_docx.py` and `tests/test_export_pdf.py`: text present only when set; summary counts.

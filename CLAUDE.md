@@ -50,7 +50,8 @@ Gotchas:
 - Capture caption pre-fill: `captioning.suggest_caption` (no Qt); QSettings `auto_caption` (default on) turns it off.
   `CaptureFlow.captured` emits `(image, window_title)`. `gui/main_window.py` is at the 300-line limit.
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
-  set them only via `Document.set_status` / `set_note`.
+  set them only via `Document.set_status` / `set_note`. Exporters read them via `export/common.py`
+  (`step_status`, `step_notes`, `status_summary`); status colours are template fields.
 - Click points → screenshot pixels: `geometry.screen_to_image` (returns None if the click is on another monitor).
 - Region capture uses one overlay per screen; selection can't span two monitors.
 - Word export: keep `page_break_before` on step headings and >=1.6 in of room above images, or

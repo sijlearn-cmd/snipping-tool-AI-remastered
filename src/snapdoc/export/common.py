@@ -12,7 +12,7 @@ from pathlib import Path
 from snapdoc.export import templates
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.imaging.render import rendered_path
-from snapdoc.model import ReportSettings, Step
+from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
 
 DEFAULT_TITLE = "Test Evidence Report"
 
@@ -20,12 +20,60 @@ DEFAULT_TITLE = "Test Evidence Report"
 def info_rows(s: ReportSettings, steps: list[Step]) -> list[tuple[str, str]]:
     """The key/value rows of the summary table on the first page."""
     rows = [("Date", _dt.date.today().strftime("%B %d, %Y"))]
+    if s.test_case_id:
+        rows.append(("Test case ID", s.test_case_id))
     if s.tester:
         rows.append(("Tester", s.tester))
     if s.environment:
         rows.append(("Environment", s.environment))
     rows.append(("Steps", str(len(steps))))
+    summary = status_summary(steps)
+    if summary:
+        rows.append(("Result", summary))
     return rows
+
+
+def step_status(step: Step) -> str | None:
+    """The step's result ("pass", "fail", "blocked"), or None when not set (or unknown)."""
+    status = step.extra.get("status")
+    return status if status in STEP_STATUSES else None
+
+
+def status_summary(steps: list[Step]) -> str | None:
+    """'4 passed, 1 failed, 0 blocked', or None when no step has a status (report unchanged)."""
+    counts = {k: 0 for k in STEP_STATUSES}
+    for step in steps:
+        status = step_status(step)
+        if status:
+            counts[status] += 1
+    if not any(counts.values()):
+        return None
+    return f"{counts['pass']} passed, {counts['fail']} failed, {counts['blocked']} blocked"
+
+
+def step_notes(step: Step) -> list[tuple[str, str]]:
+    """[("Expected", ...), ("Actual", ...)] for the notes that are filled in."""
+    notes = []
+    for key in STEP_NOTE_KEYS:
+        text = str(step.extra.get(key) or "").strip()
+        if text:
+            notes.append((key.capitalize(), text))
+    return notes
+
+
+def status_lines_height_in(step: Step, chars_per_line: int = 80) -> float:
+    """Rough height (inches) of the status label and notes, so the screenshot shrinks to fit.
+
+    Without this, a full-page screenshot under three extra lines spills onto a blank page.
+    """
+    lines = 1 if step_status(step) else 0
+    lines += sum(1 + len(f"{k}: {v}") // chars_per_line for k, v in step_notes(step))
+    return 0.3 * lines
+
+
+def status_color(t: ReportTemplate, status: str) -> str:
+    """Colour of a PASS/FAIL/BLOCKED label, read from the template (templates are data)."""
+    return str(getattr(t, f"status_{status}"))
 
 
 def step_heading(i: int, step: Step) -> str:

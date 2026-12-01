@@ -14,7 +14,11 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   without the taskbar or other windows. Other systems fall back to full screen and say so.
 - **Step result:** Pass / Fail / Blocked buttons under the caption (Ctrl+Shift+P / Ctrl+Shift+F),
   optional Expected and Actual fields, a coloured dot on each step in the list, and a
-  *Test case ID* report setting. Saved in the session; not yet printed in reports (card 17).
+  *Test case ID* report setting. Saved in the session.
+- **Step result in reports:** Word and PDF show a coloured PASS / FAIL / BLOCKED label and
+  Expected / Actual under each step heading, plus *Test case ID* and *Result: 4 passed, 1 failed,
+  0 blocked* on the cover. Reports without statuses look exactly as before. Label colours are
+  template fields (`status_pass`, `status_fail`, `status_blocked`).
 - **Export HTML and Markdown:** *Export HTML* writes one web page with the screenshots inside
   (opens offline, easy to email); *Export Markdown* writes a .md file plus an `images/` folder for
   GitHub, Jira or a wiki. Marks, summary table and watermark match Word/PDF.

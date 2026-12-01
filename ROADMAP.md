@@ -21,8 +21,8 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Task cards:* Card [08](docs/tasks/08-blur-redact.md).
   Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who
   must not see customer or credential data; needed for GDPR/compliance.
-- [ ] **Step status and notes** (M)
-  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md) (done: data and editor), [17](docs/tasks/17-step-status-export.md) (to do: in reports).
+- [x] **Step status and notes** (M)
+  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md) (done: data and editor), [17](docs/tasks/17-step-status-export.md) (done: in reports).
   Pass/Fail/Blocked per step, expected vs actual result, test case ID, and a results summary table
   in the report. *Why:* turns a picture book into real test evidence a lead can sign off quickly.
 - [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
