@@ -56,6 +56,8 @@ Gotchas:
   also needs `pyz+py`). Always check a new build with `--self-test`.
 - Adding an export format also needs an entry in `gui/export_flow.py:FORMATS` (extension + dialog filter).
 - This container's numpy stubs break `mypy` under `python_version = 3.11`; check with `mypy --python-version 3.12` here. CI may hit it too once it installs numpy 2.5+.
+- Theme colours live only in `gui/theme.py` (token dicts + one QSS template); add colours there, not
+  inline. Small inline greys (`#777`/`#888` in step_editor/step_list) read fine in both themes.
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Session rules (follow in every session)

@@ -5,6 +5,8 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 ### Added
+- **Light / dark theme:** a *Theme* toolbar button cycles Light → Dark → System (follows the OS);
+  the choice is remembered. Only the app window changes; exported reports look the same.
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
 - **Active-window capture:** *Window (F11)* captures only the window in front (Windows),

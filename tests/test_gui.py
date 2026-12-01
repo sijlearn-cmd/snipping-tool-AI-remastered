@@ -209,3 +209,28 @@ def test_status_and_notes_are_saved_and_shown(qtbot, window):
 def test_test_case_id_is_saved(qtbot, window):
     qtbot.keyClicks(window.settings_panel.f_case, "TC-12")
     qtbot.waitUntil(lambda: _session_json(window)["settings"]["test_case_id"] == "TC-12", timeout=3000)
+
+
+def test_apply_theme_sets_stylesheet(qapp):
+    from snapdoc.gui import theme
+
+    for name in ("light", "dark"):
+        theme.apply_theme(qapp, name)
+        assert theme.tokens(name)["window"] in qapp.styleSheet()
+    assert theme.tokens("dark") != theme.tokens("light")
+    assert theme.tokens("no-such-theme") == theme.LIGHT  # unknown name falls back to light
+    assert theme.tokens("system") in (theme.LIGHT, theme.DARK)
+    qapp.setStyleSheet("")
+
+
+def test_theme_button_cycles_and_is_remembered(qapp, window, qsettings):
+    from snapdoc.gui import theme
+
+    qsettings.setValue("theme", "light")
+    window.actions["theme"].trigger()
+    assert window.actions["theme"].text() == "Theme: Dark"
+    assert theme.saved_theme(qsettings) == "dark"
+    assert theme.DARK["window"] in qapp.styleSheet()
+    window.actions["theme"].trigger()
+    assert theme.saved_theme(qsettings) == "system"
+    qapp.setStyleSheet("")

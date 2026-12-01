@@ -35,7 +35,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 ## Phase 1b - Modern UI and small capture wins
 - [x] **Zoom and pan the preview** (S): card [01](docs/tasks/01-zoom-pan.md)
 - [ ] **Light/dark theme, icon toolbar, collapsible settings, empty state** (S×3):
-  cards [02](docs/tasks/02-light-dark-theme.md), [03](docs/tasks/03-icon-toolbar.md), [04](docs/tasks/04-layout-empty-state.md)
+  cards [02](docs/tasks/02-light-dark-theme.md) ✓ theme done, [03](docs/tasks/03-icon-toolbar.md), [04](docs/tasks/04-layout-empty-state.md)
 - [ ] **Repeat last region, copy to clipboard, crop** (S×3):
   cards [13](docs/tasks/13-repeat-last-region.md), [14](docs/tasks/14-copy-to-clipboard.md), [15](docs/tasks/15-crop-operation.md)
 - [ ] **Environment details (OS, screens, version) in the report** (S): card [18](docs/tasks/18-environment-info.md)

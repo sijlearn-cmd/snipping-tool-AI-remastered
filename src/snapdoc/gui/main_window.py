@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QComboBox, QFileDialog, QMainWindow, QMessageBox, 
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
+from snapdoc.gui import theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import run_export
@@ -50,6 +51,7 @@ MAIN_TOOLBAR = [
     ActionSpec("export_md", "Export Markdown", "A .md file plus an images folder (GitHub, Jira, wikis)"),
     ActionSpec("new_session", "New Session", separator_before=True),
     ActionSpec("open_session", "Open Session…"),
+    ActionSpec("theme", "Theme", "Switch Light / Dark / System colours", separator_before=True),
 ]
 
 
@@ -101,6 +103,7 @@ class MainWindow(QMainWindow):
             "export_md": lambda: self.export("md"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
+            "theme": lambda: self.actions["theme"].setText(theme.cycle_theme(self.qs)),
         }
 
     def _build_capture_controls(self):
@@ -126,6 +129,7 @@ class MainWindow(QMainWindow):
             tb, self, MAIN_TOOLBAR, self._handlers(), widgets={"capture_window": self.delay}
         )
         tb.insertWidget(self.actions["import"], self.monitor)
+        self.actions["theme"].setText(theme.label(theme.saved_theme(self.qs)))
 
     def _build_body(self):
         self.steps_panel = StepListPanel()
