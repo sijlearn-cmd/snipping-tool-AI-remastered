@@ -1,6 +1,7 @@
 # SnapDoc roadmap
 
-One item per session, top to bottom unless the owner names a different one.
+One item per session, top to bottom unless the owner names a different one. Items marked
+*Task cards* are split into session-sized cards in [docs/tasks/](docs/tasks/README.md): do one card per session.
 Size: **S** = a few hours, **M** = about a day, **L** = several days.
 
 ## Done
@@ -13,12 +14,15 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 
 ## Phase 1 - Core evidence
 - [ ] **Annotate: arrow, text; select/move/delete one mark; undo** (M)
+  *Task cards:* Cards [05](docs/tasks/05-ellipse-line-arrow.md), [06](docs/tasks/06-colour-width-picker.md), [07](docs/tasks/07-badge-and-text.md), [09](docs/tasks/09-select-move-delete.md), [10](docs/tasks/10-restyle-selected.md), [11](docs/tasks/11-undo-redo-marks.md).
   Mark what matters on a screenshot. *Why:* reviewers shouldn't have to hunt for the button or error
   the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0). Recipe: ARCHITECTURE.md.
 - [ ] **Redact/blur sensitive data** (M)
+  *Task cards:* Card [08](docs/tasks/08-blur-redact.md).
   Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who
   must not see customer or credential data; needed for GDPR/compliance.
 - [ ] **Step status and notes** (M)
+  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md), [17](docs/tasks/17-step-status-export.md).
   Pass/Fail/Blocked per step, expected vs actual result, test case ID, and a results summary table
   in the report. *Why:* turns a picture book into real test evidence a lead can sign off quickly.
 - [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
@@ -28,12 +32,22 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Why:* testers retype the same details every run (today only new sessions in the same app run
   keep them).
 
+## Phase 1b - Modern UI and small capture wins
+- [ ] **Zoom and pan the preview** (S): card [01](docs/tasks/01-zoom-pan.md)
+- [ ] **Light/dark theme, icon toolbar, collapsible settings, empty state** (S×3):
+  cards [02](docs/tasks/02-light-dark-theme.md), [03](docs/tasks/03-icon-toolbar.md), [04](docs/tasks/04-layout-empty-state.md)
+- [ ] **Repeat last region, copy to clipboard, crop** (S×3):
+  cards [13](docs/tasks/13-repeat-last-region.md), [14](docs/tasks/14-copy-to-clipboard.md), [15](docs/tasks/15-crop-operation.md)
+- [ ] **Environment details (OS, screens, version) in the report** (S): card [18](docs/tasks/18-environment-info.md)
+
 ## Phase 2 - Faster capture
 - [ ] **Auto-capture on click** (L)
+  *Task cards:* Cards [19](docs/tasks/19-auto-caption-window-title.md), [20](docs/tasks/20-click-marker.md), [21](docs/tasks/21-auto-capture-on-click.md).
   Like the retired Windows Steps Recorder: a screenshot on each mouse click, the click point
   highlighted, and an automatic step title from the window name. *Why:* fastest way to document a
   flow; Steps Recorder users need a replacement.
 - [ ] **Active-window capture and scrolling capture** (M/L)
+  *Task cards:* Card [12](docs/tasks/12-active-window-capture.md) (active window; scrolling capture: no card yet).
   *Why:* cleaner shots without the rest of the desktop; long pages in one image.
 - [ ] **"Auto-fit" button: shrink big screenshots to a set width** (S)
   The `Resize` operation exists (0.3.0); only the button is missing. *Why:* smaller files to email.
@@ -42,6 +56,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 
 ## Phase 3 - Integrations
 - [ ] **Export to HTML and JSON as well as Word/PDF** (M)
+  *Task cards:* Card [22](docs/tasks/22-html-markdown-export.md) (HTML + Markdown; JSON later).
   *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
 - [ ] **Attach a report to a Jira issue or an Azure DevOps test run** (M)
   *Why:* evidence ends up where the team already tracks bugs and test runs, with no manual upload.

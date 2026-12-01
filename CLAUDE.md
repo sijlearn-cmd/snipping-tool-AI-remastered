@@ -26,6 +26,9 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Windows app + installer, CI | `packaging/`, `.github/workflows/` |
 | Tests (one file per module) | `tests/test_<module>.py`, fixtures in `tests/conftest.py` |
 
+Planning docs: `ROADMAP.md` (what/why), `docs/tasks/` (one card per session), `docs/FEATURE_IDEAS.md`
+(competitor research), `docs/DEVELOPER_GUIDE.md` / `docs/USER_GUIDE.md` (beginners / testers).
+
 Design rules: only `gui/` imports Qt; the GUI changes data only through `Document`; edits and
 templates are data (registries in `imaging/`, `export/templates.py`); files stay under 300 lines.
 All four are enforced or explained in `docs/ARCHITECTURE.md` / `tests/test_architecture.py`.
@@ -35,6 +38,7 @@ Commands (after `pip install -e ".[dev]"`):
 - Tests: `QT_QPA_PLATFORM=offscreen pytest -q`
 - Lint + format + types: `ruff check . && ruff format --check . && mypy`
 - Sample report: `python scripts/make_sample_report.py sample-report`
+- Demo session + committed sample reports: `python samples/make_sample.py` (writes `samples/`)
 - Windows exe: `pyinstaller packaging/snapdoc.spec`, then `dist/SnapDoc/SnapDoc --self-test out`
 
 Gotchas:
@@ -49,14 +53,19 @@ Gotchas:
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Session rules (follow in every session)
-- One roadmap item or one bug per session. Read ROADMAP.md first, then work on the item I name,
-  or the top unchecked item if I don't name one.
+- One task per session. **If the task is a card in `docs/tasks/`, work from that one card and read
+  only CLAUDE.md plus the files listed under its "Files to read"; change only its "Files to change".**
+  If more is needed, stop and suggest a new card. Otherwise: one roadmap item or one bug; read
+  ROADMAP.md first and take the item I name, or the top unchecked one (or the next card in
+  `docs/tasks/README.md`) if I don't name one.
 - Only open the files the task needs; use the folder layout above instead of exploring the whole repo.
+  For big files, look at an outline first (`grep -n "def \|class " file`) and open only those parts.
 - Make small, targeted edits, not full-file rewrites.
 - Run ruff, ruff format, mypy and pytest before every push, and add or update tests for every change.
 - Work in small commits on a branch and open a pull request; never push directly to main.
 - Keep progress messages short. End with a 3-5 line summary: what changed, how to try it, what's next.
-- When done, tick the item in ROADMAP.md, add a line to CHANGELOG.md, add anything new about the
+- When done, tick the card (in the card and `docs/tasks/README.md`) and the item in ROADMAP.md,
+  add a line to CHANGELOG.md, add anything new about the
   project to this file (briefly), and add new concepts to LEARNING.md.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me
   exactly what's blocked instead of working around it.
