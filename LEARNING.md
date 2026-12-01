@@ -141,6 +141,15 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   then move the offset so that point is back under the mouse.
 - The maths lives in `viewport.py` with no Qt, so it can be tested with plain numbers.
 
+## 15. Drawing shapes with a little geometry (ellipse, line, arrow)
+- A **line** is just two points; an **ellipse** is the oval that fits inside a rectangle.
+- **Arrow head:** `atan2(dy, dx)` gives the line's direction as an angle. Step back from the tip
+  along that angle to find the head's base, then go sideways (90° turned) to get its two corners.
+- **Snap to 45°:** round the angle to the nearest multiple of 45° and keep the length; that's
+  what holding Shift does.
+- New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
+  work with no other changes (the payoff of section 12).
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

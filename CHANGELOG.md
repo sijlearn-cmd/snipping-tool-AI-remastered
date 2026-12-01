@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ### Added
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
+- **Ellipse, Line and Arrow marks:** new tools above the preview; hold Shift while drawing a line
+  or arrow to snap it to 45°. The arrow head points to where you let go.
 
 ## [0.3.0] - 2026-11-30
 ### Added

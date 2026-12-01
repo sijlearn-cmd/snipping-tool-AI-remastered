@@ -13,7 +13,7 @@ from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
-from snapdoc.gui.tools import RectTool
+from snapdoc.gui.tools import LineTool, Tool
 from snapdoc.viewport import Viewport
 
 ZOOM_STEP = 1.25  # one wheel notch or one +/- press
@@ -27,7 +27,7 @@ class Preview(QWidget):
         super().__init__()
         self.pm: QPixmap | None = None
         self.wm: str | None = None
-        self.tool: RectTool | None = None
+        self.tool: Tool | None = None
         self.vp: Viewport | None = None
         self._pan_from: QPointF | None = None  # last mouse position while panning
         self.setMinimumSize(320, 240)
@@ -78,7 +78,7 @@ class Preview(QWidget):
         self.wm = text or None
         self.update()
 
-    def set_tool(self, tool: RectTool | None) -> None:
+    def set_tool(self, tool: Tool | None) -> None:
         self.tool = tool
         self.setCursor(Qt.CrossCursor if tool else Qt.ArrowCursor)
 
@@ -123,7 +123,7 @@ class Preview(QWidget):
             self.vp.pan(d.x(), d.y())
             self.update()
         elif self.tool and self.vp:
-            self.tool.move(*self.to_image(e.position()))
+            self.tool.move(*self.to_image(e.position()), snap=bool(e.modifiers() & Qt.ShiftModifier))
             self.update()
 
     def mouseReleaseEvent(self, e):
@@ -131,7 +131,7 @@ class Preview(QWidget):
             self._pan_from = None
             self.setCursor(Qt.CrossCursor if self.tool else Qt.ArrowCursor)
         elif self.tool and self.vp and e.button() == Qt.LeftButton:
-            ann = self.tool.release(*self.to_image(e.position()))
+            ann = self.tool.release(*self.to_image(e.position()), snap=bool(e.modifiers() & Qt.ShiftModifier))
             self.update()
             if ann is not None:
                 self.annotationCreated.emit(ann)
@@ -170,9 +170,8 @@ class Preview(QWidget):
         p.drawPixmap(self._image_rectf(), self.pm, QRectF(self.pm.rect()))
         p.setPen(QColor("#c8ccd2"))
         p.drawRect(r.adjusted(0, 0, -1, -1))
-        if self.tool and (cur := self.tool.current_rect()):
-            p.setPen(QPen(QColor("#2f80ed"), 2, Qt.DashLine))
-            p.drawRect(self.to_widget(cur.x, cur.y, cur.w, cur.h))
+        if self.tool:
+            self._paint_drag_outline(p)
         if self.wm:
             p.save()
             p.translate(r.center())
@@ -186,3 +185,15 @@ class Preview(QWidget):
                 QRect(-r.width(), -r.height() // 2, r.width() * 2, r.height()), Qt.AlignCenter, self.wm
             )
             p.restore()
+
+    def _paint_drag_outline(self, p: QPainter) -> None:
+        """Dashed blue outline of the mark being dragged (rectangle, ellipse or line)."""
+        p.setPen(QPen(QColor("#2f80ed"), 2, Qt.DashLine))
+        if isinstance(self.tool, LineTool):
+            if line := self.tool.current_line():
+                assert self.vp is not None
+                a, b = self.vp.image_to_view(*line[:2]), self.vp.image_to_view(*line[2:])
+                p.drawLine(QPointF(*a), QPointF(*b))
+        elif self.tool and (cur := self.tool.current_rect()):
+            r = self.to_widget(cur.x, cur.y, cur.w, cur.h)
+            p.drawEllipse(r) if self.tool.outline == "ellipse" else p.drawRect(r)

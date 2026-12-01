@@ -11,7 +11,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
 | [x] done | [01 Zoom and pan in the preview](01-zoom-pan.md) | S | — | Modern UI |
-| [ ] in progress | [05 Ellipse, line and arrow marks](05-ellipse-line-arrow.md) | M | — | Annotate |
+| [x] in review | [05 Ellipse, line and arrow marks](05-ellipse-line-arrow.md) | M | — | Annotate |
 | [ ] | [06 Colour picker, recent colours, highlight colour, width](06-colour-width-picker.md) | S | 05 | Annotate |
 | [ ] | [08 Blur / pixelate / black-out redaction](08-blur-redact.md) | S | 05 | Redact/blur |
 | [ ] | [07 Numbered badge and text label](07-badge-and-text.md) | M | 06 | Annotate |

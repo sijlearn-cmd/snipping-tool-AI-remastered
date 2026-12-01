@@ -6,8 +6,11 @@ from PIL import Image
 from snapdoc.imaging import (
     ANNOTATIONS,
     OPERATIONS,
+    Arrow,
     Box,
+    Ellipse,
     Highlight,
+    Line,
     Resize,
     has_edits,
     render_step,
@@ -84,3 +87,42 @@ def test_unknown_kind_is_kept_and_ignored(step):
 def test_duplicate_kind_rejected():
     with pytest.raises(ValueError):
         ANNOTATIONS.register(Box)
+
+
+@pytest.mark.parametrize(
+    "ann",
+    [Ellipse(10, 10, 80, 60), Line(5, 5, 150, 80, color="#00FF00", width=2), Arrow(20, 50, 180, 50, width=6)],
+)
+def test_new_marks_save_and_load(ann):
+    data = ann.to_dict()
+    assert data["kind"] in ("ellipse", "line", "arrow")
+    assert ANNOTATIONS.from_dict(data) == ann
+
+
+def test_ellipse_draws_outline_and_leaves_centre(step):
+    step.annotations = [Ellipse(20, 10, 100, 60, color="#FF0000", width=4)]
+    img = render_step(step)
+    assert img.getpixel((70, 40)) == (255, 255, 255)  # centre untouched
+    assert img.getpixel((22, 40)) == (255, 0, 0)  # left edge of the oval
+
+
+def test_line_colours_its_path(step):
+    step.annotations = [Line(10, 50, 190, 50, color="#0000FF", width=4)]
+    img = render_step(step)
+    assert img.getpixel((100, 50)) == (0, 0, 255)
+    assert img.getpixel((100, 20)) == (255, 255, 255)
+
+
+@pytest.mark.parametrize("start, end", [((10, 50), (150, 50)), ((150, 50), (10, 50)), ((100, 90), (100, 10))])
+def test_arrow_head_points_where_drag_ended(step, start, end):
+    arrow = Arrow(*start, *end, color="#FF0000", width=4)
+    assert arrow.head()[0] == end
+    step.annotations = [arrow]
+    img = render_step(step)
+    ex, ey = end
+    dx, dy = (start[0] > ex) - (start[0] < ex), (start[1] > ey) - (start[1] < ey)  # step back towards start
+    assert img.getpixel((ex + dx, ey + dy)) == (255, 0, 0)  # tip coloured
+    assert img.getpixel((ex - 3 * dx, ey - 3 * dy)) == (255, 255, 255)  # nothing past the tip
+    # the head is wider than the shaft
+    hx, hy = ex + 12 * dx, ey + 12 * dy
+    assert img.getpixel((hx + 4 * dy, hy + 4 * dx)) == (255, 0, 0)  # shaft is only 2 px each side
