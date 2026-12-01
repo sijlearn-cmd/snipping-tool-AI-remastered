@@ -27,6 +27,8 @@ class SettingsPanel(QGroupBox):
         f = QFormLayout(self)
         self.f_title = QLineEdit()
         self.f_tester = QLineEdit()
+        self.f_case = QLineEdit()
+        self.f_case.setPlaceholderText("e.g. TC-104 (optional)")
         self.f_env = QLineEdit()
         self.f_env.setPlaceholderText("e.g. Chrome 131 / Staging")
         self.f_desc = QPlainTextEdit()
@@ -45,6 +47,7 @@ class SettingsPanel(QGroupBox):
         self.f_ts = QCheckBox("Show capture time on each step")
         self.f_pn = QCheckBox("Page numbers in footer")
         f.addRow("Title", self.f_title)
+        f.addRow("Test case ID", self.f_case)
         f.addRow("Tester", self.f_tester)
         f.addRow("Environment", self.f_env)
         f.addRow("Description", self.f_desc)
@@ -55,7 +58,15 @@ class SettingsPanel(QGroupBox):
         f.addRow("Watermark text", self.f_wm_text)
         f.addRow("", self.f_ts)
         f.addRow("", self.f_pn)
-        for w in (self.f_title, self.f_tester, self.f_env, self.f_header, self.f_footer, self.f_wm_text):
+        for w in (
+            self.f_title,
+            self.f_case,
+            self.f_tester,
+            self.f_env,
+            self.f_header,
+            self.f_footer,
+            self.f_wm_text,
+        ):
             w.textChanged.connect(self._on_edit)
         self.f_desc.textChanged.connect(self._on_edit)
         self.f_template.currentIndexChanged.connect(self._on_edit)
@@ -71,6 +82,7 @@ class SettingsPanel(QGroupBox):
     def _read(self) -> None:
         s = self.settings
         s.title = self.f_title.text()
+        s.test_case_id = self.f_case.text()
         s.tester = self.f_tester.text()
         s.environment = self.f_env.text()
         s.description = self.f_desc.toPlainText()
@@ -87,6 +99,7 @@ class SettingsPanel(QGroupBox):
         self._loading = True
         self.settings = s
         self.f_title.setText(s.title)
+        self.f_case.setText(s.test_case_id)
         self.f_tester.setText(s.tester)
         self.f_env.setText(s.environment)
         self.f_desc.setPlainText(s.description)

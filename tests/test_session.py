@@ -114,3 +114,16 @@ def test_version_1_files_still_load(tmp_path):
     assert (s.caption, s.annotations, s.operations) == ("c", [], [])
     assert s.id  # a fresh id is assigned
     assert loaded.settings.template == "standard"
+
+
+def test_extra_round_trip(tmp_path):
+    s = _session(tmp_path)
+    s.steps[0].extra = {"status": "pass", "expected": "OK", "actual": "OK"}
+    session.save(s)
+    loaded = session.load(s.folder)
+    assert loaded.steps[0].extra == {"status": "pass", "expected": "OK", "actual": "OK"}
+    assert loaded.steps[1].extra == {}
+
+
+def test_old_settings_get_empty_test_case_id(tmp_path):
+    assert ReportSettings.from_dict({"title": "Old"}).test_case_id == ""

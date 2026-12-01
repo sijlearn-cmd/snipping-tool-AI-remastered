@@ -65,3 +65,36 @@ def test_new_carries_over_tester_not_title(tmp_path):
     d = Document.new(tmp_path, carry_over=old)
     assert (d.settings.tester, d.settings.environment, d.settings.template) == ("Ann", "Staging", "a4")
     assert d.settings.title != "Run 1"
+
+
+def test_set_status_and_clear(doc):
+    sid = doc.ids()[0]
+    doc.set_status(sid, "fail")
+    assert doc.get(sid).extra["status"] == "fail"
+    doc.set_status(sid, "")
+    assert "status" not in doc.get(sid).extra
+    with pytest.raises(ValueError):
+        doc.set_status(sid, "maybe")
+
+
+def test_set_note_and_clear(doc):
+    sid = doc.ids()[0]
+    doc.set_note(sid, "expected", "Cart shows 1 item")
+    doc.set_note(sid, "actual", "Cart is empty")
+    assert doc.get(sid).extra == {"expected": "Cart shows 1 item", "actual": "Cart is empty"}
+    doc.set_note(sid, "actual", "")
+    assert doc.get(sid).extra == {"expected": "Cart shows 1 item"}
+    with pytest.raises(ValueError):
+        doc.set_note(sid, "status", "pass")  # status has its own setter
+
+
+def test_status_and_notes_survive_save_and_reopen(doc):
+    sid = doc.ids()[1]
+    doc.set_status(sid, "blocked")
+    doc.set_note(sid, "expected", "Login works")
+    doc.settings.test_case_id = "TC-7"
+    doc.save()
+    again = Document.open(doc.folder)
+    assert again.get(sid).extra == {"status": "blocked", "expected": "Login works"}
+    assert again.settings.test_case_id == "TC-7"
+    assert again.steps[0].extra == {}  # untouched steps have no status

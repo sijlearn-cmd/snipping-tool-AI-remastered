@@ -132,6 +132,8 @@ class MainWindow(QMainWindow):
         self.editor.captionEdited.connect(self._on_caption_edited)
         self.editor.annotationAdded.connect(self._on_annotation_added)
         self.editor.clearAnnotations.connect(self._on_clear_annotations)
+        self.editor.statusChanged.connect(self._on_status_changed)
+        self.editor.noteEdited.connect(self._on_note_edited)
         self.settings_panel = SettingsPanel(self.templates)
         self.settings_panel.changed.connect(self._on_settings_changed)
         split = QSplitter(Qt.Horizontal)
@@ -206,6 +208,17 @@ class MainWindow(QMainWindow):
         if step:
             self.doc.set_caption(step.id, text)
             self.steps_panel.refresh_labels(self.doc.steps)
+            self.schedule_save()
+
+    def _on_status_changed(self, status: str) -> None:
+        if step := self._current_step():
+            self.doc.set_status(step.id, status)
+            self.steps_panel.refresh_labels(self.doc.steps)
+            self.save_session()
+
+    def _on_note_edited(self, key: str, text: str) -> None:
+        if step := self._current_step():
+            self.doc.set_note(step.id, key, text)
             self.schedule_save()
 
     def _on_annotation_added(self, annotation) -> None:

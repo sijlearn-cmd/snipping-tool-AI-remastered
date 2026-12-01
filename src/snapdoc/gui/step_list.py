@@ -7,12 +7,29 @@ changes the Document itself.
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import QAbstractItemView, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from snapdoc.model import Step
 
 THUMB = QSize(160, 96)
+THUMB_ROLE = Qt.UserRole + 1  # the plain thumbnail, so the status dot can be redrawn
+STATUS_COLOURS = {"pass": "#2e9d4f", "fail": "#d23c3c", "blocked": "#e69a1c"}
+
+
+def _with_dot(thumb: QPixmap, status: str) -> QPixmap:
+    """The thumbnail with a coloured dot in its top-left corner (or unchanged if no status)."""
+    colour = STATUS_COLOURS.get(status)
+    if colour is None:
+        return thumb
+    pm = QPixmap(thumb)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QColor("white"))
+    p.setBrush(QColor(colour))
+    p.drawEllipse(4, 4, 16, 16)
+    p.end()
+    return pm
 
 
 class _List(QListWidget):
@@ -68,9 +85,10 @@ class StepListPanel(QWidget):
         self.list.blockSignals(True)  # avoid a burst of currentChanged while rebuilding
         self.list.clear()
         for step in steps:
-            pm = QPixmap(step.image_path)
-            item = QListWidgetItem(QIcon(pm.scaled(THUMB, Qt.KeepAspectRatio, Qt.SmoothTransformation)), "")
+            thumb = QPixmap(step.image_path).scaled(THUMB, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            item = QListWidgetItem("")
             item.setData(Qt.UserRole, step.id)
+            item.setData(THUMB_ROLE, thumb)
             item.setSizeHint(QSize(THUMB.width() + 140, THUMB.height() + 10))
             self.list.addItem(item)
         self.refresh_labels(steps)
@@ -91,3 +109,6 @@ class StepListPanel(QWidget):
             if step:
                 marks = f"  ✎{len(step.annotations)}" if step.annotations else ""
                 it.setText(f"{i + 1}. {step.caption or '(no caption)'}{marks}")
+                status = step.extra.get("status", "")
+                it.setIcon(QIcon(_with_dot(it.data(THUMB_ROLE), status)))
+                it.setToolTip(f"Result: {status.capitalize()}" if status else "")
