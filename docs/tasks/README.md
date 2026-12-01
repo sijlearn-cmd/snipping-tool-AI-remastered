@@ -29,7 +29,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [ ] | [15 Non-destructive crop](15-crop-operation.md) | S | — | Faster capture |
 | [ ] | [18 Environment details in the report](18-environment-info.md) | S | — | Core evidence |
 | [x] in review | [19 Caption from the window title](19-auto-caption-window-title.md) | S | 12 | Auto-capture on click |
-| [ ] | [20 Click-location marker](20-click-marker.md) | S | — | Auto-capture on click |
+| [x] in review | [20 Click-location marker](20-click-marker.md) | S | — | Auto-capture on click |
 | [ ] | [21 Auto-capture on each click](21-auto-capture-on-click.md) | M | 19, 20 | Auto-capture on click |
 | [x] in review | [22 HTML and Markdown export](22-html-markdown-export.md) | M | — | Export to HTML and JSON |
 

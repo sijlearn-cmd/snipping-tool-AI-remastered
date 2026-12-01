@@ -42,7 +42,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 
 ## Phase 2 - Faster capture
 - [ ] **Auto-capture on click** (L)
-  *Task cards:* Cards [19](docs/tasks/19-auto-caption-window-title.md) (done), [20](docs/tasks/20-click-marker.md), [21](docs/tasks/21-auto-capture-on-click.md).
+  *Task cards:* Cards [19](docs/tasks/19-auto-caption-window-title.md), [20](docs/tasks/20-click-marker.md), [21](docs/tasks/21-auto-capture-on-click.md) (19 in review, 20 in review).
   Like the retired Windows Steps Recorder: a screenshot on each mouse click, the click point
   highlighted, and an automatic step title from the window name. *Why:* fastest way to document a
   flow; Steps Recorder users need a replacement.

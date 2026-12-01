@@ -126,3 +126,21 @@ def test_arrow_head_points_where_drag_ended(step, start, end):
     # the head is wider than the shaft
     hx, hy = ex + 12 * dx, ey + 12 * dy
     assert img.getpixel((hx + 4 * dy, hy + 4 * dx)) == (255, 0, 0)  # shaft is only 2 px each side
+
+
+def test_click_marker_draws_ring_and_dot():
+    from snapdoc.imaging.annotations import ClickMarker, draw_all
+
+    img = Image.new("RGB", (100, 100), "white")
+    out = draw_all(img, [ClickMarker(50, 50, radius=20, color="#00FF00")])
+    assert out.getpixel((50, 50)) == (0, 255, 0)  # centre dot
+    assert out.getpixel((50, 31)) == (0, 255, 0)  # on the ring
+    assert out.getpixel((50, 40)) == (255, 255, 255)  # gap between dot and ring
+    assert out.getpixel((5, 5)) == (255, 255, 255)  # outside
+
+
+def test_click_marker_round_trips_like_other_marks():
+    from snapdoc.imaging.annotations import ClickMarker
+
+    m = ClickMarker(3, 4)
+    assert ANNOTATIONS.from_dict(m.to_dict()) == m

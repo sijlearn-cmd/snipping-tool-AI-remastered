@@ -182,6 +182,13 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
   work with no other changes (the payoff of section 12).
 
+### Click marker and desktop coordinates (card 20)
+- **Desktop coordinates:** all monitors share one big coordinate grid. The main monitor starts at
+  (0, 0); a monitor to its *left* has negative x (e.g. -1920). To find the pixel in that monitor's
+  screenshot, subtract the monitor's top-left corner first, then scale for DPI.
+- **Reuse over rewrite:** `screen_to_image` treats a click as a 1-pixel selection and calls the
+  existing `logical_to_physical`, so the DPI maths lives in one place (DRY).
+
 ## 19. Pure functions: logic you can test without the app
 - `captioning.suggest_caption(title)` takes text and returns text; it reads no screen, file or
   setting. That's a **pure function**: same input, same output, so a test is one line

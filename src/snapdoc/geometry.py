@@ -48,6 +48,23 @@ def logical_to_physical(sel: Rect, logical_size: tuple[int, int], image_size: tu
     return Rect(left, top, right - left, bottom - top)
 
 
+def screen_to_image(
+    point: tuple[float, float], monitor_rect: Rect, image_size: tuple[int, int]
+) -> tuple[int, int] | None:
+    """Map a click on the desktop to a pixel in that monitor's screenshot.
+
+    `point` and `monitor_rect` use the same desktop coordinates (from the OS or mss), so a
+    monitor left of the main one has a negative x. The point is made relative to the
+    monitor first, then scaled like a one-pixel selection (DPI handled by
+    logical_to_physical). Returns None when the click is not on this monitor.
+    """
+    rx, ry = point[0] - monitor_rect.x, point[1] - monitor_rect.y
+    if not (0 <= rx < monitor_rect.w and 0 <= ry < monitor_rect.h):
+        return None
+    spot = logical_to_physical(Rect(round(rx), round(ry), 0, 0), (monitor_rect.w, monitor_rect.h), image_size)
+    return min(spot.x, image_size[0] - 1), min(spot.y, image_size[1] - 1)
+
+
 @dataclass(frozen=True)
 class ScreenInfo:
     """What Qt tells us about a screen (logical position/size + scale factor)."""
