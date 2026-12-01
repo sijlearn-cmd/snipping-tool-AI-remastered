@@ -2,7 +2,7 @@
 
 **Why:** Shows exactly where the tester clicked, like Steps Recorder's green box.
 
-**Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Auto-capture on click
+**Status:** in review  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Auto-capture on click
 
 ## Files to read
 - CLAUDE.md
@@ -18,9 +18,9 @@
 2. Conversion handles monitors with negative origins and DPI scaling (reuse the existing helpers).
 
 ## Acceptance criteria
-- [ ] The marker renders as a visible ring
-- [ ] Conversion is right for a second monitor left of the main one
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] The marker renders as a visible ring
+- [x] Conversion is right for a second monitor left of the main one
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_geometry.py`: conversion cases; `tests/test_imaging.py`: marker pixels.

@@ -1,4 +1,4 @@
-"""Annotations drawn on top of a screenshot: boxes, highlights, ellipses, lines, arrows.
+"""Annotations drawn on top of a screenshot: boxes, highlights, ellipses, lines, arrows, clicks.
 
 They are *data*, not pixels: stored in session.json and drawn only when a report
 is exported or the preview is shown. The original PNG is never changed, so every
@@ -143,6 +143,25 @@ class Arrow(Annotation):
         rgba = hex_to_rgba(self.color)
         layer.line((self.x1, self.y1, *base), fill=rgba, width=self.width)  # stop at the head: sharp tip
         layer.polygon([tip, left, right], fill=rgba)
+
+
+@ANNOTATIONS.register
+@dataclass
+class ClickMarker(Annotation):
+    """Where the tester clicked: a ring with a dot in the middle, centred on (x, y)."""
+
+    kind: ClassVar[str] = "click"
+    x: int
+    y: int
+    radius: int = 18
+    color: str = "#43A047"
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        r, rgba = self.radius, hex_to_rgba(self.color)
+        ring = max(3, r // 5)
+        layer.ellipse((self.x - r, self.y - r, self.x + r, self.y + r), outline=rgba, width=ring)
+        dot = max(2, r // 4)
+        layer.ellipse((self.x - dot, self.y - dot, self.x + dot, self.y + dot), fill=rgba)
 
 
 def draw_all(img: Image.Image, annotations: list[Annotation | Unknown]) -> Image.Image:

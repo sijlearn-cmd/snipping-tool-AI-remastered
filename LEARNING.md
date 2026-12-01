@@ -182,6 +182,13 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
   work with no other changes (the payoff of section 12).
 
+### Click marker and desktop coordinates (card 20)
+- **Desktop coordinates:** all monitors share one big coordinate grid. The main monitor starts at
+  (0, 0); a monitor to its *left* has negative x (e.g. -1920). To find the pixel in that monitor's
+  screenshot, subtract the monitor's top-left corner first, then scale for DPI.
+- **Reuse over rewrite:** `screen_to_image` treats a click as a 1-pixel selection and calls the
+  existing `logical_to_physical`, so the DPI maths lives in one place (DRY).
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

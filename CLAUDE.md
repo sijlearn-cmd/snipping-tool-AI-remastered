@@ -49,6 +49,7 @@ Gotchas:
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
   set them only via `Document.set_status` / `set_note`.
+- Click points → screenshot pixels: `geometry.screen_to_image` (returns None if the click is on another monitor).
 - Region capture uses one overlay per screen; selection can't span two monitors.
 - Word export: keep `page_break_before` on step headings and >=1.6 in of room above images, or
   tall screenshots leave blank pages. Check layout with LibreOffice (`soffice --convert-to pdf`).
