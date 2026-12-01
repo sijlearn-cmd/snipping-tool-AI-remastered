@@ -72,19 +72,19 @@ jobs:
         run: Compress-Archive -Path dist\SnapDoc -DestinationPath "dist\SnapDoc-$env:VERSION-portable.zip"
 
       - name: Upload installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SnapDoc-Setup-${{ env.VERSION }}
           path: dist/SnapDoc-Setup-${{ env.VERSION }}.exe
 
       - name: Upload portable zip
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SnapDoc-${{ env.VERSION }}-portable
           path: dist/SnapDoc-${{ env.VERSION }}-portable.zip
 
       - name: Upload sample report made by the installed app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sample-report-from-installed-app
           path: |

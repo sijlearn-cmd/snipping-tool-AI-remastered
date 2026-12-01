@@ -53,7 +53,7 @@ jobs:
         run: python scripts/make_sample_report.py sample-report
       - name: Upload sample report
         if: matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sample-report
           path: |
