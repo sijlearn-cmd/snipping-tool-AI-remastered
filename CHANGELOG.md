@@ -5,6 +5,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 ### Added
+- **Click-location marker:** a green ring-and-dot mark (`ClickMarker`) and
+  `geometry.screen_to_image` to place a desktop click on a screenshot, including monitors left of
+  the main one and high-DPI screens. Building block for auto-capture on click (card 21).
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
 - **Active-window capture:** *Window (F11)* captures only the window in front (Windows),
@@ -21,6 +24,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   GitHub, Jira or a wiki. Marks, summary table and watermark match Word/PDF.
 - **Ellipse, Line and Arrow marks:** new tools above the preview; hold Shift while drawing a line
   or arrow to snap it to 45°. The arrow head points to where you let go.
+- **Caption from the window title:** on Windows a new capture's caption is pre-filled from the
+  window in front (browser name removed, max 80 characters) and selected, so typing replaces it.
+  Turn off with the `auto_caption=false` setting.
 
 ## [0.3.0] - 2026-11-30
 ### Added
