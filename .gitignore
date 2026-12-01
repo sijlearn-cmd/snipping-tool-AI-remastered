@@ -10,3 +10,5 @@ dist/
 .pytest_cache/
 .ruff_cache/
 sample-report/
+!samples/sample_report.docx
+!samples/sample_report.pdf
