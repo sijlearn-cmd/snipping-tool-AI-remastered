@@ -1,6 +1,6 @@
 {
   "app": "SnapDoc",
-  "version": 1,
+  "version": 2,
   "settings": {
     "title": "Demo Shop: add item to cart",
     "tester": "Sample Tester",
@@ -11,33 +11,84 @@
     "watermark_on": true,
     "watermark_text": "SAMPLE",
     "show_timestamps": true,
-    "page_numbers": true
+    "page_numbers": true,
+    "template": "standard"
   },
   "steps": [
     {
-      "file": "step_01.png",
+      "file": "step_20261201_032310_e345a1f9.png",
+      "id": "95e0159cd7d9",
       "caption": "Open the Demo Shop home page",
-      "captured_at": "2026-01-15 10:01:00"
+      "captured_at": "2026-01-15 10:01:00",
+      "annotations": [],
+      "operations": [],
+      "extra": {}
     },
     {
-      "file": "step_02.png",
+      "file": "step_20261201_032310_869d4515.png",
+      "id": "872482fe6b3b",
       "caption": "Open the Blue Mug product page and click Add to cart",
-      "captured_at": "2026-01-15 10:02:00"
+      "captured_at": "2026-01-15 10:02:00",
+      "annotations": [
+        {
+          "kind": "box",
+          "x": 590,
+          "y": 390,
+          "w": 240,
+          "h": 72,
+          "color": "#E53935",
+          "width": 4
+        }
+      ],
+      "operations": [],
+      "extra": {}
     },
     {
-      "file": "step_03.png",
+      "file": "step_20261201_032310_d177d7cb.png",
+      "id": "10cae12b23c4",
       "caption": "Cart shows 1 Blue Mug, total $12.00",
-      "captured_at": "2026-01-15 10:03:00"
+      "captured_at": "2026-01-15 10:03:00",
+      "annotations": [
+        {
+          "kind": "highlight",
+          "x": 970,
+          "y": 332,
+          "w": 260,
+          "h": 44,
+          "color": "#FFEB3B",
+          "opacity": 0.4
+        }
+      ],
+      "operations": [],
+      "extra": {}
     },
     {
-      "file": "step_04.png",
+      "file": "step_20261201_032310_42d5a603.png",
+      "id": "c7df576e7e67",
       "caption": "Fill in test checkout details and click Place order",
-      "captured_at": "2026-01-15 10:04:00"
+      "captured_at": "2026-01-15 10:04:00",
+      "annotations": [],
+      "operations": [],
+      "extra": {}
     },
     {
-      "file": "step_05.png",
+      "file": "step_20261201_032310_eca9ef28.png",
+      "id": "62616af74fe6",
       "caption": "Confirmation page shows order number DEMO-0001",
-      "captured_at": "2026-01-15 10:05:00"
+      "captured_at": "2026-01-15 10:05:00",
+      "annotations": [
+        {
+          "kind": "box",
+          "x": 160,
+          "y": 225,
+          "w": 520,
+          "h": 105,
+          "color": "#16A34A",
+          "width": 4
+        }
+      ],
+      "operations": [],
+      "extra": {}
     }
   ]
 }

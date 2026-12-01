@@ -1,109 +1,122 @@
 # SnapDoc developer guide (for beginners)
 
-This guide assumes you have never programmed, or only a little. It explains the
-words, shows you how to set things up, and how to make changes safely with Claude Code.
+This guide assumes you have never programmed, or only a little. It explains the words, shows
+how to set up, and how to make changes safely with Claude Code, one small task card at a time.
+For deeper explanations see [LEARNING.md](../LEARNING.md); for how the code fits together and
+step-by-step change recipes see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The building blocks in plain words
 
-- **Python** is the programming language SnapDoc is written in. A `.py` file is a
-  text file with Python instructions. You run it with `python app.py`.
-- **Packages** are ready-made code other people wrote. SnapDoc uses:
-  **PySide6** (windows, buttons, lists: the "Qt" toolkit), **Pillow** (images),
-  **mss** (screenshots), **python-docx** (Word files), **reportlab** (PDF files),
-  **pynput** (keyboard shortcuts that work even when SnapDoc is minimized).
-  They are listed in `requirements.txt` and installed with `pip`.
-- **Virtual environment (`.venv`)** is a private folder holding those packages just
-  for SnapDoc, so they don't clash with other programs.
-- **Git** keeps the history of every change. A **commit** is a saved snapshot with a
-  message. A **branch** is a separate line of work, so experiments don't touch the
-  main version. **Push** sends your commits to GitHub; a **pull request (PR)** asks
-  to merge a branch into the main one.
-- **Tests** are small programs that check the real program still does what it should.
-  We use **pytest**: it finds files named `test_*.py` in `tests/`, runs them, and
-  prints a dot for each pass and an `F` for each failure.
+- **Python** is the programming language SnapDoc is written in. A `.py` file is a text file of
+  instructions. The code lives in `src/snapdoc/`, which makes it a **package** called `snapdoc`.
+- **Libraries** are ready-made code other people wrote. SnapDoc uses **PySide6** (Qt: windows,
+  buttons, lists), **Pillow** (images), **mss** (screenshots), **python-docx** (Word),
+  **reportlab** (PDF) and **pynput** (hotkeys that work while SnapDoc is minimized). They are
+  listed in `pyproject.toml` and installed with `pip`.
+- **Virtual environment (`.venv`)** is a private folder holding those libraries just for SnapDoc.
+- **Git** keeps the history of every change. A **commit** is a saved snapshot with a message; a
+  **branch** is a separate line of work; **push** sends commits to GitHub; a **pull request (PR)**
+  asks to merge a branch into `main`, where it can be reviewed and is checked by CI.
+- **Tests** are small programs that check the real program still works. **pytest** runs every
+  `tests/test_*.py` file: `.` = passed, `F` = failed. There are 120+ tests, including GUI tests
+  that run without a screen ("offscreen").
+- **ruff** checks style and common mistakes and formats code; **mypy** checks that types fit
+  (e.g. you didn't pass text where a number is expected).
+- **CI (continuous integration)** runs all of those on GitHub for every PR, on Windows too, and
+  builds the Windows installer.
 - **Diff** means "what changed": removed lines shown with `-` (red), added lines with `+` (green).
 
 ## 2. One-time setup
 
-1. Install **Python 3.10 or newer** from https://www.python.org/downloads/
-   (Windows: tick **"Add python.exe to PATH"**).
+1. Install **Python 3.11+** from https://www.python.org/downloads/ (Windows: tick **"Add python.exe to PATH"**).
 2. Install **Git** from https://git-scm.com/downloads (accept the defaults).
 3. Get the code: `git clone <repository URL>`, then `cd` into the folder.
-4. Start the app once with `run_windows.bat` (Windows) or `run_mac.command`
-   (macOS/Linux). The first run creates `.venv` and installs everything.
-5. Install the test tools (after card 01 is done):
-   - Windows: `.venv\Scripts\python -m pip install -r requirements-dev.txt`
-   - macOS/Linux: `.venv/bin/python -m pip install -r requirements-dev.txt`
+4. Create the private environment and install SnapDoc in "editable" mode with the dev tools:
 
-## 3. Running things
+```bash
+python -m venv .venv
+```
+   Activate it (Windows: `.venv\Scripts\activate`; macOS/Linux: `source .venv/bin/activate`), then:
+```bash
+pip install -e ".[dev]"
+```
 
-| What | Windows | macOS / Linux |
-|---|---|---|
-| Run the app | double-click `run_windows.bat` | double-click `run_mac.command` |
-| Run all tests | `.venv\Scripts\python -m pytest -q` | `.venv/bin/python -m pytest -q` |
-| Make the sample report | `.venv\Scripts\python samples\make_sample.py` | `.venv/bin/python samples/make_sample.py` |
+## 3. Running things (with the venv active)
 
-A good test run ends with something like `23 passed in 1.2s`. Any `failed` means stop and look.
+| What | Command |
+|---|---|
+| Run the app | `snapdoc` (or `python -m snapdoc`, or double-click `run_windows.bat` / `run_mac.command`) |
+| Run all tests | `pytest -q` (Linux/macOS without a screen: `QT_QPA_PLATFORM=offscreen pytest -q`) |
+| Style, format and type checks | `ruff check . && ruff format --check . && mypy` |
+| Rebuild the committed sample | `python samples/make_sample.py`, then open `samples/sample_report.pdf` |
+
+A good test run ends like `120 passed in 9.8s`. Any `failed` means stop and look.
 
 ## 4. How the code is organised (the layers)
 
 ```
-        ┌─────────────────────────────────────────┐
- You →  │  gui/   windows, buttons, mouse & keys  │  (PySide6 / Qt)
-        │         thin: only passes things on     │
-        └───────────────────┬─────────────────────┘
-                            │ calls
-        ┌───────────────────▼─────────────────────┐
-        │  core/  the actual logic, no windows    │  (plain Python + Pillow)
-        │  session · annotations · render ·       │
-        │  export (Word/PDF) · capture            │  ← tested by tests/
-        └───────────────────┬─────────────────────┘
-                            │ reads / writes
-        ┌───────────────────▼─────────────────────┐
-        │  Documents/SnapDoc/sessions/…           │
-        │  step PNGs (never changed) + session.json│
-        └─────────────────────────────────────────┘
+        ┌──────────────────────────────────────────────┐
+ You →  │ src/snapdoc/gui/   windows, buttons, mouse   │  PySide6 / Qt
+        │  main_window wires panels: step_list,        │  (the ONLY layer
+        │  step_editor+preview+tools, settings_panel,  │   that imports Qt)
+        │  capture_flow, session_controller, export_flow│
+        └────────────────────┬─────────────────────────┘
+                             │ signals → Document methods
+        ┌────────────────────▼─────────────────────────┐
+        │ core (src/snapdoc/, no Qt, fully tested)     │
+        │  document.py  every edit to steps/settings   │
+        │  model.py     Step, ReportSettings           │
+        │  imaging/     marks + operations as data     │
+        │  export/      Word, PDF, templates           │
+        │  capture.py, geometry.py   screen grabbing   │
+        └────────────────────┬─────────────────────────┘
+                             │ session.py reads / writes
+        ┌────────────────────▼─────────────────────────┐
+        │ Documents/SnapDoc/sessions/<date_time>/      │
+        │  step PNGs (never changed) + session.json    │
+        └──────────────────────────────────────────────┘
 ```
-Why: logic in `core/` can be tested without opening a window, and the GUI can be
-redesigned without breaking exports. Today the code is still in 4 flat files;
-cards 02–04 move it into this shape.
+Why: the logic can be tested without opening a window, and the look can change without
+breaking exports. `tests/test_architecture.py` checks that only `gui/` imports Qt and that no
+file grows past 300 lines.
 
 ## 5. Working with Claude Code, one card at a time
 
-1. Open [`docs/ROADMAP.md`](ROADMAP.md). Pick the **lowest-numbered card whose
-   "Depends on" cards are all ticked**.
-2. Open that card in `docs/tasks/`. Read *Why* and *Acceptance criteria* so you know
-   what "done" looks like.
-3. Start a **new** Claude Code session on this repository (a fresh session keeps it
-   focused and cheap). Copy the card's **Ready-to-paste prompt** and send it.
-4. Let Claude work. It should only read and change the files the card lists. If it
-   asks to change many other files, say no and ask it to explain why.
-5. **Review the diff.** In the Claude Code app or on the pull request, look at each
-   changed file. Ask yourself: are the changed files the ones on the card? Do the
-   names make sense? You can ask Claude: *"Explain this diff in plain words."*
-6. **Run the tests** (section 3). All must pass.
-7. **Try it by hand**: start the app and check each acceptance criterion.
-8. **Approve**: merge the pull request (or ask Claude to commit and push), then tick
-   the card in `ROADMAP.md`.
-9. If something is wrong, say exactly what you saw ("the arrow appears 20 px left of
-   where I clicked when zoomed in"); that's the most useful feedback.
+1. Open [`docs/tasks/README.md`](tasks/README.md). Pick the **first unticked card whose
+   "Depends on" cards are done**.
+2. Open the card. Read *Why* and *Acceptance criteria* so you know what "done" looks like.
+3. Start a **new** Claude Code session on the repository (fresh = focused and cheaper). Paste
+   the card's **Ready-to-paste prompt**.
+4. Claude should read and change only the files on the card. If it wants to change many other
+   files, ask why; usually the answer is a new card.
+5. **Review the diff** in the pull request. Check that the changed files match the card, and
+   that tests were added. Ask Claude: *"Explain this diff in plain words."*
+6. **Check CI** on the PR: all checks green (tests, ruff, mypy, Windows build).
+7. **Try it yourself**: download the installer from the PR's *build-windows* artifacts (or run
+   from the repo) and go through each acceptance criterion.
+8. **Approve**: merge the PR, then tick the card in `docs/tasks/README.md`.
+9. If something is wrong, describe exactly what you saw ("the arrow lands 20 px left of where I
+   clicked when zoomed in"). That's the most useful feedback.
 
 ## 6. Glossary
 | Word | Meaning |
 |---|---|
 | Acceptance criteria | Checklist that says when a card is done |
-| Annotation | A shape drawn on a screenshot (arrow, box, blur…), stored separately from the image |
+| Annotation / mark | A shape on a screenshot (box, highlight, arrow…), stored as data, drawn at export |
 | Branch | A separate line of changes in Git |
-| Burn in | Drawing annotations onto a *copy* of the image when exporting |
-| Characterization test | A test that records what the code does today, so we notice if a refactor changes it |
+| CI | GitHub running the checks and the Windows build for every PR |
 | Commit | A saved snapshot of changes with a message |
-| core / gui | The logic layer / the window layer (see section 4) |
-| Diff | The list of lines added and removed |
-| Migration | Code that upgrades an old `session.json` to the new format when loading |
+| Diff | The lines added and removed |
+| Document | The object (`document.py`) through which every change to a session goes |
+| Editable install | `pip install -e .`: Python uses your source files directly, so edits apply at once |
+| Migration / format version | How an older `session.json` is upgraded when loaded (now version 2) |
+| Operation | A whole-image edit stored as data, e.g. Resize (later Crop) |
 | PR (pull request) | A request to merge a branch, where changes are reviewed |
 | Qt / PySide6 | The toolkit that draws windows and buttons |
 | Refactor | Reorganising code without changing what it does |
+| Registry | A list that new mark or operation types add themselves to, so save/load/export pick them up |
 | Session | One folder of screenshots plus `session.json` |
-| Shim | A tiny file that keeps an old import name working after code moved |
+| Signal | Qt's way for a widget to say "this happened" so other code can react |
+| Template | Report layout as data: page size, margins, colours (`export/templates.py`) |
 | Test / pytest | Code that checks code; the program that runs those checks |
-| venv | Private folder with this project's packages |
+| venv | Private folder with this project's libraries |

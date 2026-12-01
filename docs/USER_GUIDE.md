@@ -5,15 +5,22 @@ a Word or PDF evidence report. Want to see the result first? Open
 [`samples/sample_report.pdf`](../samples/sample_report.pdf).
 
 ## Install and launch
-1. Install **Python 3.10+** from https://www.python.org/downloads/
-   (Windows: tick **"Add python.exe to PATH"**).
-2. Start SnapDoc:
-   - **Windows:** double-click `run_windows.bat`.
-   - **macOS:** double-click `run_mac.command` (the first time: right-click → Open).
-   - **Linux:** run `./run_mac.command` (X11 only; Wayland blocks screen capture).
-3. The first start takes about a minute to install; after that it opens straight away.
-4. **macOS:** allow *Screen Recording* and *Accessibility* for Terminal/Python in
-   System Settings → Privacy & Security.
+**Windows (recommended): the installer, no Python needed.**
+1. Download `SnapDoc-Setup-<version>.exe` (Releases page, or *Actions → build-windows → Artifacts*,
+   which arrives as a .zip; unzip it first).
+2. Double-click it. If Windows says **"Windows protected your PC"**, click **More info → Run anyway**
+   (the installer isn't code-signed yet).
+3. Start SnapDoc from the **Start menu**. Uninstall via *Settings → Apps → Installed apps*.
+4. No installer wanted? Unzip `SnapDoc-<version>-portable.zip` and run `SnapDoc.exe`.
+
+**From the repository (any OS):** install Python 3.11+ (Windows: tick **"Add python.exe to PATH"**),
+then double-click `run_windows.bat` (Windows) or `run_mac.command` (macOS; first time right-click → Open).
+Linux (X11 only): `./run_mac.command`. The first start takes about a minute.
+
+**macOS:** allow *Screen Recording* and *Accessibility* in System Settings → Privacy & Security.
+SnapDoc tells you if the permission is missing.
+
+**No Microsoft Word?** PDF reports open in any browser. Open .docx reports with LibreOffice, Google Docs or Word for the web.
 
 ## Capturing
 - **Full screen:** press **F9** or click *Full Screen*. Choose which screen with the
@@ -34,14 +41,23 @@ a Word or PDF evidence report. Want to see the result first? Open
 - *(coming soon)* Zoom and pan the preview, Pass/Fail and expected vs actual per step,
   copy an image to the clipboard, crop.
 
-## Annotations *(coming soon)*
-Rectangle, ellipse, arrow, line, highlighter, numbered badges, text labels and
-blur/redact, with a colour picker, recent colours, stroke width, select/move/delete and
-undo/redo. Your original screenshot is never changed; markup is added only in the export.
+## Marking up screenshots
+Above the preview:
+- **Highlight**: drag over text for a see-through yellow block.
+- **Box**: drag to draw a red box around a button or error.
+- **Clear marks**: removes all marks from the selected step.
+
+Marks are stored separately. Your original screenshot is never changed; marks are added only
+in the preview and the exported report, so you can always remove them.
+
+*(coming soon)* Ellipse, arrow, line, numbered badges, text labels, blur/redact, colour picker
+with recent colours, stroke width, select/move/delete one mark, and undo/redo.
 
 ## Report settings
-On the right: **Title, Tester, Environment, Description, Header, Footer**, and checkboxes
-for **Show capture time on each step** and **Page numbers in footer**.
+On the right: **Title, Tester, Environment, Description, Header, Footer**, checkboxes
+for **Show capture time on each step** and **Page numbers in footer**, and **Template**.
+Template choices: Letter or A4, portrait or landscape, compact margins. You can add your own
+as a JSON file in `Documents/SnapDoc/templates/`; it appears in the list on the next start.
 The window title shows the report title and step count.
 *(coming soon: environment details such as OS and screen size added automatically)*
 
@@ -55,7 +71,8 @@ done. If saving fails, the file is probably open in Word/Acrobat: close it and r
 *(coming soon: HTML and Markdown export)*
 
 ## Sessions (save and open)
-- Your work **saves automatically** to `Documents/SnapDoc/sessions/<date_time>/`.
+- Your work **saves automatically** after every change to `Documents/SnapDoc/sessions/<date_time>/`,
+  with a backup copy (`session.json.bak`) that is used if the main file gets damaged.
 - The last session reopens when you start SnapDoc.
 - *New Session* starts fresh (the old one stays on disk). *Open Session…* lets you pick
   a session folder to reopen.
@@ -75,13 +92,14 @@ done. If saving fails, the file is probably open in Word/Acrobat: close it and r
 **F9/F10 don't work when SnapDoc is in the background.** Global hotkeys need
 *Accessibility* permission on macOS; otherwise they only work while SnapDoc is focused.
 
-**A region capture is slightly offset.** This happens with two monitors at different
-scaling (e.g. 100% + 150%). Use *Full Screen* with a specific screen instead.
-
 **Where are my screenshots?** In `Documents/SnapDoc/sessions/`, one folder per session.
 
-**Can I build a report from automated test screenshots?** Yes:
-`.venv/bin/python report_from_folder.py path/to/screenshots --title "Checkout" --pdf`
-(Windows: `.venv\Scripts\python`). File names become captions.
+**Can I build a report from automated test screenshots?** Yes, from the repository:
+`snapdoc-report path/to/screenshots --title "Checkout" --pdf` (or `python report_from_folder.py …`).
+File names become captions.
+
+**Something went wrong. Where is the log?** `Documents/SnapDoc/snapdoc.log`.
+
+**Region capture across two monitors?** A region stays within one screen; capture each screen separately.
 
 **Linux shows a black screenshot.** You're on Wayland; log in with an X11 session.
