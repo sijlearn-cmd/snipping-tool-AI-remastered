@@ -34,6 +34,9 @@ class ReportTemplate:
     muted: str = "#666666"  # header, footer, timestamps
     table_fill: str = "#EEF2F8"  # label column of the summary table
     table_border: str = "#C9D3E3"
+    status_pass: str = "#2E7D32"  # PASS label (green)
+    status_fail: str = "#C62828"  # FAIL label (red)
+    status_blocked: str = "#B26A00"  # BLOCKED label (amber)
     font_docx: str = "Calibri"
     font_pdf: str = "Helvetica"
     max_upscale: float = 1.5  # small screenshots are enlarged at most this much (keeps them sharp)

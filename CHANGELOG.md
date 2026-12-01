@@ -5,6 +5,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
 ### Added
+- **Click-location marker:** a green ring-and-dot mark (`ClickMarker`) and
+  `geometry.screen_to_image` to place a desktop click on a screenshot, including monitors left of
+  the main one and high-DPI screens. Building block for auto-capture on click (card 21).
 - **Light / dark theme:** a *Theme* toolbar button cycles Light → Dark → System (follows the OS);
   the choice is remembered. Only the app window changes; exported reports look the same.
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
@@ -13,12 +16,22 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   without the taskbar or other windows. Other systems fall back to full screen and say so.
 - **Step result:** Pass / Fail / Blocked buttons under the caption (Ctrl+Shift+P / Ctrl+Shift+F),
   optional Expected and Actual fields, a coloured dot on each step in the list, and a
-  *Test case ID* report setting. Saved in the session; not yet printed in reports (card 17).
+  *Test case ID* report setting. Saved in the session.
+- **Step result in reports:** Word and PDF show a coloured PASS / FAIL / BLOCKED label and
+  Expected / Actual under each step heading, plus *Test case ID* and *Result: 4 passed, 1 failed,
+  0 blocked* on the cover. Reports without statuses look exactly as before. Label colours are
+  template fields (`status_pass`, `status_fail`, `status_blocked`).
 - **Export HTML and Markdown:** *Export HTML* writes one web page with the screenshots inside
   (opens offline, easy to email); *Export Markdown* writes a .md file plus an `images/` folder for
   GitHub, Jira or a wiki. Marks, summary table and watermark match Word/PDF.
 - **Ellipse, Line and Arrow marks:** new tools above the preview; hold Shift while drawing a line
   or arrow to snap it to 45°. The arrow head points to where you let go.
+- **Caption from the window title:** on Windows a new capture's caption is pre-filled from the
+  window in front (browser name removed, max 80 characters) and selected, so typing replaces it.
+  Turn off with the `auto_caption=false` setting.
+- **Mark colours and width:** a colour bar under the mark-up tools: one click on a swatch sets the
+  colour of new boxes, ellipses, lines and arrows; *More…* picks any colour; the last 8 colours
+  you used stay as one-click swatches (kept after restart); four highlight colours; width 1–20 px.
 
 ## [0.3.0] - 2026-11-30
 ### Added

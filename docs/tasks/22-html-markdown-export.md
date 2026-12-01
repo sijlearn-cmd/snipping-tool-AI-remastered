@@ -2,7 +2,7 @@
 
 **Why:** Share evidence in a browser, wiki, Jira or pull request without Word.
 
-**Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Export to HTML and JSON
+**Status:** done  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Export to HTML and JSON
 
 ## Files to read
 - CLAUDE.md

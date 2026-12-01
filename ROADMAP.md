@@ -16,13 +16,13 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - [ ] **Annotate: arrow, text; select/move/delete one mark; undo** (M)
   *Task cards:* Cards [05](docs/tasks/05-ellipse-line-arrow.md), [06](docs/tasks/06-colour-width-picker.md), [07](docs/tasks/07-badge-and-text.md), [09](docs/tasks/09-select-move-delete.md), [10](docs/tasks/10-restyle-selected.md), [11](docs/tasks/11-undo-redo-marks.md).
   Mark what matters on a screenshot. *Why:* reviewers shouldn't have to hunt for the button or error
-  the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0); Ellipse, Line, Arrow (card 05). Recipe: ARCHITECTURE.md.
+  the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0); Ellipse, Line, Arrow (card 05); colour swatches, recent colours, highlight colour and width (card 06). Recipe: ARCHITECTURE.md.
 - [ ] **Redact/blur sensitive data** (M)
   *Task cards:* Card [08](docs/tasks/08-blur-redact.md).
   Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who
   must not see customer or credential data; needed for GDPR/compliance.
-- [ ] **Step status and notes** (M)
-  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md) (done: data and editor), [17](docs/tasks/17-step-status-export.md) (to do: in reports).
+- [x] **Step status and notes** (M)
+  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md) (done: data and editor), [17](docs/tasks/17-step-status-export.md) (done: in reports).
   Pass/Fail/Blocked per step, expected vs actual result, test case ID, and a results summary table
   in the report. *Why:* turns a picture book into real test evidence a lead can sign off quickly.
 - [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
@@ -42,7 +42,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 
 ## Phase 2 - Faster capture
 - [ ] **Auto-capture on click** (L)
-  *Task cards:* Cards [19](docs/tasks/19-auto-caption-window-title.md), [20](docs/tasks/20-click-marker.md), [21](docs/tasks/21-auto-capture-on-click.md).
+  *Task cards:* Cards [19](docs/tasks/19-auto-caption-window-title.md), [20](docs/tasks/20-click-marker.md), [21](docs/tasks/21-auto-capture-on-click.md) (19 in review, 20 in review).
   Like the retired Windows Steps Recorder: a screenshot on each mouse click, the click point
   highlighted, and an automatic step title from the window name. *Why:* fastest way to document a
   flow; Steps Recorder users need a replacement.

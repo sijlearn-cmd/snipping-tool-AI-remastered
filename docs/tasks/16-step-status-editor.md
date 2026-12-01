@@ -2,7 +2,7 @@
 
 **Why:** Turns a picture book into real test evidence (first half of the "Step status and notes" roadmap item).
 
-**Status:** in review  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Step status and notes
+**Status:** done  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Step status and notes
 
 ## Files to read
 - CLAUDE.md

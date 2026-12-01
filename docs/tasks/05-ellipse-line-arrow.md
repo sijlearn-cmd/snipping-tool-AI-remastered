@@ -2,7 +2,7 @@
 
 **Why:** Box and Highlight exist (0.3.0); arrows and circles are the most-requested ways to point at something.
 
-**Status:** in review  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Annotate
+**Status:** done  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Annotate
 
 ## Files to read
 - CLAUDE.md

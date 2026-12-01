@@ -10,7 +10,8 @@ from PySide6.QtCore import QPoint, QSettings, Qt
 
 from snapdoc import capture, session
 from snapdoc.gui import main_window as mw
-from snapdoc.gui.tools import LineTool, default_tools, snap_45
+from snapdoc.gui.colour_bar import ColourBar
+from snapdoc.gui.tools import LineTool, Style, default_tools, snap_45
 from snapdoc.imaging import Arrow, Box, Ellipse, Highlight, Line
 
 
@@ -159,3 +160,64 @@ def test_shift_drag_on_preview_snaps(qtbot, window):
     qtbot.mouseRelease(preview, Qt.LeftButton, Qt.ShiftModifier, pos=a + QPoint(120, 6))
     line = window.doc.steps[0].annotations[0]
     assert line.y1 == line.y2 and line.x2 > line.x1
+
+
+def test_tool_with_blue_style_makes_blue_box():
+    style = Style(color="#1e88e5", width=9)
+    box = next(t for t in default_tools(style) if t.id == "box")
+    box.press(0, 0)
+    assert box.release(50, 40) == Box(0, 0, 50, 40, color="#1e88e5", width=9)
+
+
+def test_tools_share_one_style_and_highlight_uses_highlight_colour():
+    tools = default_tools()
+    tools[0].style.highlight_color = "#76ff03"
+    hl, line = tools[0], next(t for t in tools if t.id == "line")
+    hl.press(0, 0)
+    assert hl.release(30, 30) == Highlight(0, 0, 30, 30, color="#76ff03")
+    line.style.color = "#000000"
+    line.press(0, 0)
+    assert line.release(40, 0) == Line(0, 0, 40, 0, color="#000000")
+
+
+def test_colour_bar_one_click_and_recent_colours_survive_restart(qtbot, tmp_path):
+    qs = QSettings(str(tmp_path / "c.ini"), QSettings.IniFormat)
+    style = Style()
+    bar = ColourBar(style, qs)
+    qtbot.addWidget(bar)
+    qtbot.mouseClick(bar.colour_buttons["#1e88e5"], Qt.LeftButton)
+    qtbot.mouseClick(bar.highlight_buttons["#ff4081"], Qt.LeftButton)
+    bar.width_spin.setValue(12)
+    assert (style.color, style.highlight_color, style.width) == ("#1e88e5", "#ff4081", 12)
+    assert bar.colour_buttons["#1e88e5"].isChecked() and bar.highlight_buttons["#ff4081"].isChecked()
+    bar.set_colour("#43A047")
+    qs.sync()
+    bar2 = ColourBar(Style(), QSettings(str(tmp_path / "c.ini"), QSettings.IniFormat))
+    qtbot.addWidget(bar2)
+    assert bar2.recent.to_list() == ["#43a047", "#1e88e5"]
+    shown = [b for b in bar2.recent_buttons if not b.isHidden()]
+    assert len(shown) == 2
+    qtbot.mouseClick(shown[1], Qt.LeftButton)  # one click on a recent colour reuses it
+    assert bar2.recent.to_list() == ["#1e88e5", "#43a047"]
+
+
+def test_colour_bar_more_uses_colour_dialog(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QColorDialog
+
+    monkeypatch.setattr(QColorDialog, "getColor", lambda *a, **k: QColor("#123456"))
+    style = Style()
+    bar = ColourBar(style, QSettings(str(tmp_path / "c.ini"), QSettings.IniFormat))
+    qtbot.addWidget(bar)
+    bar.more_btn.click()
+    assert style.color == "#123456" and bar.recent.to_list() == ["#123456"]
+
+
+def test_step_editor_box_uses_chosen_colour(window):
+    ed = window.editor
+    ed.colour_bar.qs = window.qs  # keep the test out of the real settings
+    ed.colour_bar.set_colour("#8e24aa")
+    ed.colour_bar.width_spin.setValue(7)
+    box = next(t for t in ed.tools if t.id == "box")
+    box.press(10, 10)
+    assert box.release(60, 60) == Box(10, 10, 50, 50, color="#8e24aa", width=7)

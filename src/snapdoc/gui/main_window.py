@@ -1,13 +1,9 @@
 """The main SnapDoc window. It only *connects* the parts; each part lives in its own file:
 
-    toolbar buttons      gui/actions.py   (MAIN_TOOLBAR below)
-    capture + hotkeys    gui/capture_flow.py
-    step list (left)     gui/step_list.py
-    preview + tools      gui/step_editor.py, gui/preview.py, gui/tools.py
-    settings (right)     gui/settings_panel.py
-    new/open/autosave    gui/session_controller.py
-    export dialog        gui/export_flow.py
-    data + rules         snapdoc/document.py (Qt-free)
+    toolbar buttons    gui/actions.py (MAIN_TOOLBAR below)    capture + hotkeys  gui/capture_flow.py
+    step list (left)   gui/step_list.py                       settings (right)   gui/settings_panel.py
+    preview + tools    gui/step_editor.py, preview.py, tools.py   theme          gui/theme.py
+    new/open/autosave  gui/session_controller.py   export dialog  gui/export_flow.py   data  document.py
 
 Flow: a panel emits a signal -> a method here changes the Document -> panels are refreshed -> autosave.
 """
@@ -20,7 +16,7 @@ from PIL import Image
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtWidgets import QComboBox, QFileDialog, QMainWindow, QMessageBox, QSpinBox, QSplitter, QToolBar
 
-from snapdoc import APP_NAME, capture, session
+from snapdoc import APP_NAME, captioning, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
 from snapdoc.gui import theme
@@ -72,7 +68,7 @@ class MainWindow(QMainWindow):
 
         self._build_capture_controls()
         self.capture_flow = CaptureFlow(self, self.delay.value, self.monitor.currentData)
-        self.capture_flow.captured.connect(self.add_image)
+        self.capture_flow.captured.connect(self._on_captured)
         self.capture_flow.status.connect(self._status)
         self._build_toolbar()
         self._build_body()
@@ -168,6 +164,12 @@ class MainWindow(QMainWindow):
             f"Captured step {len(self.doc.steps)}  ({img.width} × {img.height})", 4000
         )
         self.editor.caption.setFocus()
+        self.editor.caption.selectAll()  # typing replaces a pre-filled caption
+
+    def _on_captured(self, img: Image.Image, title: str) -> None:
+        """Caption from the window title, unless QSettings "auto_caption" is false."""
+        on = self.qs.value("auto_caption", True, type=bool)
+        self.add_image(img, captioning.suggest_caption(title) if on else "")
 
     def move_selected(self, delta: int) -> None:
         sid = self.steps_panel.current_id()
