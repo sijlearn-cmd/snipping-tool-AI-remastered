@@ -23,7 +23,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [ ] | [02 Light/dark theme](02-light-dark-theme.md) | S | — | Modern UI |
 | [ ] | [03 Icon toolbar](03-icon-toolbar.md) | S | 02 | Modern UI |
 | [ ] | [04 Spacing, collapsible settings, empty state](04-layout-empty-state.md) | S | 02 | Modern UI |
-| [ ] | [12 Active-window capture](12-active-window-capture.md) | S | — | Active-window capture |
+| [x] | [12 Active-window capture](12-active-window-capture.md) | S | — | Active-window capture |
 | [ ] | [13 Repeat last region](13-repeat-last-region.md) | S | — | Faster capture |
 | [ ] | [14 Copy step image to clipboard](14-copy-to-clipboard.md) | S | — | Faster capture |
 | [ ] | [15 Non-destructive crop](15-crop-operation.md) | S | — | Faster capture |

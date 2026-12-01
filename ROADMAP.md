@@ -47,7 +47,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   highlighted, and an automatic step title from the window name. *Why:* fastest way to document a
   flow; Steps Recorder users need a replacement.
 - [ ] **Active-window capture and scrolling capture** (M/L)
-  *Task cards:* Card [12](docs/tasks/12-active-window-capture.md) (active window; scrolling capture: no card yet).
+  *Task cards:* Card [12](docs/tasks/12-active-window-capture.md) (active window: done, F11 on Windows; scrolling capture: no card yet).
   *Why:* cleaner shots without the rest of the desktop; long pages in one image.
 - [ ] **"Auto-fit" button: shrink big screenshots to a set width** (S)
   The `Resize` operation exists (0.3.0); only the button is missing. *Why:* smaller files to email.
