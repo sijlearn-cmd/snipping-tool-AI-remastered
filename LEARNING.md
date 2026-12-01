@@ -182,6 +182,15 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
   work with no other changes (the payoff of section 12).
 
+## 19. Pure functions: logic you can test without the app
+- `captioning.suggest_caption(title)` takes text and returns text; it reads no screen, file or
+  setting. That's a **pure function**: same input, same output, so a test is one line
+  (`assert suggest_caption("Cart - Google Chrome") == "Cart"`).
+- The messy parts (asking Windows for the title, reading the on/off setting) stay in the GUI
+  layer, which just passes the result along. Keep the "thinking" pure and the "doing" thin.
+- **Defensive input:** `None`, blank or 500-character titles all give a usable caption, so a
+  missing title can never crash a capture.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
