@@ -2,32 +2,77 @@
 
 It paints the watermark live (so turning it on is visible before export) and,
 when an editing tool is active, turns mouse drags into annotations.
+Zoom and pan maths live in `snapdoc.viewport`; this widget only feeds it mouse
+and key events: Ctrl+scroll zooms at the cursor, middle-drag (or left-drag with
+no tool) pans, double-click toggles Fit / 100 %.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from snapdoc.gui.tools import RectTool
+from snapdoc.viewport import Viewport
+
+ZOOM_STEP = 1.25  # one wheel notch or one +/- press
 
 
 class Preview(QWidget):
     annotationCreated = Signal(object)  # an Annotation, in screenshot pixels
+    zoomChanged = Signal(float)  # new zoom, 1.0 = 100 %
 
     def __init__(self):
         super().__init__()
         self.pm: QPixmap | None = None
         self.wm: str | None = None
         self.tool: RectTool | None = None
-        self._img_rect = QRect()  # where the screenshot is drawn inside this widget
+        self.vp: Viewport | None = None
+        self._pan_from: QPointF | None = None  # last mouse position while panning
         self.setMinimumSize(320, 240)
         self.setMouseTracking(False)
+        self.setFocusPolicy(Qt.StrongFocus)
 
-    def set_pixmap(self, pm):
+    def set_pixmap(self, pm, reset: bool = False):
+        """Show `pm`. Zoom is kept when the image size is unchanged (e.g. after a new
+        mark) unless `reset` is True; a different image starts at Fit."""
         self.pm = pm
+        if not pm or pm.isNull():
+            self.vp = None
+        elif reset or self.vp is None or (self.vp.img_w, self.vp.img_h) != (pm.width(), pm.height()):
+            self.vp = Viewport(pm.width(), pm.height(), self.width(), self.height())
+        self._zoom_changed()
+
+    # ---------- zoom ----------
+    def zoom(self) -> float:
+        return self.vp.zoom if self.vp else 1.0
+
+    def _zoom_changed(self) -> None:
         self.update()
+        self.zoomChanged.emit(self.zoom())
+
+    def zoom_by(self, factor: float, anchor: QPointF | None = None) -> None:
+        if self.vp:
+            a = anchor if anchor is not None else QPointF(self.width() / 2, self.height() / 2)
+            self.vp.zoom_at(factor, (a.x(), a.y()))
+            self._zoom_changed()
+
+    def fit(self) -> None:
+        if self.vp:
+            self.vp.fit()
+            self._zoom_changed()
+
+    def actual_size(self) -> None:
+        if self.vp:
+            self.vp.actual()
+            self._zoom_changed()
+
+    def resizeEvent(self, e):
+        if self.vp:
+            self.vp.resize(self.width(), self.height())
+            self._zoom_changed()
+        super().resizeEvent(e)
 
     def set_watermark(self, text):
         self.wm = text or None
@@ -39,44 +84,74 @@ class Preview(QWidget):
 
     # ---------- coordinates ----------
     def image_rect(self) -> QRect:
-        if not self.pm or self.pm.isNull():
-            return QRect()
-        size = self.pm.size().scaled(self.size() - QSize(24, 24), Qt.KeepAspectRatio)
-        r = QRect(QPoint(0, 0), size)
-        r.moveCenter(self.rect().center())
-        return r
+        """Where the whole screenshot is drawn in this widget (may be bigger than it when zoomed)."""
+        return self._image_rectf().toRect()
+
+    def _image_rectf(self) -> QRectF:
+        return QRectF(*self.vp.image_rect()) if self.vp else QRectF()
 
     def to_image(self, p: QPointF) -> tuple[float, float]:
         """Widget point -> screenshot pixel (clamped to the image)."""
-        r = self.image_rect()
-        sx = self.pm.width() / max(1, r.width())
-        sy = self.pm.height() / max(1, r.height())
-        x = min(max(0.0, (p.x() - r.x()) * sx), self.pm.width())
-        y = min(max(0.0, (p.y() - r.y()) * sy), self.pm.height())
-        return x, y
+        assert self.vp is not None
+        x, y = self.vp.view_to_image(p.x(), p.y())
+        return min(max(0.0, x), self.vp.img_w), min(max(0.0, y), self.vp.img_h)
 
     def to_widget(self, x: float, y: float, w: float, h: float) -> QRect:
-        r = self.image_rect()
-        s = r.width() / max(1, self.pm.width())
-        return QRect(round(r.x() + x * s), round(r.y() + y * s), round(w * s), round(h * s))
+        assert self.vp is not None
+        x0, y0 = self.vp.image_to_view(x, y)
+        x1, y1 = self.vp.image_to_view(x + w, y + h)
+        return QRect(round(x0), round(y0), round(x1 - x0), round(y1 - y0))
 
-    # ---------- mouse: forwarded to the active tool ----------
+    # ---------- mouse: pan, or forwarded to the active tool ----------
+    def _starts_pan(self, e) -> bool:
+        return e.button() == Qt.MiddleButton or (e.button() == Qt.LeftButton and not self.tool)
+
     def mousePressEvent(self, e):
-        if self.tool and self.pm and e.button() == Qt.LeftButton:
+        if not self.vp:
+            return
+        if self._starts_pan(e):
+            self._pan_from = e.position()
+            self.setCursor(Qt.ClosedHandCursor)
+        elif self.tool and e.button() == Qt.LeftButton:
             self.tool.press(*self.to_image(e.position()))
             self.update()
 
     def mouseMoveEvent(self, e):
-        if self.tool and self.pm:
+        if self._pan_from is not None and self.vp:
+            d = e.position() - self._pan_from
+            self._pan_from = e.position()
+            self.vp.pan(d.x(), d.y())
+            self.update()
+        elif self.tool and self.vp:
             self.tool.move(*self.to_image(e.position()))
             self.update()
 
     def mouseReleaseEvent(self, e):
-        if self.tool and self.pm and e.button() == Qt.LeftButton:
+        if self._pan_from is not None and self._starts_pan(e):
+            self._pan_from = None
+            self.setCursor(Qt.CrossCursor if self.tool else Qt.ArrowCursor)
+        elif self.tool and self.vp and e.button() == Qt.LeftButton:
             ann = self.tool.release(*self.to_image(e.position()))
             self.update()
             if ann is not None:
                 self.annotationCreated.emit(ann)
+
+    def mouseDoubleClickEvent(self, e):
+        if self.vp and not self.tool:
+            self.fit() if not self.vp.fitted else self.actual_size()
+
+    def wheelEvent(self, e):
+        if self.vp and e.modifiers() & Qt.ControlModifier:
+            steps = e.angleDelta().y() / 120
+            if steps:
+                self.zoom_by(ZOOM_STEP**steps, e.position())
+            e.accept()
+        elif self.vp:  # plain wheel scrolls the zoomed image (Shift = sideways)
+            d = e.angleDelta()
+            dx, dy = (d.y(), 0) if e.modifiers() & Qt.ShiftModifier else (d.x(), d.y())
+            self.vp.pan(dx / 2, dy / 2)
+            self.update()
+            e.accept()
 
     # ---------- painting ----------
     def paintEvent(self, _):
@@ -92,7 +167,7 @@ class Preview(QWidget):
             )
             return
         r = self.image_rect()
-        p.drawPixmap(r, self.pm)
+        p.drawPixmap(self._image_rectf(), self.pm, QRectF(self.pm.rect()))
         p.setPen(QColor("#c8ccd2"))
         p.drawRect(r.adjusted(0, 0, -1, -1))
         if self.tool and (cur := self.tool.current_rect()):

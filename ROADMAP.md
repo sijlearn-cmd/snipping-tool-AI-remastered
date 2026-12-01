@@ -33,7 +33,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   keep them).
 
 ## Phase 1b - Modern UI and small capture wins
-- [ ] **Zoom and pan the preview** (S): card [01](docs/tasks/01-zoom-pan.md)
+- [x] **Zoom and pan the preview** (S): card [01](docs/tasks/01-zoom-pan.md)
 - [ ] **Light/dark theme, icon toolbar, collapsible settings, empty state** (S×3):
   cards [02](docs/tasks/02-light-dark-theme.md), [03](docs/tasks/03-icon-toolbar.md), [04](docs/tasks/04-layout-empty-state.md)
 - [ ] **Repeat last region, copy to clipboard, crop** (S×3):

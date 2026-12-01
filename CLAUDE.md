@@ -21,6 +21,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
 | Step list / preview + markup tools / settings form | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/settings_panel.py` |
 | Capture + hotkeys / new-open-autosave / export dialog | `gui/capture_flow.py`, `gui/session_controller.py`, `gui/export_flow.py` |
+| Preview zoom/pan maths (no Qt) | `src/snapdoc/viewport.py` |
 | Region overlay | `gui/region_selector.py` |
 | App entry, logging, `--self-test` | `src/snapdoc/gui/app.py`, `src/snapdoc/selftest.py` |
 | Windows app + installer, CI | `packaging/`, `.github/workflows/` |

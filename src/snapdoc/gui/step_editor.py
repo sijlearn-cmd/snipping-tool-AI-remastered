@@ -7,9 +7,10 @@ the main window applies them to the Document.
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
-from snapdoc.gui.preview import Preview
+from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.gui.tools import RectTool, default_tools
 from snapdoc.imaging.render import render_step
@@ -49,6 +50,7 @@ class StepEditor(QWidget):
         self.preview = Preview()
         self.preview.annotationCreated.connect(self.annotationAdded.emit)
         lay.addWidget(self.preview, 1)
+        lay.addLayout(self._zoom_bar())
         self.caption = QLineEdit()
         self.caption.setPlaceholderText("Caption for this step, e.g. “Click Add to Cart”")
         self.caption.textEdited.connect(self.captionEdited.emit)
@@ -57,6 +59,36 @@ class StepEditor(QWidget):
         self.info.setStyleSheet("color:#777")
         lay.addWidget(self.info)
         self.set_step(None)
+
+    def _zoom_bar(self) -> QHBoxLayout:
+        """−  100 %  +   Fit   100%   under the preview, plus their keyboard shortcuts."""
+        bar = QHBoxLayout()
+        bar.addStretch(1)
+        pv = self.preview
+        actions = {
+            "out": ("−", "Zoom out (Ctrl+-)", lambda: pv.zoom_by(1 / ZOOM_STEP), ["Ctrl+-"]),
+            "in": ("+", "Zoom in (Ctrl+=)", lambda: pv.zoom_by(ZOOM_STEP), ["Ctrl+=", "Ctrl++"]),
+            "fit": ("Fit", "Fit the whole screenshot (Ctrl+0)", pv.fit, ["Ctrl+0"]),
+            "actual": ("100%", "Actual size (Ctrl+1)", pv.actual_size, ["Ctrl+1"]),
+        }
+        self.zoom_buttons: dict[str, QPushButton] = {}
+        self.zoom_label = QLabel("100 %")
+        self.zoom_label.setMinimumWidth(48)
+        for key, (text, tip, fn, keys) in actions.items():
+            b = QPushButton(text)
+            b.setToolTip(tip)
+            b.clicked.connect(fn)
+            if key in ("out", "in"):
+                b.setFixedWidth(32)
+            self.zoom_buttons[key] = b
+            for k in keys:
+                QShortcut(QKeySequence(k), self, activated=fn)
+        bar.addWidget(self.zoom_buttons["out"])
+        bar.addWidget(self.zoom_label)
+        for key in ("in", "fit", "actual"):
+            bar.addWidget(self.zoom_buttons[key])
+        pv.zoomChanged.connect(lambda z: self.zoom_label.setText(f"{round(z * 100)} %"))
+        return bar
 
     def _select_tool(self, tool: RectTool | None) -> None:
         for tid, b in self.tool_buttons.items():  # only one tool at a time
@@ -72,7 +104,7 @@ class StepEditor(QWidget):
     def set_step(self, step: Step | None) -> None:
         self.step = step
         enabled = step is not None
-        for w in (self.caption, self.clear_btn, *self.tool_buttons.values()):
+        for w in (self.caption, self.clear_btn, *self.tool_buttons.values(), *self.zoom_buttons.values()):
             w.setEnabled(enabled)
         if step is None:
             self.preview.set_pixmap(None)
@@ -81,6 +113,7 @@ class StepEditor(QWidget):
             return
         self.caption.setText(step.caption)
         self.refresh()
+        self.preview.fit()  # a new step always starts at Fit
 
     def refresh(self) -> None:
         """Redraw the current step, including its annotations."""

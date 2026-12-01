@@ -10,7 +10,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 ## Recommended order
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [~] in progress | [01 Zoom and pan in the preview](01-zoom-pan.md) | S | — | Modern UI |
+| [x] in review | [01 Zoom and pan in the preview](01-zoom-pan.md) | S | — | Modern UI |
 | [ ] | [05 Ellipse, line and arrow marks](05-ellipse-line-arrow.md) | M | — | Annotate |
 | [ ] | [06 Colour picker, recent colours, highlight colour, width](06-colour-width-picker.md) | S | 05 | Annotate |
 | [ ] | [08 Blur / pixelate / black-out redaction](08-blur-redact.md) | S | 05 | Redact/blur |
