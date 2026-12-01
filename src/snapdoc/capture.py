@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 
 from PIL import Image
 
-from snapdoc.geometry import MonitorInfo
+from snapdoc.geometry import MonitorInfo, Rect
 
 try:
     import mss  # fast, multi-monitor, DPI-aware
@@ -123,3 +123,30 @@ def grab(monitor: int = 0) -> Image.Image:
     except Exception as e:
         hint = f"\n\n{MAC_PERMISSION_MSG}" if sys.platform == "darwin" else ""
         raise CaptureError(f"Screen capture failed: {e}{hint}") from e
+
+
+def clamp_rect(rect: Rect, bounds: Rect) -> Rect | None:
+    """The part of `rect` that lies inside `bounds`, or None if they don't overlap."""
+    left, top = max(rect.x, bounds.x), max(rect.y, bounds.y)
+    right = min(rect.x + rect.w, bounds.x + bounds.w)
+    bottom = min(rect.y + rect.h, bounds.y + bounds.h)
+    if right <= left or bottom <= top:
+        return None
+    return Rect(left, top, right - left, bottom - top)
+
+
+def grab_rect(rect: Rect) -> Image.Image:
+    """Capture one rectangle (physical pixels on the virtual desktop), clipped to the screens."""
+    check_supported()
+    try:
+        with _open_mss() as s:
+            v = s.monitors[0]  # every screen combined
+            box = clamp_rect(rect, Rect(v["left"], v["top"], v["width"], v["height"]))
+            if box is None:
+                raise CaptureError("That window is off screen, so there is nothing to capture.")
+            shot = s.grab({"left": box.x, "top": box.y, "width": box.w, "height": box.h})
+            return Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
+    except CaptureError:
+        raise
+    except Exception as e:
+        raise CaptureError(f"Screen capture failed: {e}") from e

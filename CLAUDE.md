@@ -17,6 +17,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `common.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
+| Front window title + rectangle (Windows ctypes, None elsewhere) | `src/snapdoc/window_info.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
 | Step list / preview + markup tools / settings form | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/settings_panel.py` |
