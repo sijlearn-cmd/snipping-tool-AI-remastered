@@ -22,7 +22,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who
   must not see customer or credential data; needed for GDPR/compliance.
 - [ ] **Step status and notes** (M)
-  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md), [17](docs/tasks/17-step-status-export.md).
+  *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md) (done: data and editor), [17](docs/tasks/17-step-status-export.md) (to do: in reports).
   Pass/Fail/Blocked per step, expected vs actual result, test case ID, and a results summary table
   in the report. *Why:* turns a picture book into real test evidence a lead can sign off quickly.
 - [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
@@ -47,7 +47,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   highlighted, and an automatic step title from the window name. *Why:* fastest way to document a
   flow; Steps Recorder users need a replacement.
 - [ ] **Active-window capture and scrolling capture** (M/L)
-  *Task cards:* Card [12](docs/tasks/12-active-window-capture.md) (active window; scrolling capture: no card yet).
+  *Task cards:* Card [12](docs/tasks/12-active-window-capture.md) (active window: done, F11 on Windows; scrolling capture: no card yet).
   *Why:* cleaner shots without the rest of the desktop; long pages in one image.
 - [ ] **"Auto-fit" button: shrink big screenshots to a set width** (S)
   The `Resize` operation exists (0.3.0); only the button is missing. *Why:* smaller files to email.
@@ -57,6 +57,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 ## Phase 3 - Integrations
 - [ ] **Export to HTML and JSON as well as Word/PDF** (M)
   *Task cards:* Card [22](docs/tasks/22-html-markdown-export.md) (HTML + Markdown; JSON later).
+  *Done so far:* HTML (one self-contained file) and Markdown (+ images/ folder) export. JSON still to do.
   *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
 - [ ] **Attach a report to a Jira issue or an Azure DevOps test run** (M)
   *Why:* evidence ends up where the team already tracks bugs and test runs, with no manual upload.

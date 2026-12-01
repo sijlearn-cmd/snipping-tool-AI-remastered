@@ -34,6 +34,7 @@ from snapdoc.gui.step_list import StepListPanel
 MAIN_TOOLBAR = [
     ActionSpec("capture_full", "Full Screen  (F9)", "Capture the whole screen"),
     ActionSpec("capture_region", "Region  (F10)", "Drag to capture part of the screen"),
+    ActionSpec("capture_window", "Window  (F11)", "Capture only the window in front (Windows)"),
     ActionSpec(
         "import", "Import Images…", "Add existing screenshots (e.g. from Playwright)", separator_before=True
     ),
@@ -45,6 +46,8 @@ MAIN_TOOLBAR = [
     ),
     ActionSpec("export_docx", "Export Word", separator_before=True),
     ActionSpec("export_pdf", "Export PDF"),
+    ActionSpec("export_html", "Export HTML", "One web page with the screenshots inside"),
+    ActionSpec("export_md", "Export Markdown", "A .md file plus an images folder (GitHub, Jira, wikis)"),
     ActionSpec("new_session", "New Session", separator_before=True),
     ActionSpec("open_session", "Open Session…"),
 ]
@@ -86,6 +89,7 @@ class MainWindow(QMainWindow):
         return {
             "capture_full": lambda: self.capture_flow.start("full"),
             "capture_region": lambda: self.capture_flow.start("region"),
+            "capture_window": lambda: self.capture_flow.start("window"),
             "import": self.import_images,
             "move_up": lambda: self.move_selected(-1),
             "move_down": lambda: self.move_selected(1),
@@ -93,6 +97,8 @@ class MainWindow(QMainWindow):
             "watermark": self._on_watermark_toggled,
             "export_docx": lambda: self.export("docx"),
             "export_pdf": lambda: self.export("pdf"),
+            "export_html": lambda: self.export("html"),
+            "export_md": lambda: self.export("md"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
         }
@@ -117,7 +123,7 @@ class MainWindow(QMainWindow):
         tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
         self.addToolBar(tb)
         self.actions = build_toolbar(
-            tb, self, MAIN_TOOLBAR, self._handlers(), widgets={"capture_region": self.delay}
+            tb, self, MAIN_TOOLBAR, self._handlers(), widgets={"capture_window": self.delay}
         )
         tb.insertWidget(self.actions["import"], self.monitor)
 
@@ -130,6 +136,8 @@ class MainWindow(QMainWindow):
         self.editor.captionEdited.connect(self._on_caption_edited)
         self.editor.annotationAdded.connect(self._on_annotation_added)
         self.editor.clearAnnotations.connect(self._on_clear_annotations)
+        self.editor.statusChanged.connect(self._on_status_changed)
+        self.editor.noteEdited.connect(self._on_note_edited)
         self.settings_panel = SettingsPanel(self.templates)
         self.settings_panel.changed.connect(self._on_settings_changed)
         split = QSplitter(Qt.Horizontal)
@@ -204,6 +212,17 @@ class MainWindow(QMainWindow):
         if step:
             self.doc.set_caption(step.id, text)
             self.steps_panel.refresh_labels(self.doc.steps)
+            self.schedule_save()
+
+    def _on_status_changed(self, status: str) -> None:
+        if step := self._current_step():
+            self.doc.set_status(step.id, status)
+            self.steps_panel.refresh_labels(self.doc.steps)
+            self.save_session()
+
+    def _on_note_edited(self, key: str, text: str) -> None:
+        if step := self._current_step():
+            self.doc.set_note(step.id, key, text)
             self.schedule_save()
 
     def _on_annotation_added(self, annotation) -> None:

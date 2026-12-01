@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 ### Added
 - **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
   double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
+- **Active-window capture:** *Window (F11)* captures only the window in front (Windows),
+  without the taskbar or other windows. Other systems fall back to full screen and say so.
+- **Step result:** Pass / Fail / Blocked buttons under the caption (Ctrl+Shift+P / Ctrl+Shift+F),
+  optional Expected and Actual fields, a coloured dot on each step in the list, and a
+  *Test case ID* report setting. Saved in the session; not yet printed in reports (card 17).
+- **Export HTML and Markdown:** *Export HTML* writes one web page with the screenshots inside
+  (opens offline, easy to email); *Export Markdown* writes a .md file plus an `images/` folder for
+  GitHub, Jira or a wiki. Marks, summary table and watermark match Word/PDF.
 - **Ellipse, Line and Arrow marks:** new tools above the preview; hold Shift while drawing a line
   or arrow to snap it to 45°. The arrow head points to where you let go.
 
