@@ -77,6 +77,8 @@ Gotchas:
 - When done, tick the card (in the card and `docs/tasks/README.md`) and the item in ROADMAP.md,
   add a line to CHANGELOG.md, add anything new about the
   project to this file (briefly), and add new concepts to LEARNING.md.
+- Merging: the owner allows a manager session to merge card PRs one at a time (merge train) when every
+  check is green, including the Windows build, and there are no conflicts; it stops and asks on anything else.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me
   exactly what's blocked instead of working around it.
 
