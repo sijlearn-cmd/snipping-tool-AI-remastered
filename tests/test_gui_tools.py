@@ -10,8 +10,8 @@ from PySide6.QtCore import QPoint, QSettings, Qt
 
 from snapdoc import capture, session
 from snapdoc.gui import main_window as mw
-from snapdoc.gui.tools import default_tools
-from snapdoc.imaging import Box, Highlight
+from snapdoc.gui.tools import LineTool, default_tools, snap_45
+from snapdoc.imaging import Arrow, Box, Ellipse, Highlight, Line
 
 
 @pytest.fixture
@@ -46,7 +46,10 @@ def test_tiny_drag_makes_nothing():
     assert box.release(6, 6) is None
 
 
-@pytest.mark.parametrize("tool_id, cls", [("highlight", Highlight), ("box", Box)])
+@pytest.mark.parametrize(
+    "tool_id, cls",
+    [("highlight", Highlight), ("box", Box), ("ellipse", Ellipse), ("line", Line), ("arrow", Arrow)],
+)
 def test_drawing_on_preview_saves_annotation(qtbot, window, tool_id, cls):
     window.editor.tool_buttons[tool_id].setChecked(True)
     preview = window.editor.preview
@@ -55,7 +58,8 @@ def test_drawing_on_preview_saves_annotation(qtbot, window, tool_id, cls):
     step = window.doc.steps[0]
     assert len(step.annotations) == 1 and isinstance(step.annotations[0], cls)
     a = step.annotations[0]
-    assert 0 <= a.x < 400 and a.w > 50  # converted to screenshot pixels (image is 800 px wide)
+    x, span = (a.x1, a.x2 - a.x1) if isinstance(a, Line | Arrow) else (a.x, a.w)
+    assert 0 <= x < 400 and span > 50  # converted to screenshot pixels (image is 800 px wide)
     data = json.loads((window.doc.folder / session.SESSION_FILE).read_text())
     assert data["steps"][0]["annotations"][0]["kind"] == tool_id
     assert "✎1" in window.steps_panel.list.item(0).text()
@@ -114,3 +118,44 @@ def test_left_drag_without_tool_pans(qtbot, window):
     _drag(qtbot, preview, QPoint(300, 300), QPoint(250, 280))
     assert preview.vp.offset == (before[0] - 50, before[1] - 20)
     assert window.doc.steps[0].annotations == []
+
+
+def _line_tool(tool_id="arrow") -> LineTool:
+    tool = next(t for t in default_tools() if t.id == tool_id)
+    assert isinstance(tool, LineTool)
+    return tool
+
+
+def test_line_tool_ignores_tiny_drags():
+    tool = _line_tool()
+    tool.press(50, 50)
+    assert tool.release(52, 51) is None
+
+
+def test_arrow_tool_ends_where_drag_ended():
+    tool = _line_tool()
+    tool.press(10, 20)
+    tool.move(60, 40)
+    assert tool.release(110, 70) == Arrow(10, 20, 110, 70)
+
+
+@pytest.mark.parametrize(
+    "end, snapped", [((100, 3), (100, 0)), ((4, -100), (0, -100)), ((70, 75), (72.5, 72.5))]
+)
+def test_shift_snaps_to_45_degrees(end, snapped):
+    x, y = snap_45(0, 0, *end)
+    assert abs(x - snapped[0]) < 1 and abs(y - snapped[1]) < 1
+    tool = _line_tool("line")
+    tool.press(0, 0)
+    ann = tool.release(*end, snap=True)
+    assert isinstance(ann, Line) and (ann.x2, ann.y2) == (round(x), round(y))
+
+
+def test_shift_drag_on_preview_snaps(qtbot, window):
+    window.editor.tool_buttons["line"].setChecked(True)
+    preview = window.editor.preview
+    a = preview.image_rect().center()
+    qtbot.mousePress(preview, Qt.LeftButton, pos=a)
+    qtbot.mouseRelease(preview, Qt.LeftButton, Qt.ShiftModifier, pos=a + QPoint(120, 6))
+    line = window.doc.steps[0].annotations[0]
+    assert line.y1 == line.y2 and line.x2 > line.x1

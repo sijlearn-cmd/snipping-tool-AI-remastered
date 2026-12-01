@@ -2,7 +2,7 @@
 
 **Why:** Box and Highlight exist (0.3.0); arrows and circles are the most-requested ways to point at something.
 
-**Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Annotate
+**Status:** in review  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** Annotate
 
 ## Files to read
 - CLAUDE.md
@@ -21,10 +21,10 @@
 3. Add the three tools to `default_tools()`; the editor makes buttons automatically.
 
 ## Acceptance criteria
-- [ ] All three can be drawn, saved, reopened and exported
-- [ ] Old sessions still load
-- [ ] The arrow head points to where the drag ended
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] All three can be drawn, saved, reopened and exported
+- [x] Old sessions still load
+- [x] The arrow head points to where the drag ended
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_imaging.py`: save/load round trip for each kind; pixel checks (arrow tip pixel coloured, centre of ellipse untouched).

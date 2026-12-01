@@ -3,15 +3,18 @@
 No Qt here, so it is fully unit-tested and reused by every export format.
 """
 
-from snapdoc.imaging.annotations import ANNOTATIONS, Annotation, Box, Highlight
+from snapdoc.imaging.annotations import ANNOTATIONS, Annotation, Arrow, Box, Ellipse, Highlight, Line
 from snapdoc.imaging.operations import OPERATIONS, Operation, Resize
 from snapdoc.imaging.render import has_edits, render_step, rendered_path
 
 __all__ = [
     "ANNOTATIONS",
     "Annotation",
+    "Arrow",
     "Box",
+    "Ellipse",
     "Highlight",
+    "Line",
     "OPERATIONS",
     "Operation",
     "Resize",

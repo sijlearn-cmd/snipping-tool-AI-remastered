@@ -1,4 +1,4 @@
-"""Annotations drawn on top of a screenshot: boxes, highlights, (later) arrows, text, redaction.
+"""Annotations drawn on top of a screenshot: boxes, highlights, ellipses, lines, arrows.
 
 They are *data*, not pixels: stored in session.json and drawn only when a report
 is exported or the preview is shown. The original PNG is never changed, so every
@@ -14,6 +14,7 @@ To add a new annotation type (e.g. an arrow):
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -75,6 +76,73 @@ class Highlight(Annotation):
         layer.rectangle(
             (self.x, self.y, self.x + self.w, self.y + self.h), fill=hex_to_rgba(self.color, self.opacity)
         )
+
+
+@ANNOTATIONS.register
+@dataclass
+class Ellipse(Annotation):
+    """An outlined oval (a circle when w == h) drawn inside the rectangle x, y, w, h."""
+
+    kind: ClassVar[str] = "ellipse"
+    x: int
+    y: int
+    w: int
+    h: int
+    color: str = "#E53935"
+    width: int = 4
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        layer.ellipse(
+            (self.x, self.y, self.x + self.w, self.y + self.h),
+            outline=hex_to_rgba(self.color),
+            width=self.width,
+        )
+
+
+@ANNOTATIONS.register
+@dataclass
+class Line(Annotation):
+    """A straight line from (x1, y1) to (x2, y2)."""
+
+    kind: ClassVar[str] = "line"
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+    color: str = "#E53935"
+    width: int = 4
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        layer.line((self.x1, self.y1, self.x2, self.y2), fill=hex_to_rgba(self.color), width=self.width)
+
+
+@ANNOTATIONS.register
+@dataclass
+class Arrow(Annotation):
+    """A line with a filled triangle head at the end point (x2, y2): where the drag ended."""
+
+    kind: ClassVar[str] = "arrow"
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+    color: str = "#E53935"
+    width: int = 4
+
+    def head(self) -> list[tuple[float, float]]:
+        """The triangle's three corners: tip, then the two back corners. Sized from `width`."""
+        length = max(10.0, self.width * 4.0)
+        angle = math.atan2(self.y2 - self.y1, self.x2 - self.x1)
+        bx, by = self.x2 - length * math.cos(angle), self.y2 - length * math.sin(angle)
+        dx, dy = -math.sin(angle) * length / 2, math.cos(angle) * length / 2
+        return [(self.x2, self.y2), (bx + dx, by + dy), (bx - dx, by - dy)]
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        tip, left, right = self.head()
+        base = ((left[0] + right[0]) / 2, (left[1] + right[1]) / 2)
+        rgba = hex_to_rgba(self.color)
+        layer.line((self.x1, self.y1, *base), fill=rgba, width=self.width)  # stop at the head: sharp tip
+        layer.polygon([tip, left, right], fill=rgba)
 
 
 def draw_all(img: Image.Image, annotations: list[Annotation | Unknown]) -> Image.Image:

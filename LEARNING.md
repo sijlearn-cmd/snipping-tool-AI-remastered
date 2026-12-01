@@ -173,6 +173,15 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   .md file. Keep the folder with the file (commit or upload both) or the images break.
 - Adding a format meant one new file plus one line in `EXPORTERS`: the registry design from section 12.
 
+## 18. Drawing shapes with a little geometry (ellipse, line, arrow)
+- A **line** is just two points; an **ellipse** is the oval that fits inside a rectangle.
+- **Arrow head:** `atan2(dy, dx)` gives the line's direction as an angle. Step back from the tip
+  along that angle to find the head's base, then go sideways (90° turned) to get its two corners.
+- **Snap to 45°:** round the angle to the nearest multiple of 45° and keep the length; that's
+  what holding Shift does.
+- New shapes only needed a new dataclass + tool: the **registry** made saving, loading and export
+  work with no other changes (the payoff of section 12).
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
