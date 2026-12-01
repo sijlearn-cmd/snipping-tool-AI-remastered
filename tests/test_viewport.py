@@ -70,3 +70,10 @@ def test_resize_refits_only_in_fit_mode():
     vp.actual()
     vp.resize(600, 600)
     assert vp.zoom == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("size", [(1000, 1000, 400, 400), (1918, 1037, 777, 531)])
+def test_actual_is_exactly_100_percent(size):
+    vp = Viewport(*size)
+    vp.actual()
+    assert vp.zoom == 1.0  # exact, not approx: the label and pixel-perfect view rely on it

@@ -39,7 +39,7 @@ class Viewport:
 
     def actual(self) -> None:
         """100 %, centred on what is in the middle of the view now."""
-        self.zoom_at(1.0 / self.zoom, (self.view_w / 2, self.view_h / 2))
+        self.zoom_to(1.0, (self.view_w / 2, self.view_h / 2))
 
     def resize(self, view_w: int, view_h: int) -> None:
         self.view_w, self.view_h = max(1, view_w), max(1, view_h)
@@ -51,8 +51,12 @@ class Viewport:
     # ---------- zoom and pan ----------
     def zoom_at(self, factor: float, anchor: tuple[float, float]) -> None:
         """Multiply the zoom by `factor`, keeping the image point under `anchor` still."""
+        self.zoom_to(self.zoom * factor, anchor)
+
+    def zoom_to(self, zoom: float, anchor: tuple[float, float]) -> None:
+        """Set the zoom exactly (so 100 % is 1.0, not 0.9999...), keeping `anchor` still."""
         ix, iy = self.view_to_image(*anchor)
-        self.zoom = _clamp(self.zoom * factor, MIN_ZOOM, MAX_ZOOM)
+        self.zoom = _clamp(zoom, MIN_ZOOM, MAX_ZOOM)
         self.fitted = False
         self.offset = (anchor[0] - ix * self.zoom, anchor[1] - iy * self.zoom)
         self._clamp_offset()
