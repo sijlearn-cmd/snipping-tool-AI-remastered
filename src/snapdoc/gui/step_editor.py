@@ -10,9 +10,10 @@ from PySide6.QtCore import Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
-from snapdoc.gui.tools import RectTool, default_tools
+from snapdoc.gui.tools import RectTool, Style, default_tools
 from snapdoc.imaging.render import render_step
 from snapdoc.model import STEP_NOTE_KEYS, Step
 
@@ -40,7 +41,8 @@ class StepEditor(QWidget):
         # Tool bar: one checkable button per tool, plus "Clear marks".
         bar = QHBoxLayout()
         bar.addWidget(QLabel("Mark up:"))
-        self.tools: list[RectTool] = default_tools()
+        self.style_ = Style()  # shared by every tool; the colour bar changes it
+        self.tools: list[RectTool] = default_tools(self.style_)
         self.tool_buttons: dict[str, QPushButton] = {}
         for tool in self.tools:
             b = QPushButton(tool.label)
@@ -55,6 +57,8 @@ class StepEditor(QWidget):
         bar.addWidget(self.clear_btn)
         bar.addStretch(1)
         lay.addLayout(bar)
+        self.colour_bar = ColourBar(self.style_)
+        lay.addWidget(self.colour_bar)
 
         self.preview = Preview()
         self.preview.annotationCreated.connect(self.annotationAdded.emit)

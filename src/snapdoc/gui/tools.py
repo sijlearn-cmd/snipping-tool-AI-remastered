@@ -6,6 +6,8 @@ the conversion), and returns an Annotation when the drag ends. To add a tool:
 2. add a Tool here (RectTool for anything defined by a rectangle, LineTool for two points),
 3. add it to default_tools(). The step editor shows a button for every tool there.
 Every tool has press/move/release; move and release take snap=True while Shift is held.
+All tools from one default_tools() call share one Style (colour, highlight colour, width), which
+the colour bar changes; `make` receives it, so a new mark uses whatever is chosen at that moment.
 """
 
 from __future__ import annotations
@@ -21,12 +23,22 @@ MIN_DRAG_PX = 4  # smaller drags are treated as accidental clicks
 
 
 @dataclass
+class Style:
+    """What new marks look like. Defaults match the annotation defaults (red, yellow, 4 px)."""
+
+    color: str = "#E53935"  # Box, Ellipse, Line, Arrow
+    highlight_color: str = "#FFEB3B"  # Highlight
+    width: int = 4  # outline / line width in screenshot pixels
+
+
+@dataclass
 class RectTool:
     id: str
     label: str
     tip: str
-    make: Callable[[Rect], Annotation]
+    make: Callable[[Rect, Style], Annotation]
     outline: str = "rect"  # live outline shape while dragging: "rect" or "ellipse"
+    style: Style = field(default_factory=Style)
     _start: tuple[float, float] | None = field(default=None, init=False)
     _end: tuple[float, float] | None = field(default=None, init=False)
 
@@ -49,7 +61,7 @@ class RectTool:
         self._start = self._end = None
         if r is None or r.w < MIN_DRAG_PX or r.h < MIN_DRAG_PX:
             return None
-        return self.make(r)
+        return self.make(r, self.style)
 
 
 def snap_45(x1: float, y1: float, x2: float, y2: float) -> tuple[float, float]:
@@ -66,7 +78,8 @@ class LineTool:
     id: str
     label: str
     tip: str
-    make: Callable[[int, int, int, int], Annotation]
+    make: Callable[[int, int, int, int, Style], Annotation]
+    style: Style = field(default_factory=Style)
     _start: tuple[float, float] | None = field(default=None, init=False)
     _end: tuple[float, float] | None = field(default=None, init=False)
 
@@ -93,29 +106,50 @@ class LineTool:
         self._start = self._end = None
         if line is None or math.hypot(line[2] - line[0], line[3] - line[1]) < MIN_DRAG_PX:
             return None
-        return self.make(*line)
+        return self.make(*line, self.style)
 
 
 Tool = RectTool | LineTool
 
 
-def default_tools() -> list[Tool]:
-    """A fresh set of tools (tools keep drag state, so each editor gets its own)."""
+def default_tools(style: Style | None = None) -> list[Tool]:
+    """A fresh set of tools sharing one Style (tools keep drag state, so each editor gets its own)."""
+    st = style or Style()
     return [
         RectTool(
             "highlight",
             "Highlight",
             "Drag over text to highlight it",
-            lambda r: Highlight(r.x, r.y, r.w, r.h),
+            lambda r, s: Highlight(r.x, r.y, r.w, r.h, color=s.highlight_color),
+            style=st,
         ),
-        RectTool("box", "Box", "Drag to draw a red box around something", lambda r: Box(r.x, r.y, r.w, r.h)),
+        RectTool(
+            "box",
+            "Box",
+            "Drag to draw a box around something",
+            lambda r, s: Box(r.x, r.y, r.w, r.h, color=s.color, width=s.width),
+            style=st,
+        ),
         RectTool(
             "ellipse",
             "Ellipse",
             "Drag to circle something",
-            lambda r: Ellipse(r.x, r.y, r.w, r.h),
+            lambda r, s: Ellipse(r.x, r.y, r.w, r.h, color=s.color, width=s.width),
             outline="ellipse",
+            style=st,
         ),
-        LineTool("line", "Line", "Drag to draw a line (Shift = straight)", lambda *p: Line(*p)),
-        LineTool("arrow", "Arrow", "Drag to point at something (Shift = straight)", lambda *p: Arrow(*p)),
+        LineTool(
+            "line",
+            "Line",
+            "Drag to draw a line (Shift = straight)",
+            lambda x1, y1, x2, y2, s: Line(x1, y1, x2, y2, color=s.color, width=s.width),
+            style=st,
+        ),
+        LineTool(
+            "arrow",
+            "Arrow",
+            "Drag to point at something (Shift = straight)",
+            lambda x1, y1, x2, y2, s: Arrow(x1, y1, x2, y2, color=s.color, width=s.width),
+            style=st,
+        ),
     ]

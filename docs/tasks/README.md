@@ -11,8 +11,8 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
 | [x] done | [01 Zoom and pan in the preview](01-zoom-pan.md) | S | — | Modern UI |
-| [x] in review | [05 Ellipse, line and arrow marks](05-ellipse-line-arrow.md) | M | — | Annotate |
-| [ ] | [06 Colour picker, recent colours, highlight colour, width](06-colour-width-picker.md) | S | 05 | Annotate |
+| [x] done | [05 Ellipse, line and arrow marks](05-ellipse-line-arrow.md) | M | — | Annotate |
+| [x] in review | [06 Colour picker, recent colours, highlight colour, width](06-colour-width-picker.md) | S | 05 | Annotate |
 | [ ] | [08 Blur / pixelate / black-out redaction](08-blur-redact.md) | S | 05 | Redact/blur |
 | [ ] | [07 Numbered badge and text label](07-badge-and-text.md) | M | 06 | Annotate |
 | [ ] | [09 Select, move and delete one mark](09-select-move-delete.md) | M | 07, 08 | Annotate |
@@ -31,7 +31,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] in review | [19 Caption from the window title](19-auto-caption-window-title.md) | S | 12 | Auto-capture on click |
 | [x] in review | [20 Click-location marker](20-click-marker.md) | S | — | Auto-capture on click |
 | [ ] | [21 Auto-capture on each click](21-auto-capture-on-click.md) | M | 19, 20 | Auto-capture on click |
-| [x] in review | [22 HTML and Markdown export](22-html-markdown-export.md) | M | — | Export to HTML and JSON |
+| [x] done | [22 HTML and Markdown export](22-html-markdown-export.md) | M | — | Export to HTML and JSON |
 
 Why this order: annotation and step status finish the roadmap's Phase 1 (core evidence) first.
 UI polish and the capture extras come next; recorder mode comes last because it builds on 12, 19 and 20.

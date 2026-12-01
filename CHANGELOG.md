@@ -27,6 +27,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 - **Caption from the window title:** on Windows a new capture's caption is pre-filled from the
   window in front (browser name removed, max 80 characters) and selected, so typing replaces it.
   Turn off with the `auto_caption=false` setting.
+- **Mark colours and width:** a colour bar under the mark-up tools: one click on a swatch sets the
+  colour of new boxes, ellipses, lines and arrows; *More…* picks any colour; the last 8 colours
+  you used stay as one-click swatches (kept after restart); four highlight colours; width 1–20 px.
 
 ## [0.3.0] - 2026-11-30
 ### Added
