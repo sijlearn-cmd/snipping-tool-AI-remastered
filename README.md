@@ -1,16 +1,43 @@
-# SnapDoc — test-evidence screen capture
+# SnapDoc: test-evidence screen capture
 
 Capture screenshots step by step while you walk through a flow, reorder and caption them, then export a clean **Word (.docx)** or **PDF** report with header, footer, page numbers and an optional watermark.
 
-## Start it
+## Features
 
-You need **Python 3.10+** once: https://www.python.org/downloads/ (on Windows, tick **"Add python.exe to PATH"** during install).
+- Full-screen (**F9**) and region (**F10**) capture, with global hotkeys that work while SnapDoc is minimized
+- Sharp screenshots: lossless PNG at the screen's native resolution, correct on high-DPI and mixed-scaling multi-monitor setups
+- Capture delay for menus and tooltips; choose which screen to capture
+- Drag to reorder, caption each step, import existing images
+- Mark up screenshots with **Highlight** and **Box**; marks stay editable and never change the original
+- Word and PDF export: cover table (date, tester, environment), one step per page, header/footer, "Page X of Y", optional watermark
+- **Report templates**: Letter or A4, portrait or landscape, compact margins, or your own (JSON in `Documents/SnapDoc/templates/`)
+- Autosave after every change, with a backup copy; the last session reopens on launch
+- Command-line report builder for automated test screenshots (Playwright etc.)
 
-- **Windows:** double-click `run_windows.bat`
-- **macOS:** double-click `run_mac.command` (first time: right-click → Open, because it was downloaded)
-- **Linux:** `./run_mac.command`
+## Install on Windows (no Python needed)
 
-The first launch installs everything into a private `.venv` folder (about a minute). After that it opens straight away.
+1. Download **`SnapDoc-Setup-<version>.exe`** (from the Releases page, or from the latest
+   *build-windows* run under **Actions → Artifacts**; artifacts arrive as a .zip, so unzip it first).
+2. Double-click it. Windows may say **"Windows protected your PC"** because the installer isn't
+   code-signed yet: click **More info → Run anyway**.
+3. Click through the installer (no administrator rights needed). Start SnapDoc from the **Start menu**.
+4. To remove it: **Settings → Apps → Installed apps → SnapDoc → Uninstall**.
+
+Prefer no installer? Download **`SnapDoc-<version>-portable.zip`**, unzip it anywhere and run `SnapDoc.exe`.
+
+**No Microsoft Word?** PDF reports open in any browser (Edge, Chrome). To open the Word (.docx) report,
+use the free [LibreOffice](https://www.libreoffice.org/download/download/), or upload it to Google Docs
+or Word for the web (free with a Microsoft account).
+
+If something goes wrong, the details are in `Documents\SnapDoc\snapdoc.log`.
+
+## Run from the repository (Windows)
+
+1. Install **Python 3.11 or newer** from https://www.python.org/downloads/ and tick **"Add python.exe to PATH"** during install.
+2. Download this repository (green **Code** button → *Download ZIP*) and unzip it, or `git clone` it.
+3. Double-click **`run_windows.bat`**. The first launch installs everything into a private `.venv` folder (about a minute); after that it opens straight away.
+
+macOS: double-click `run_mac.command` (first time: right-click → Open). Linux (X11): `./run_mac.command`.
 
 ## Use it
 
@@ -22,34 +49,77 @@ The first launch installs everything into a private `.venv` folder (about a minu
 | Caption a step | Select it, type in the box under the preview |
 | Reorder | Drag in the list, or ▲ / ▼ |
 | Remove | Select, press **Delete** |
+| Highlight / box something | Click *Highlight* or *Box* above the preview, then drag over the area |
+| Remove marks | *Clear marks* |
+| Page size / layout | *Report settings → Template* |
 | Watermark | *Watermark: ON/OFF* button (the preview shows it live) |
 | Add existing screenshots | *Import Images…* |
 | Export | *Export Word* / *Export PDF* |
 
 **Tip for long test runs:** minimize SnapDoc and keep pressing **F9 / F10**. The window stays out of the way and you'll hear a beep for each capture.
 
-Your work saves automatically to `Documents/SnapDoc/sessions/`, and the last session reopens on launch. Screenshots are stored as lossless PNG at your screen's full resolution.
+Sessions are saved in `Documents/SnapDoc/sessions/`.
+
+## Run from source (developers)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
+pip install -e ".[dev]"
+snapdoc                          # or: python -m snapdoc
+```
+
+## Run the tests
+
+```bash
+ruff format --check .
+ruff check .
+mypy
+pytest -q
+```
+
+Optional: `pre-commit install` runs the formatter and linter automatically on every commit.
+
+On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` (CI does this). GitHub Actions runs lint and tests on every push and pull request and uploads a sample report (docx + pdf) as a downloadable artifact.
+
+## Build the Windows app and installer
+
+GitHub builds it automatically: every push runs `.github/workflows/build-windows.yml` on a Windows
+machine, which builds the app, installs it silently, runs `SnapDoc.exe --self-test`, uninstalls it, and
+uploads the installer and portable zip as artifacts. Pushing a tag such as `v0.3.0` also publishes a
+GitHub Release with both files.
+
+To build locally on a Windows PC, inside the activated `.venv`:
+
+```bash
+pip install -e ".[build]"
+pyinstaller packaging/snapdoc.spec
+dist\SnapDoc\SnapDoc.exe --self-test selftest-out
+```
+
+The app is created in `dist\SnapDoc\`. For the installer, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run
+`iscc /DAppVersion=0.3.0 packaging\installer.iss` (output: `dist\SnapDoc-Setup-0.3.0.exe`).
 
 ## Reports from automated tests
 
-`report_from_folder.py` builds the same report from a folder of images, with no GUI, so you can use it after a Playwright run:
+Build the same report from a folder of images, with no GUI:
 
-```
-.venv/bin/python report_from_folder.py path/to/screenshots --title "Checkout flow" --pdf --watermark DRAFT
+```bash
+snapdoc-report path/to/screenshots --title "Checkout flow" --pdf --watermark DRAFT
 ```
 
-(On Windows use `.venv\Scripts\python`.) Files are ordered by name, and the name becomes the caption: `01_add_to_cart.png` → "add to cart".
+(`python report_from_folder.py …` still works.) Files are ordered by name, and the name becomes the caption: `01_add_to_cart.png` → "add to cart".
 
 ## Platform notes
 
-- **macOS:** grant *Screen Recording* (and *Accessibility*, for global hotkeys) to Terminal/Python in System Settings → Privacy & Security.
-- **Linux:** works on X11. Wayland sessions block screen capture by design.
+- **macOS:** allow *Screen Recording* (and *Accessibility*, for global hotkeys) for Terminal/Python in System Settings → Privacy & Security. SnapDoc tells you if the permission is missing.
+- **Linux:** works on X11. Wayland blocks screen capture; SnapDoc shows how to switch to an Xorg session.
 - If global hotkeys can't start, F9/F10 still work while the SnapDoc window is focused.
-- Region capture across monitors with *different* scaling (e.g. 100% + 150%) may be slightly offset. Use *Full Screen* with a specific screen in that case.
+- A region selection stays within one monitor.
 
-## Files
+## Project layout
 
-- `app.py`: the GUI
-- `capture.py`: screen grabbing
-- `report.py`: Word/PDF export, reusable from your own scripts
-- `report_from_folder.py`: command-line report builder
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organised, and recipes for adding buttons, markup tools, templates and export formats
+- [CLAUDE.md](CLAUDE.md): file map for AI coding sessions
+- [ROADMAP.md](ROADMAP.md): planned features · [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- [LEARNING.md](LEARNING.md): beginner explanations of how it all works

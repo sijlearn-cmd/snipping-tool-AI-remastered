@@ -4,3 +4,9 @@ __pycache__/
 *.docx
 *.pdf
 !docs/**/*.pdf
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+sample-report/

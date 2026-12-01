@@ -1,0 +1,145 @@
+# Learning notes
+
+Beginner-friendly explanations of the ideas used in SnapDoc, with pointers to the real code.
+New sessions add a short section here whenever they introduce a new concept.
+
+---
+
+## 1. Python packages and `pyproject.toml`
+A **module** is one `.py` file. A **package** is a folder of modules with an `__init__.py`,
+so you can write `from snapdoc.export import export_pdf`.
+
+SnapDoc uses the **src layout**: the code lives in `src/snapdoc/`, not at the top of the repo.
+That forces tests to use the *installed* package, which catches packaging mistakes early.
+
+`pyproject.toml` is the package's ID card:
+- `dependencies`: libraries SnapDoc needs (PySide6, Pillow, …). `pip` installs them for you.
+- `[project.optional-dependencies] dev`: extras only developers need (pytest, ruff).
+- `[project.scripts]`: creates terminal commands. `snapdoc = "snapdoc.gui.app:main"` means
+  "typing `snapdoc` runs the `main()` function in `src/snapdoc/gui/app.py`".
+
+`pip install -e ".[dev]"` installs the package in **editable** mode (`-e`): Python points at your
+source folder, so code edits take effect without reinstalling.
+
+## 2. Virtual environments
+A **virtual environment** (`.venv/`) is a private copy of Python with its own installed libraries.
+Each project gets its own, so upgrading a library for one project never breaks another.
+`run_windows.bat` creates `.venv` on first launch and installs SnapDoc into it. `.venv` is in
+`.gitignore`, so it is never committed; anyone can recreate it.
+
+## 3. Qt basics (PySide6)
+- **QApplication**: exactly one per program; it owns the screen connection and settings.
+  See `src/snapdoc/gui/app.py`.
+- **Widgets**: everything you see (window, buttons, list, text box) is a `QWidget`. They nest:
+  `MainWindow` contains a splitter, which contains the step list, preview and settings form.
+- **Signals and slots**: a widget *emits a signal* when something happens, and you *connect* it
+  to a function (the *slot*). Example in `main_window.py`:
+  `self.caption.textEdited.connect(self._on_caption_edited)` means "when the user types a caption,
+  call `_on_caption_edited`". Our own classes define signals too, e.g.
+  `RegionSelector.selected = Signal(object)` hands the cropped image back to the main window.
+- **The event loop**: `app.exec()` starts a loop that waits for events (clicks, keys, timers,
+  repaints) and calls the right code. Your functions must return quickly; a long task freezes the UI.
+  Timers (`QTimer`) schedule work *later* without blocking. The capture delay and autosave both use one.
+- **Painting**: custom widgets draw themselves in `paintEvent` with a `QPainter`
+  (see `preview.py`, which paints the live watermark).
+
+## 4. Why export is separate from the GUI
+`src/snapdoc/export/` never imports Qt. Because of that:
+- the same code builds reports from the GUI, from the command line (`snapdoc-report`), and in CI;
+- tests can check a PDF without opening a window;
+- a future web or Playwright integration can reuse it unchanged.
+`tests/test_architecture.py` fails if someone accidentally imports Qt there. This is
+**separation of concerns**: each layer does one kind of work.
+
+## 5. pytest and fixtures
+A test is a function named `test_…` that uses `assert`. Run them all with `pytest -q`.
+A **fixture** prepares something a test needs; a test asks for it by naming it as a parameter.
+In `tests/conftest.py`:
+- `tmp_path` (built in) gives each test its own empty temporary folder;
+- `make_png` creates fake screenshots there;
+- `sample_steps` and `settings` build a typical report input.
+`@pytest.mark.parametrize` runs one test with several inputs (see the DPI scales in
+`tests/test_geometry.py`).
+
+## 6. Mocking
+**Mocking** = replacing a real dependency with a fake one during a test. CI machines have no
+screen, so `tests/test_gui.py` uses pytest's `monkeypatch` to swap `capture.grab` for a function
+that returns a generated image. File dialogs and message boxes are faked the same way, because a
+real dialog would wait forever for a click that never comes. GUI tests run with
+`QT_QPA_PLATFORM=offscreen`, which tells Qt to draw into memory instead of a monitor.
+
+## 7. High-DPI screens (logical vs physical pixels)
+At 150% Windows scaling, a 2560-pixel-wide screen is 1707 *logical* pixels wide to Qt and the mouse,
+but the screenshot has 2560 *physical* pixels. To crop the right area SnapDoc multiplies by
+`image width ÷ logical width`, measured per monitor (`geometry.logical_to_physical`). Putting this
+math in a pure function (no Qt, no screen) let us unit-test 125/150/175/200% without those monitors.
+
+## 8. Safe saving (atomic writes)
+`session.save()` writes `session.json.tmp`, flushes it to disk, then *renames* it over the old file.
+A rename is all-or-nothing, so a crash can't leave a half-written file. The previous version is
+kept as `session.json.bak`, and `load()` falls back to it if the main file is damaged.
+
+## 9. Continuous integration (CI)
+`.github/workflows/tests.yml` tells GitHub to run, on every push and pull request: install, `ruff`
+(a **linter**: it spots bugs and style problems without running the code), `pytest`, and then
+build a sample report you can download from the run's *Artifacts* section. A red ❌ on a pull
+request means something broke before it reaches `main`.
+
+## 10. Packaging with PyInstaller
+PyInstaller copies Python, the libraries and SnapDoc into one folder with `SnapDoc.exe`, so
+colleagues can run it without installing Python. The recipe is `packaging/snapdoc.spec`.
+
+## 11. Installers and smoke tests
+A **customer** never sees the code. They get an **installer** (`SnapDoc-Setup.exe`), made in two steps:
+1. **PyInstaller** bundles Python + libraries + SnapDoc into a folder with `SnapDoc.exe` (`packaging/snapdoc.spec`).
+2. **Inno Setup** wraps that folder into one setup file that adds a Start-menu entry and an uninstaller
+   (`packaging/installer.iss`).
+
+Bundling can silently drop files a library needs at runtime. That really happened here: Word export
+worked in the tests but crashed in the bundled app because python-docx's template files were missing.
+A **smoke test** catches this kind of bug: a quick "does it basically work?" run of the *real* product.
+`SnapDoc.exe --self-test` exports a sample report, and `build-windows.yml` runs it on the installed
+copy, just as a customer would get it.
+
+**Code signing**: Windows warns about installers from unknown publishers ("Windows protected your
+PC"). Paid signing certificates remove that warning; until then, testers click *More info → Run anyway*.
+
+## 12. Designing for change (the 0.3.0 restructure)
+- **Model and view kept apart.** `document.py` holds the data and the rules (add, move, annotate).
+  The panels in `gui/` only *show* data and *report* what the user did, through signals.
+  `main_window.py` connects the two. This split is the idea behind MVC (Model–View–Controller),
+  the most common structure for desktop apps.
+- **Non-destructive editing.** Highlights, boxes and resizes are saved as small records
+  (`{"kind": "highlight", "x": 10, ...}`) next to the untouched screenshot, and only drawn when a
+  report is exported. Professional photo editors work the same way: everything stays undoable.
+- **Plug-in registry.** `imaging/registry.py` keeps a dictionary from a name (`"box"`) to a class.
+  A new annotation type registers itself with `@ANNOTATIONS.register`; saving, loading and export
+  work without changes elsewhere. This is the *open/closed principle*: open to extension,
+  closed to modification.
+- **Configuration as data.** Report templates and toolbar buttons are lists of values, not code.
+  A new template is a few lines of JSON; a new button is one `ActionSpec` line plus its handler.
+- **Schema versioning.** `session.json` has a `version` number. New fields get defaults, so files
+  saved by older versions still open, and unknown future annotation types are kept, not lost.
+
+## 13. Professional project tooling
+- **Formatter** (`ruff format`): one automatic code style, so diffs only show real changes.
+- **Type checker** (`mypy`): reads the type hints (`def fit_image(px_size: tuple[int, int]) ...`)
+  and reports mismatches before the code runs. It found 8 small issues on its first run.
+- **pre-commit hooks**: run the formatter and linter automatically on every `git commit`.
+- **CI matrix**: the same tests run on Python 3.11, 3.12 and 3.13 in parallel.
+- **Dependabot**: opens pull requests when a library has an update, so security fixes aren't missed.
+- **CHANGELOG + Semantic Versioning**: `MAJOR.MINOR.PATCH`. New features bump MINOR (0.2 → 0.3),
+  bug fixes bump PATCH, incompatible changes bump MAJOR.
+- **Size guard**: a test fails when a file passes 300 lines, forcing a split before a file becomes
+  a "hotspot" that every change (and every AI session) has to read.
+
+## Principles followed
+- **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
+  saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
+  assistant to work on: it reads one file instead of the whole project.
+- **DRY (Don't Repeat Yourself)**: shared bits live once, e.g. `export/common.py:info_rows` is used
+  by both Word and PDF export.
+- **Testable design**: logic that doesn't need a screen (geometry, session, export) is kept out of
+  the GUI, so it is tested fast and reliably. Constructor arguments like
+  `MainWindow(base_dir=..., global_hotkeys=False)` let tests use temp folders.
+- **Clear naming**: `logical_to_physical`, `check_supported`, `schedule_save` say what they do.

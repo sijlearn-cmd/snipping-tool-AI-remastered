@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to SnapDoc. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
+
+## [0.3.0] - 2026-11-30
+### Added
+- **Mark up screenshots:** Highlight and Box tools above the preview, plus *Clear marks*.
+  Marks are stored separately from the screenshot, so they stay editable.
+- **Report templates:** Standard (Letter), Standard (A4), Landscape, Compact; choose under
+  *Report settings → Template*. Your own templates: JSON files in `Documents/SnapDoc/templates/`.
+- Image operations framework (first operation: resize), applied at export.
+- `snapdoc-report --template` and `--templates-dir`.
+- CI checks formatting and types, and tests on Python 3.11, 3.12 and 3.13.
+### Changed
+- Small screenshots are enlarged at most 1.5x in reports, so they stay sharp.
+- Session file format version 2 (older sessions still open).
+- Code split into small single-purpose modules (see `docs/ARCHITECTURE.md`).
+### Fixed
+- Word reports could get a blank page after a very tall screenshot.
+
+## [0.2.0] - 2026-11-30
+### Added
+- Windows installer and portable zip, built and smoke-tested by CI (`--self-test`).
+- Error log at `Documents/SnapDoc/snapdoc.log` and an error dialog instead of silent crashes.
+- App icon.
+### Fixed
+- Word export crashed in the packaged app (missing template files).
+- Region selections were 1 pixel too large; mixed-DPI multi-monitor region capture.

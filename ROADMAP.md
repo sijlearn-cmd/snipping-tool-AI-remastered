@@ -1,0 +1,72 @@
+# SnapDoc roadmap
+
+One item per session, top to bottom unless the owner names a different one.
+Size: **S** = a few hours, **M** = about a day, **L** = several days.
+
+## Done
+- [x] Foundation: package layout, DPI-correct region capture, autosave with backup, clear OS
+  permission errors, tests, CI, PyInstaller spec, CLAUDE.md / LEARNING.md
+- [x] Windows installer + portable zip built and smoke-tested by CI (`build-windows.yml`)
+- [x] Extensible framework (0.3.0): Document model, non-destructive edits registry, report
+  templates as data, GUI split into panels, toolbar as data, mypy + format checks, CI matrix.
+  See `docs/ARCHITECTURE.md` for how to add buttons, tools, operations and templates.
+
+## Phase 1 - Core evidence
+- [ ] **Annotate: arrow, text; select/move/delete one mark; undo** (M)
+  Mark what matters on a screenshot. *Why:* reviewers shouldn't have to hunt for the button or error
+  the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0). Recipe: ARCHITECTURE.md.
+- [ ] **Redact/blur sensitive data** (M)
+  Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who
+  must not see customer or credential data; needed for GDPR/compliance.
+- [ ] **Step status and notes** (M)
+  Pass/Fail/Blocked per step, expected vs actual result, test case ID, and a results summary table
+  in the report. *Why:* turns a picture book into real test evidence a lead can sign off quickly.
+- [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
+  *Why:* teams need reports that match company branding and fewer pages for long runs.
+  *Done so far:* template system, A4/Letter, portrait/landscape, margins, colours, JSON user templates (0.3.0).
+- [ ] **Remember tester, environment, header and footer between sessions** (S)
+  *Why:* testers retype the same details every run (today only new sessions in the same app run
+  keep them).
+
+## Phase 2 - Faster capture
+- [ ] **Auto-capture on click** (L)
+  Like the retired Windows Steps Recorder: a screenshot on each mouse click, the click point
+  highlighted, and an automatic step title from the window name. *Why:* fastest way to document a
+  flow; Steps Recorder users need a replacement.
+- [ ] **Active-window capture and scrolling capture** (M/L)
+  *Why:* cleaner shots without the rest of the desktop; long pages in one image.
+- [ ] **"Auto-fit" button: shrink big screenshots to a set width** (S)
+  The `Resize` operation exists (0.3.0); only the button is missing. *Why:* smaller files to email.
+- [ ] **Duplicate a step; replace a step's image** (S)
+  *Why:* fix a bad capture without losing the caption, notes and position.
+
+## Phase 3 - Integrations
+- [ ] **Export to HTML and JSON as well as Word/PDF** (M)
+  *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
+- [ ] **Attach a report to a Jira issue or an Azure DevOps test run** (M)
+  *Why:* evidence ends up where the team already tracks bugs and test runs, with no manual upload.
+- [ ] **Playwright hook** (M)
+  Build the same report from automated-test screenshots (extend `report_from_folder.py` /
+  `snapdoc.cli`). *Why:* one evidence format for manual and automated testing.
+
+## Phase 4 - Compliance and extras
+- [ ] **Audit info** (M)
+  A SHA-256 hash of each image and of the report, plus a signer/approver block. *Why:* regulated
+  teams (pharma, finance) must prove evidence wasn't altered and who approved it.
+- [ ] **Short screen recordings (GIF/MP4) per step** (L)
+  *Why:* some bugs (animations, timing) can't be shown in one still image.
+- [ ] **Optional AI-written step descriptions** (M)
+  Suggest a caption from the screenshot. *Why:* saves typing on long runs; must stay opt-in
+  because screenshots may contain sensitive data.
+
+## Ideas / not now
+- Word watermark is hidden behind full-width screenshots (Word draws body images over header
+  shapes). Option: a "watermark" image operation applied at export. (S)
+- Template editor inside the app (today: JSON files). (M)
+- Region selection across two monitors (today it stays inside one screen). (M)
+- Undo/redo for delete and reorder; a "Trash" to restore deleted steps (files are kept on disk). (M)
+- Smaller Windows build: exclude unused Qt libraries from the PyInstaller output (~220 MB now). (S)
+- Code-sign the installer (removes the "Windows protected your PC" warning); auto-update check. (M)
+- In-app "Open Word report" fallback: if no app opens .docx, offer to open the PDF instead. (S)
+- Wayland support via the xdg-desktop-portal Screenshot API. (L)
+- Searchable session browser (open past sessions by title/date). (M)

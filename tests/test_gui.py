@@ -1,0 +1,189 @@
+"""GUI smoke tests: the window runs offscreen and the screen capture is mocked.
+
+`qtbot` comes from pytest-qt. It creates the QApplication and can click,
+type and wait for signals like a user would. `monkeypatch` (built into pytest)
+swaps a function for a fake one during a single test only.
+Region-overlay tests live in test_region_selector.py, editing tools in test_gui_tools.py.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from PIL import Image
+from PySide6.QtCore import QSettings
+
+from snapdoc import capture, session
+from snapdoc.geometry import MonitorInfo
+from snapdoc.gui import main_window as mw
+
+
+@pytest.fixture
+def fake_capture(monkeypatch):
+    """Replace the real screen grab with a generated image."""
+    calls = []
+
+    def grab(monitor=0):
+        calls.append(monitor)
+        return Image.new("RGB", (1600, 1600), (30, 90, 160))
+
+    monkeypatch.setattr(capture, "check_supported", lambda *a, **k: None)
+    monkeypatch.setattr(capture, "grab", grab)
+    monkeypatch.setattr(capture, "list_monitors", lambda: [MonitorInfo(1, 0, 0, 1600, 1600)])
+    return calls
+
+
+@pytest.fixture
+def no_dialogs(monkeypatch):
+    """Record message boxes instead of showing them (a real one would wait forever for a click)."""
+    shown = []
+    for name in ("warning", "critical", "information"):
+        monkeypatch.setattr(mw.QMessageBox, name, lambda *a, _n=name: shown.append((_n, a[2])))
+    monkeypatch.setattr(mw.QMessageBox, "question", lambda *a: mw.QMessageBox.Yes)
+    return shown
+
+
+@pytest.fixture
+def qsettings(tmp_path):
+    return QSettings(str(tmp_path / "settings.ini"), QSettings.IniFormat)
+
+
+@pytest.fixture
+def window(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    w.show()
+    return w
+
+
+def _session_json(w) -> dict:
+    return json.loads((w.doc.folder / session.SESSION_FILE).read_text())
+
+
+def test_starts_with_empty_autosaved_session(window):
+    assert window.steps_panel.list.count() == 0
+    assert _session_json(window)["steps"] == []
+
+
+def test_toolbar_is_built_from_specs(window):
+    assert set(window.actions) == {spec.id for spec in mw.MAIN_TOOLBAR}
+
+
+def test_full_screen_capture_adds_step(qtbot, window, fake_capture):
+    window.capture_flow.start("full")
+    qtbot.waitUntil(lambda: window.steps_panel.list.count() == 1, timeout=3000)
+    assert fake_capture  # the mocked grab was used
+    with Image.open(window.doc.steps[0].image_path) as im:
+        assert im.size == (1600, 1600)  # stored at native resolution
+    assert len(_session_json(window)["steps"]) == 1
+    qtbot.waitUntil(window.isVisible)  # window comes back after capture
+
+
+def test_caption_is_autosaved(qtbot, window):
+    window.add_image(Image.new("RGB", (200, 100)))
+    qtbot.keyClicks(window.editor.caption, "Click Login")
+    qtbot.waitUntil(lambda: _session_json(window)["steps"][0]["caption"] == "Click Login", timeout=3000)
+    assert window.steps_panel.list.item(0).text() == "1. Click Login"
+
+
+def test_session_reopens_on_next_launch(qtbot, tmp_path, qsettings, window):
+    window.add_image(Image.new("RGB", (200, 100)), caption="first")
+    window.settings_panel.f_title.setText("My run")
+    window.close()  # flushes pending autosave
+    again = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(again)
+    assert again.steps_panel.list.count() == 1
+    assert again.doc.settings.title == "My run"
+    assert again.doc.steps[0].caption == "first"
+    assert again.settings_panel.f_title.text() == "My run"
+
+
+def test_reorder_and_delete(window):
+    for c in ("a", "b", "c"):
+        window.add_image(Image.new("RGB", (50, 50)), caption=c)
+    window.steps_panel.list.setCurrentRow(2)
+    window.move_selected(-1)
+    assert [s.caption for s in window.doc.steps] == ["a", "c", "b"]
+    window.steps_panel.list.clearSelection()
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel_delete()
+    assert [s["caption"] for s in _session_json(window)["steps"]] == ["c", "b"]
+
+
+def test_drag_reorder_updates_document(window):
+    for c in ("a", "b"):
+        window.add_image(Image.new("RGB", (50, 50)), caption=c)
+    ids = window.steps_panel.ids()
+    window.steps_panel.orderChanged.emit(list(reversed(ids)))
+    assert [s.caption for s in window.doc.steps] == ["b", "a"]
+
+
+def test_watermark_toggle_syncs_form(window):
+    window.actions["watermark"].setChecked(True)
+    assert window.settings_panel.f_wm_on.isChecked() and window.doc.settings.watermark_on
+    assert window.editor.preview.wm == window.doc.settings.watermark_text
+    assert window.actions["watermark"].text() == "Watermark: ON"
+
+
+def test_template_choice_is_saved(qtbot, window):
+    combo = window.settings_panel.f_template
+    combo.setCurrentIndex(combo.findData("landscape"))
+    assert window.doc.settings.template == "landscape"
+    window.flush_save()
+    assert _session_json(window)["settings"]["template"] == "landscape"
+
+
+def test_user_template_appears_in_dropdown(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates" / "acme.json").write_text('{"id": "acme", "name": "ACME"}')
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert w.settings_panel.f_template.findData("acme") >= 0
+
+
+@pytest.mark.parametrize("kind", ["docx", "pdf"])
+def test_export(monkeypatch, tmp_path, window, kind):
+    window.add_image(Image.new("RGB", (400, 300), "white"), caption="x")
+    out = tmp_path / f"out.{kind}"
+    monkeypatch.setattr(mw.QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
+    opened = []
+    from snapdoc.gui import export_flow
+
+    monkeypatch.setattr(export_flow.QDesktopServices, "openUrl", lambda url: opened.append(url))
+    window.export(kind)
+    assert out.exists() and out.stat().st_size > 0
+    assert opened
+
+
+def test_capture_error_is_shown_not_crashed(monkeypatch, window, no_dialogs):
+    def refuse(*a, **k):
+        raise capture.CaptureError(capture.WAYLAND_MSG)
+
+    monkeypatch.setattr(capture, "check_supported", refuse)
+    from snapdoc.gui import capture_flow
+
+    monkeypatch.setattr(capture_flow.QMessageBox, "warning", lambda *a: no_dialogs.append(("warning", a[2])))
+    window.capture_flow.start("region")
+    assert no_dialogs and "Wayland" in no_dialogs[-1][1]
+    assert window.isVisible() and not window.capture_flow.busy
+
+
+def test_damaged_last_session_falls_back_to_new(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
+    bad = tmp_path / "sessions" / "bad"
+    bad.mkdir(parents=True)
+    (bad / session.SESSION_FILE).write_text("not json")
+    qsettings.setValue("last_session", str(bad))
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert no_dialogs and Path(w.doc.folder) != bad
+
+
+def test_new_session_keeps_tester_and_template(window):
+    window.settings_panel.f_tester.setText("Ann")
+    window.settings_panel.f_title.setText("Run 1")
+    window.new_session()
+    assert window.doc.settings.tester == "Ann"
+    assert window.doc.settings.title != "Run 1"
+    assert window.settings_panel.f_tester.text() == "Ann"
