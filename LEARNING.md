@@ -161,6 +161,18 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   the main window *listens* (a slot) and asks `Document` to make the change. The widget never
   edits data itself, which keeps the rules in one testable place.
 
+## 17. HTML and Markdown export: embedding and escaping
+- **Data URI**: an image written *inside* the HTML as text (`src="data:image/png;base64,..."`).
+  Base64 turns bytes into letters. The page gets ~33% bigger but needs no separate image files,
+  so one .html file works offline and can be emailed.
+- **Escaping**: user text is turned into harmless text before it goes into a page. `html.escape`
+  turns `<script>` into `&lt;script&gt;`, so a browser *shows* it instead of *running* it. Skipping
+  this is how "cross-site scripting" (XSS) attacks happen. In Markdown we also put `\` before
+  symbols like `*` and `[` so a caption can't turn into bold text or a link.
+- **Relative links**: Markdown can't hold images, so it points to `images/step_01.png` next to the
+  .md file. Keep the folder with the file (commit or upload both) or the images break.
+- Adding a format meant one new file plus one line in `EXPORTERS`: the registry design from section 12.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

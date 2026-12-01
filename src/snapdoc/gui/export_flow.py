@@ -14,7 +14,12 @@ from snapdoc.export import export as export_report
 from snapdoc.export.common import DEFAULT_TITLE, safe_filename
 from snapdoc.export.templates import ReportTemplate
 
-FORMATS = {"docx": (".docx", "Word document (*.docx)"), "pdf": (".pdf", "PDF (*.pdf)")}
+FORMATS = {
+    "docx": (".docx", "Word document (*.docx)"),
+    "pdf": (".pdf", "PDF (*.pdf)"),
+    "html": (".html", "Web page (*.html)"),
+    "md": (".md", "Markdown (*.md)"),
+}
 
 
 def run_export(
