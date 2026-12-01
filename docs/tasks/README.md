@@ -19,7 +19,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [ ] | [10 Restyle the selected mark](10-restyle-selected.md) | S | 06, 09 | Annotate |
 | [ ] | [11 Undo / redo for marks](11-undo-redo-marks.md) | M | 09 | Annotate |
 | [x] in review | [16 Step status: data and editor](16-step-status-editor.md) | M | — | Step status and notes |
-| [ ] | [17 Step status in reports + summary](17-step-status-export.md) | M | 16 | Step status and notes |
+| in progress | [17 Step status in reports + summary](17-step-status-export.md) | M | 16 | Step status and notes |
 | [ ] | [02 Light/dark theme](02-light-dark-theme.md) | S | — | Modern UI |
 | [ ] | [03 Icon toolbar](03-icon-toolbar.md) | S | 02 | Modern UI |
 | [ ] | [04 Spacing, collapsible settings, empty state](04-layout-empty-state.md) | S | 02 | Modern UI |
