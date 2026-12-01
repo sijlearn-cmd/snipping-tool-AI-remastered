@@ -133,6 +133,14 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - **Size guard**: a test fails when a file passes 300 lines, forcing a split before a file becomes
   a "hotspot" that every change (and every AI session) has to read.
 
+## 14. Zoom and pan: two coordinate systems
+- The screenshot has **image coordinates** (its own pixels); the widget has **view coordinates**
+  (screen pixels). Zoom and offset convert between them: `view = offset + image × zoom`.
+- Marks are always saved in image coordinates, so they stay in the right place at any zoom.
+- **Zoom around the cursor:** remember which image point is under the mouse, change the zoom,
+  then move the offset so that point is back under the mouse.
+- The maths lives in `viewport.py` with no Qt, so it can be tested with plain numbers.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

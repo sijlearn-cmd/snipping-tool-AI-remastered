@@ -22,11 +22,11 @@
 4. Zoom bar in StepEditor: − , zoom % , + , Fit, 100%. Changing step resets to Fit.
 
 ## Acceptance criteria
-- [ ] Ctrl+scroll zooms around the cursor; +/−, Fit and 100% work
-- [ ] Box/Highlight drawn at 300% land exactly where dragged
-- [ ] You can't pan the image fully out of view
-- [ ] No Qt import in `viewport.py` (test_architecture passes)
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] Ctrl+scroll zooms around the cursor; +/−, Fit and 100% work
+- [x] Box/Highlight drawn at 300% land exactly where dragged
+- [x] You can't pan the image fully out of view
+- [x] No Qt import in `viewport.py` (test_architecture passes)
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_viewport.py`: fit for wide/tall images, `zoom_at` keeps the anchor fixed, clamping, view↔image round trip.

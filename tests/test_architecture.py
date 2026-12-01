@@ -15,6 +15,7 @@ import pytest
         "snapdoc.capture",
         "snapdoc.geometry",
         "snapdoc.cli",
+        "snapdoc.viewport",
     ],
 )
 def test_no_gui_imports(module):

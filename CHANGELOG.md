@@ -3,6 +3,11 @@
 All notable changes to SnapDoc. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
+## [Unreleased]
+### Added
+- **Zoom and pan the preview:** Ctrl+scroll zooms at the mouse, drag (or middle-drag) pans,
+  double-click toggles Fit/100 %, zoom bar under the preview, Ctrl+= / Ctrl+- / Ctrl+0 / Ctrl+1.
+
 ## [0.3.0] - 2026-11-30
 ### Added
 - **Mark up screenshots:** Highlight and Box tools above the preview, plus *Clear marks*.

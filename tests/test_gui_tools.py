@@ -82,3 +82,35 @@ def test_no_annotation_without_a_tool(qtbot, window):
     preview = window.editor.preview
     _drag(qtbot, preview, QPoint(100, 100), QPoint(300, 300))
     assert window.doc.steps[0].annotations == []
+
+
+def test_drawing_at_200_percent_lands_in_screenshot_pixels(qtbot, window):
+    preview = window.editor.preview
+    preview.vp.zoom_at(2.0 / preview.zoom(), (0, 0))  # 200 %, top-left of the image at the view's top-left
+    preview.vp.offset = (0.0, 0.0)
+    window.editor.tool_buttons["box"].setChecked(True)
+    _drag(qtbot, preview, QPoint(100, 60), QPoint(300, 260))
+    assert window.doc.steps[0].annotations == [Box(50, 30, 100, 100)]
+    assert window.editor.zoom_label.text() == "200 %"
+
+
+def test_zoom_buttons_and_new_step_resets_to_fit(window):
+    ed = window.editor
+    fit = ed.preview.zoom()
+    ed.zoom_buttons["in"].click()
+    assert ed.preview.zoom() > fit
+    ed.zoom_buttons["actual"].click()
+    assert ed.preview.zoom() == 1.0
+    window.add_image(Image.new("RGB", (400, 300), "white"), caption="two")
+    assert ed.preview.vp.fitted
+    ed.zoom_buttons["fit"].click()
+    assert ed.preview.vp.fitted
+
+
+def test_left_drag_without_tool_pans(qtbot, window):
+    preview = window.editor.preview
+    preview.vp.zoom_at(3.0, (0, 0))  # zoom in so the image is bigger than the view
+    before = preview.vp.offset
+    _drag(qtbot, preview, QPoint(300, 300), QPoint(250, 280))
+    assert preview.vp.offset == (before[0] - 50, before[1] - 20)
+    assert window.doc.steps[0].annotations == []
