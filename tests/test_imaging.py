@@ -8,6 +8,7 @@ from snapdoc.imaging import (
     OPERATIONS,
     Arrow,
     Box,
+    Crop,
     Ellipse,
     Highlight,
     Line,
@@ -199,3 +200,36 @@ def test_redact_tool_makes_redaction():
     tool.press(10, 10)
     ann = tool.release(60, 50)
     assert ann is not None and ann.kind == "redact"
+
+
+def test_crop_output_size_equals_crop(step):
+    step.operations = [Crop(10, 20, 50, 30)]
+    assert render_step(step).size == (50, 30)
+
+
+def test_crop_is_clamped_to_the_image(step):
+    step.operations = [Crop(150, 80, 500, 500)]
+    assert render_step(step).size == (50, 20)
+
+
+def test_crop_runs_before_resize_whatever_the_list_order(step):
+    step.operations = [Resize(max_width=25), Crop(0, 0, 100, 100)]
+    assert render_step(step).size == (25, 25)  # crop to 100x100, then shrink to 25 wide
+
+
+def test_crop_keeps_marks_and_leaves_original_alone(step):
+    before = open(step.image_path, "rb").read()
+    step.annotations = [Box(20, 20, 30, 30, color="#FF0000", width=3)]
+    step.operations = [Crop(10, 10, 60, 60)]
+    img = render_step(step)
+    assert img.size == (60, 60)
+    assert img.getpixel((10, 25)) == (255, 0, 0)  # box edge at x=20 is now x=10
+    assert open(step.image_path, "rb").read() == before
+
+
+def test_crop_round_trips_through_save_and_load(step, tmp_path):
+    from snapdoc.session import step_from_dict, step_to_dict
+
+    step.operations = [Crop(1, 2, 3, 4), Resize(max_width=50)]
+    back = step_from_dict(step_to_dict(step), tmp_path)
+    assert back.operations == [Crop(1, 2, 3, 4), Resize(max_width=50)]

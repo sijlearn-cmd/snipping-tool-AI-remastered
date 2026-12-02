@@ -221,3 +221,17 @@ def test_step_editor_box_uses_chosen_colour(window):
     box = next(t for t in ed.tools if t.id == "box")
     box.press(10, 10)
     assert box.release(60, 60) == Box(10, 10, 50, 50, color="#8e24aa", width=7)
+
+
+def test_crop_tool_stores_an_operation_and_reset_removes_it(qtbot, window):
+    window.editor.tool_buttons["crop"].setChecked(True)
+    preview = window.editor.preview
+    r = preview.image_rect()
+    _drag(qtbot, preview, r.topLeft() + QPoint(10, 10), r.center())
+    step = window.doc.steps[0]
+    assert step.annotations == []  # a crop is an operation, not a mark
+    assert [type(op).__name__ for op in step.operations] == ["Crop"]
+    assert window.editor.reset_crop_btn.isEnabled()
+    window.editor.reset_crop_btn.click()
+    assert step.operations == []
+    assert not window.editor.reset_crop_btn.isEnabled()
