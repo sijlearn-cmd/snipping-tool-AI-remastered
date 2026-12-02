@@ -25,7 +25,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Task cards:* Cards [16](docs/tasks/16-step-status-editor.md) (done: data and editor), [17](docs/tasks/17-step-status-export.md) (done: in reports).
   Pass/Fail/Blocked per step, expected vs actual result, test case ID, and a results summary table
   in the report. *Why:* turns a picture book into real test evidence a lead can sign off quickly.
-- [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
+- [x] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
   *Task cards:* Cards [28](docs/tasks/28-report-layout-settings.md) (data), [29](docs/tasks/29-word-logo-cover.md), [30](docs/tasks/30-pdf-logo-cover.md), [31](docs/tasks/31-html-logo-contents.md), [32](docs/tasks/32-word-two-per-page.md), [33](docs/tasks/33-pdf-two-per-page.md), [34](docs/tasks/34-word-contents.md), [35](docs/tasks/35-pdf-contents.md), [36](docs/tasks/36-settings-layout-controls.md) (settings panel). Design: [ADR 0001](docs/adr/0001-report-layout-and-logo.md).
   *Why:* teams need reports that match company branding and fewer pages for long runs.
   *Done so far:* template system, A4/Letter, portrait/landscape, margins, colours, JSON user templates (0.3.0).

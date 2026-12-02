@@ -10,6 +10,15 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Report layout settings (data only):** reports can now remember a cover page, contents list, 1 or 2 screenshots per page and a logo (per report or per template). Nothing looks different yet; the exporters pick these up in the next cards.
+- **Word logo and cover page:** the Word report shows your logo at the left of every page header, and with "cover page" on, page 1 holds a large logo, the title, summary table and description with no header or footer. A missing or broken logo file is skipped, never an error.
+- **PDF logo and cover page:** the PDF report now shows your logo in the header of every page, and with "cover page" on, page 1 becomes a branded cover (large logo, title, summary, description) with no header, footer or page number.
+- **HTML logo and contents:** the HTML report now shows the logo at the top (embedded, so it works offline) and, when "table of contents" is on, a clickable list of steps that jumps to each one.
+- **Two screenshots per page (Word):** with "2 per page" on, the Word report puts steps 1+2 on one page, 3+4 on the next, and so on. An odd last step sits alone at the same half-page size. Tall screenshots shrink to fit their half, and steps with status or notes get a slightly smaller picture so the pair still fits.
+- **PDF: two screenshots per page:** set "steps per page" to 2 and the PDF puts two steps on each page (an odd last step sits alone). Tall screenshots shrink to fit their half page, and status and notes still fit. One per page is unchanged.
+- **Word contents list:** with "table of contents" on, the Word report gets a "Contents" page listing every step as a link to its heading. Entries are pre-filled, so apps that don't update fields (LibreOffice, viewers) still show them; Word refreshes the page numbers when it opens the file.
+- **PDF contents page and bookmarks:** with "table of contents" on, the PDF gets a "Contents" page listing every step with its real page number, plus a bookmark per step in the reader's sidebar.
+- **Report layout controls:** the settings panel now has Cover page, Table of contents, Screenshots per page (1 or 2) and a Logo picker (Choose… / Clear); a bad logo file shows a short warning instead of a dialog.
 - **Auto-fit button:** pick a width (default 1280) and every screenshot wider than that is shrunk in the report. Narrower ones are left alone, and the saved screenshot files never change.
 - **Remember report details:** tester, environment, header and footer are now remembered between app runs, so New session pre-fills them. Title and watermark are never remembered.
 - **Duplicate / replace a step:** a Duplicate button copies the selected step (caption, notes, marks) right below it; Replace swaps its screenshot from a file and keeps caption, status and notes (marks are cleared if the new image has a different size).

@@ -305,6 +305,33 @@ A duplicated step needs its own copies of lists and dictionaries (`copy.deepcopy
 ## 40. Non-destructive edits (card 27)
 Auto-fit only adds a `Resize` operation to each step; the original PNG stays on disk. Exporters apply operations when they build a report, so you can change the width later or remove the operation and get the full-size image back.
 
+## 41. Defaults keep old files working (card 28)
+New settings get a default value, so a session saved before they existed still loads and looks exactly as it did. That is why the session format version did not change.
+
+## 42. Header and footer variants (card 29)
+A Word section can have a different first page: the cover gets an empty header and footer while later pages keep theirs. A huge logo is shrunk before it is embedded, so the file stays small.
+
+## 43. Two-pass drawing for headers (card 30)
+The PDF canvas draws headers and footers after the whole document is laid out, so it can print "Page X of Y". The logo uses the same pass. Page numbers count the cover as page 1, so step 1 shows "Page 2 of N". Missing or broken logo files are skipped, never an error.
+
+## 44. Anchor links (card 31)
+Giving an element an `id="step-3"` lets a link `<a href="#step-3">` jump straight to it, with no JavaScript.
+
+## 45. Fitting two things on one page (card 32)
+Each step gets half of the usable page height, minus room for its heading and the gap between them. Only the first heading on a page uses "page break before", so Word never starts a blank page.
+
+## 46. Keeping content together (card 33)
+reportlab's `KeepTogether` wraps a heading, notes and image so they move to the next page as one block and never split. Pairing steps works by sizing each image to half the page height before building, so nothing overflows.
+
+## 47. Fields with a saved result (card 34)
+A Word "field" such as a table of contents has two parts: the instruction (`TOC ...`) and the last result it computed. Apps that don't run fields show the saved result, so we write it ourselves. `w:updateFields` in settings.xml asks Word to recompute it on open.
+
+## 48. Two-pass layouts (card 35)
+A contents page needs page numbers that are only known after the pages are laid out. reportlab's `multiBuild` builds the document several times until the numbers stop changing, the same trick "Page X of Y" uses with a two-pass canvas.
+
+## 49. Inline warnings instead of pop-ups (card 36)
+When a user picks a bad file, a small red label under the button is calmer than a modal dialog, and it can't freeze automated tests. The choice is validated with the same `logo_file` helper the exporters use, so the form and the report agree.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

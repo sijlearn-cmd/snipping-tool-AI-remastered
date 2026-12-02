@@ -47,15 +47,15 @@ Design: [ADR 0001](../adr/0001-report-layout-and-logo.md) (layout choices on `Re
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [28 Report layout settings and logo lookup](28-report-layout-settings.md) | S | — | Report templates |
-| [ ] todo | [29 Word: logo in header, cover page](29-word-logo-cover.md) | M | 28 | Report templates |
-| [ ] todo | [30 PDF: logo in header, cover page](30-pdf-logo-cover.md) | M | 28 | Report templates |
-| [ ] todo | [31 HTML: logo and linked contents](31-html-logo-contents.md) | S | 28 | Report templates |
-| [ ] todo | [36 Settings panel: logo, cover, contents, per page](36-settings-layout-controls.md) | S | 28 | Report templates |
-| [ ] todo | [32 Word: two screenshots per page](32-word-two-per-page.md) | M | 28, 29 | Report templates |
-| [ ] todo | [33 PDF: two screenshots per page](33-pdf-two-per-page.md) | M | 28, 30 | Report templates |
-| [ ] todo | [34 Word: table of contents](34-word-contents.md) | M | 28, 32 | Report templates |
-| [ ] todo | [35 PDF: table of contents and bookmarks](35-pdf-contents.md) | S | 28, 33 | Report templates |
+| [x] done | [28 Report layout settings and logo lookup](28-report-layout-settings.md) | S | — | Report templates |
+| [x] done | [29 Word: logo in header, cover page](29-word-logo-cover.md) | M | 28 | Report templates |
+| [x] done | [30 PDF: logo in header, cover page](30-pdf-logo-cover.md) | M | 28 | Report templates |
+| [x] done | [31 HTML: logo and linked contents](31-html-logo-contents.md) | S | 28 | Report templates |
+| [x] done | [36 Settings panel: logo, cover, contents, per page](36-settings-layout-controls.md) | S | 28 | Report templates |
+| [x] done | [32 Word: two screenshots per page](32-word-two-per-page.md) | M | 28, 29 | Report templates |
+| [x] done | [33 PDF: two screenshots per page](33-pdf-two-per-page.md) | M | 28, 30 | Report templates |
+| [x] done | [34 Word: table of contents](34-word-contents.md) | M | 28, 32 | Report templates |
+| [x] done | [35 PDF: table of contents and bookmarks](35-pdf-contents.md) | S | 28, 33 | Report templates |
 
 Why this order: 28 adds the shared fields and helpers once, so no later card touches `model.py`,
 `templates.py` or `common.py`. After it, the work runs as two tracks that never share a file:
