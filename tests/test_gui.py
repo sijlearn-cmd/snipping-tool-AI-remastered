@@ -158,6 +158,47 @@ def test_export(monkeypatch, tmp_path, window, kind):
     assert opened
 
 
+def test_json_format_registered():
+    from snapdoc.gui import export_flow
+
+    assert export_flow.FORMATS["json"] == (".json", "JSON data (*.json)")
+    ids = [spec.id for spec in mw.MAIN_TOOLBAR]
+    assert ids.index("export_json") == ids.index("export_md") + 1
+    spec = mw.MAIN_TOOLBAR[ids.index("export_json")]
+    assert spec.text == "JSON" and spec.icon == "json"
+    assert spec.tip == "Export .json plus images folder"
+
+
+def test_export_json_writes_file(monkeypatch, tmp_path, window):
+    window.add_image(Image.new("RGB", (400, 300), "white"), caption="x")
+    out = tmp_path / "report"  # no extension: .json must be added
+    seen = {}
+
+    def fake_dialog(*a, **k):
+        seen["filter"] = a[3]
+        return str(out), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", fake_dialog)
+    from snapdoc.gui import export_flow
+
+    monkeypatch.setattr(export_flow.QDesktopServices, "openUrl", lambda url: None)
+    window.export("json")
+    assert seen["filter"] == "JSON data (*.json)"
+    saved = tmp_path / "report.json"
+    assert saved.exists() and saved.stat().st_size > 0
+    assert (tmp_path / "images").is_dir()
+
+
+def test_export_json_without_steps_writes_nothing(monkeypatch, tmp_path, window):
+    told = []
+    from snapdoc.gui import export_flow
+
+    monkeypatch.setattr(export_flow.QMessageBox, "information", lambda *a: told.append(a[2]))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: pytest.fail("dialog must not open"))
+    window.export("json")
+    assert told == ["Capture at least one screenshot first."]
+
+
 def test_capture_error_is_shown_not_crashed(monkeypatch, window, no_dialogs):
     def refuse(*a, **k):
         raise capture.CaptureError(capture.WAYLAND_MSG)

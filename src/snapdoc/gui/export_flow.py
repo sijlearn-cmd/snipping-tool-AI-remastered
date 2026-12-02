@@ -19,6 +19,7 @@ FORMATS = {
     "pdf": (".pdf", "PDF (*.pdf)"),
     "html": (".html", "Web page (*.html)"),
     "md": (".md", "Markdown (*.md)"),
+    "json": (".json", "JSON data (*.json)"),
 }
 
 

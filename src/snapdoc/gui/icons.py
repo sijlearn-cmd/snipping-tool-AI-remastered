@@ -109,6 +109,13 @@ def _markdown(p: QPainter) -> None:  # a hash sign
     p.drawLine(8, 40, 52, 40)
 
 
+def _json(p: QPainter) -> None:  # a pair of curly braces
+    for sign, x in ((1, 24), (-1, 40)):  # left brace opens right, right brace mirrors it
+        tip, edge = x - 8 * sign, x + 4 * sign
+        p.drawPolyline(QPolygonF([QPointF(edge, 10), QPointF(x, 14), QPointF(x, 28), QPointF(tip, 32)]))
+        p.drawPolyline(QPolygonF([QPointF(tip, 32), QPointF(x, 36), QPointF(x, 50), QPointF(edge, 54)]))
+
+
 def _new(p: QPainter) -> None:
     _box(p, 10, 10, 44, 44)
     p.drawLine(32, 20, 32, 44)
@@ -148,6 +155,7 @@ _DRAWERS: dict[str, Draw] = {
     "word": _word,
     "pdf": _pdf,
     "html": _html,
+    "json": _json,
     "markdown": _markdown,
     "new": _new,
     "open": _open,

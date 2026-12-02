@@ -9,13 +9,13 @@ not only from code.
 so that I can hand my run to a script or a test-management tool in one click.
 
 ## Acceptance criteria
-- [ ] Given the main window, when it opens, then the toolbar shows a "JSON" button after "Markdown" with its own icon (curly braces) and the tooltip "Export .json plus images folder"
-- [ ] Given a session with steps, when the user clicks JSON, then the save dialog suggests `<title>.json` with the filter "JSON data (*.json)", and the saved file is the card 37 export
-- [ ] Given the user types a name without `.json`, when they save, then `.json` is added
-- [ ] Given no steps, when the user clicks JSON, then they see "Capture at least one screenshot first." and nothing is written (existing `run_export` behaviour; check it covers json)
-- [ ] Given the export folder can't be written, when the user saves, then they get the existing friendly warning (no crash, no modal left open in tests)
-- [ ] Given the User Guide, when a tester reads "Export", then it lists all five formats and says the JSON is for tools and comes with an images/ folder (and drops the stale "coming soon" line)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the main window, when it opens, then the toolbar shows a "JSON" button after "Markdown" with its own icon (curly braces) and the tooltip "Export .json plus images folder"
+- [x] Given a session with steps, when the user clicks JSON, then the save dialog suggests `<title>.json` with the filter "JSON data (*.json)", and the saved file is the card 37 export
+- [x] Given the user types a name without `.json`, when they save, then `.json` is added
+- [x] Given no steps, when the user clicks JSON, then they see "Capture at least one screenshot first." and nothing is written (existing `run_export` behaviour; check it covers json)
+- [x] Given the export folder can't be written, when the user saves, then they get the existing friendly warning (no crash, no modal left open in tests)
+- [x] Given the User Guide, when a tester reads "Export", then it lists all five formats and says the JSON is for tools and comes with an images/ folder (and drops the stale "coming soon" line)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md
