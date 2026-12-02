@@ -33,6 +33,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [21 Auto-capture on each click](21-auto-capture-on-click.md) | M | 19, 20 | Auto-capture on click |
 | [x] done | [22 HTML and Markdown export](22-html-markdown-export.md) | M | — | Export to HTML and JSON |
 | [x] done | [23 One change-note file per card](23-change-note-files.md) | S | — | — (process) |
+| [ ] in review | [24 Wire Select tool into the window](24-wire-select-tool.md) | S | 09 | Annotate |
 
 Why this order: annotation and step status finish the roadmap's Phase 1 (core evidence) first.
 UI polish and the capture extras come next; recorder mode comes last because it builds on 12, 19 and 20.

@@ -36,6 +36,8 @@ class StepFlow:
         w.steps_panel.copyCaptionRequested.connect(self.copy_caption)
         w.editor.captionEdited.connect(self.on_caption_edited)
         w.editor.annotationAdded.connect(self.on_annotation_added)
+        w.editor.annotationMoved.connect(self.on_annotation_moved)
+        w.editor.annotationDeleted.connect(self.on_annotation_deleted)
         w.editor.clearAnnotations.connect(self.on_clear_annotations)
         w.editor.resetCrop.connect(self.on_reset_crop)
         w.editor.statusChanged.connect(self.on_status_changed)
@@ -142,6 +144,19 @@ class StepFlow:
             self._set_crop(annotation)
         elif step := self.current_step():
             self.w.doc.add_annotation(step.id, annotation)
+            self.w.editor.refresh()
+            self._changed()
+
+    def on_annotation_moved(self, index: int, dx: int, dy: int) -> None:
+        if (step := self.current_step()) and 0 <= index < len(step.annotations):
+            self.w.doc.move_annotation(step.id, index, dx, dy)
+            self.w.editor.refresh()
+            self._changed()
+
+    def on_annotation_deleted(self, index: int) -> None:
+        """Remove one mark; the step and its other marks stay."""
+        if (step := self.current_step()) and 0 <= index < len(step.annotations):
+            self.w.doc.remove_annotation(step.id, index)
             self.w.editor.refresh()
             self._changed()
 

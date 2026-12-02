@@ -352,3 +352,39 @@ def test_empty_state_clears_after_first_capture(qtbot, window):
     window.capture_flow.start("full")
     qtbot.waitUntil(lambda: window.steps_panel.list.count() == 1, timeout=3000)
     assert not window.editor.preview.is_empty()
+
+
+def _step_with_marks(window):
+    from snapdoc.imaging.annotations import Box, Highlight
+
+    window.step_flow.add_image(Image.new("RGB", (400, 300)), caption="s")
+    window.steps_panel.list.setCurrentRow(0)
+    sid = window.doc.steps[0].id
+    window.doc.add_annotation(sid, Box(10, 10, 50, 40))
+    window.doc.add_annotation(sid, Highlight(100, 100, 60, 30))
+    window.editor.refresh()
+    return window.doc.steps[0]
+
+
+def test_select_move_is_applied_and_saved(window):
+    step = _step_with_marks(window)
+    window.editor.annotationMoved.emit(1, 7, -3)
+    assert (step.annotations[1].x, step.annotations[1].y) == (107, 97)
+    assert (step.annotations[0].x, step.annotations[0].y) == (10, 10)
+    marks = _session_json(window)["steps"][0]["annotations"]
+    assert len(marks) == 2 and marks[1]["x"] == 107
+
+
+def test_select_delete_removes_only_that_mark(window):
+    step = _step_with_marks(window)
+    window.editor.annotationDeleted.emit(0)
+    assert len(window.doc.steps) == 1 and len(step.annotations) == 1
+    assert step.annotations[0].x == 100
+    assert len(_session_json(window)["steps"][0]["annotations"]) == 1
+    window.editor.annotationDeleted.emit(5)  # stale index is ignored
+    assert len(step.annotations) == 1
+
+
+def test_editor_gives_marks_to_select_tool(window):
+    step = _step_with_marks(window)
+    assert window.editor.preview._marks is step.annotations
