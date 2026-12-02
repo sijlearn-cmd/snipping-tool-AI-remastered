@@ -64,6 +64,10 @@ class ReportSettings:
     test_case_id: str = ""  # e.g. "TC-104"; shown in the report (card 17)
     include_env_info: bool = True  # OS, screens and SnapDoc version in the summary (card 18)
     template: str = "standard"  # id of a ReportTemplate (snapdoc.export.templates)
+    cover_page: bool = False  # title page before the steps (card 28, ADR 0001)
+    table_of_contents: bool = False  # list of steps after the summary
+    steps_per_page: int = 1  # 1, or 2 screenshots per page
+    logo_path: str = ""  # per-report logo; overrides the template's logo
 
     def to_dict(self) -> dict:
         return asdict(self)

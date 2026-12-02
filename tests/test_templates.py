@@ -65,3 +65,78 @@ def test_settings_template_used_when_none_passed(tmp_path, sample_steps, setting
     out = tmp_path / "r.pdf"
     export_pdf(sample_steps, settings, str(out))
     assert float(PdfReader(str(out)).pages[0].mediabox.width) / 72 == pytest.approx(11.0)
+
+
+# --- card 28: layout settings and logo lookup ---
+
+
+def _png(path, size=(20, 10)):
+    from PIL import Image
+
+    Image.new("RGB", size, "red").save(path)
+    return path
+
+
+def test_report_settings_layout_defaults():
+    from snapdoc.model import ReportSettings
+
+    s = ReportSettings()
+    assert (s.cover_page, s.table_of_contents, s.steps_per_page, s.logo_path) == (False, False, 1, "")
+
+
+def test_old_settings_dict_loads_with_defaults():
+    from snapdoc.model import ReportSettings
+
+    s = ReportSettings.from_dict({"title": "Old", "template": "a4"})
+    assert s.title == "Old" and s.cover_page is False and s.steps_per_page == 1 and s.logo_path == ""
+
+
+def test_user_template_relative_logo_resolved(tmp_path):
+    import json
+
+    _png(tmp_path / "acme.png")
+    (tmp_path / "acme.json").write_text(json.dumps({"id": "acme", "logo": "acme.png"}))
+    t = templates.load_user_templates(tmp_path)["acme"]
+    assert t.logo == str((tmp_path / "acme.png").resolve())
+
+
+def test_logo_file_missing_or_not_image_returns_none(tmp_path, caplog):
+    from snapdoc.export.common import logo_file
+    from snapdoc.model import ReportSettings
+
+    fake = tmp_path / "fake.png"
+    fake.write_text("not an image")
+    (tmp_path / "folder.png").mkdir()
+    for bad in (tmp_path / "missing.png", fake, tmp_path / "folder.png"):
+        with caplog.at_level("WARNING"):
+            assert logo_file(ReportSettings(logo_path=str(bad)), templates.STANDARD) is None
+    assert "Ignoring logo" in caplog.text
+
+
+def test_settings_logo_overrides_template(tmp_path):
+    from dataclasses import replace
+
+    from snapdoc.export.common import logo_file
+    from snapdoc.model import ReportSettings
+
+    a, b = _png(tmp_path / "a.png"), _png(tmp_path / "b.png")
+    t = replace(templates.STANDARD, logo=str(a))
+    assert logo_file(ReportSettings(), t) == a
+    assert logo_file(ReportSettings(logo_path=str(b)), t) == b
+
+
+def test_logo_size_caps_width():
+    from snapdoc.export.common import logo_size_in
+
+    w, h = logo_size_in((2000, 100), 0.5, 3.0)
+    assert w == pytest.approx(3.0) and h == pytest.approx(0.15)
+    assert logo_size_in((100, 100), 0.5, 3.0) == (0.5, 0.5)
+
+
+def test_step_pages_pairs_and_odd_count():
+    from snapdoc.export.common import step_pages
+
+    assert step_pages(5, 2) == [[0, 1], [2, 3], [4]]
+    assert step_pages(3, 1) == [[0], [1], [2]]
+    assert step_pages(3, 7) == [[0], [1], [2]]
+    assert step_pages(0, 2) == []
