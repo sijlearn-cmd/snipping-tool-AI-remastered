@@ -142,3 +142,46 @@ def test_restyle_changes_only_given_fields_and_skips_missing_ones(doc):
     assert doc.steps[0].annotations[1] == Highlight(5, 5, 9, 9, color="#00ff00")
     assert not doc.restyle_annotation(sid, 2, color="#00ff00", width=7)  # Redact has neither
     assert not doc.restyle_annotation(sid, 0, color="#1e88e5")  # no change
+
+
+def test_undo_after_clear_restores_all_marks(doc):
+    s = doc.add_image(Image.new("RGB", (50, 50)))
+    for x in (1, 2, 3):
+        doc.add_annotation(s.id, Box(x, 0, 5, 5))
+    doc.clear_annotations(s.id)
+    assert s.annotations == []
+    assert doc.undo(s.id)
+    assert [m.x for m in s.annotations] == [1, 2, 3]
+
+
+def test_undo_redo_add_move_delete_and_new_edit_clears_redo(doc):
+    s = doc.add_image(Image.new("RGB", (50, 50)))
+    t = doc.add_image(Image.new("RGB", (50, 50)))
+    for x in (1, 2, 3):
+        doc.add_annotation(s.id, Box(x, 0, 5, 5))
+    doc.undo(s.id)
+    doc.undo(s.id)
+    assert len(s.annotations) == 1
+    doc.redo(s.id)
+    assert len(s.annotations) == 2
+    doc.move_annotation(s.id, 0, 10, 0)
+    assert s.annotations[0].x == 11
+    doc.undo(s.id)
+    assert s.annotations[0].x == 1
+    doc.remove_annotation(s.id, 0)
+    assert not doc.redo(s.id)  # a new edit cleared redo
+    doc.undo(s.id)
+    assert len(s.annotations) == 2
+    assert not doc.undo(t.id)  # other steps are untouched
+
+
+def test_undo_after_restyle_restores_old_colour(doc):
+    sid = doc.steps[0].id
+    doc.add_annotation(sid, Box(1, 2, 3, 4))
+    doc.restyle_annotation(sid, 0, color="#1E88E5", width=9)
+    assert doc.steps[0].annotations[0].color == "#1e88e5"
+    assert doc.undo(sid)
+    assert doc.steps[0].annotations[0] == Box(1, 2, 3, 4)  # old colour and width back
+    assert doc.redo(sid) and doc.steps[0].annotations[0].color == "#1e88e5"
+    assert not doc.restyle_annotation(sid, 0, color="#1e88e5")  # no-op leaves no undo step
+    assert doc.undo(sid) and doc.steps[0].annotations[0] == Box(1, 2, 3, 4)
