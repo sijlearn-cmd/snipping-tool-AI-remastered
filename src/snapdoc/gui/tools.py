@@ -17,7 +17,17 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from snapdoc.geometry import Rect
-from snapdoc.imaging.annotations import Annotation, Arrow, Box, Ellipse, Highlight, Line, Redact
+from snapdoc.imaging.annotations import (
+    Annotation,
+    Arrow,
+    Badge,
+    Box,
+    Ellipse,
+    Highlight,
+    Line,
+    Redact,
+    Text,
+)
 from snapdoc.imaging.operations import Crop, Operation
 
 MIN_DRAG_PX = 4  # smaller drags are treated as accidental clicks
@@ -110,12 +120,58 @@ class LineTool:
         return self.make(*line, self.style)
 
 
-Tool = RectTool | LineTool
+@dataclass
+class TextRequest:
+    """Returned by a PointTool that needs typed text: where the click was. The editor asks for the text."""
+
+    tool: PointTool
+    x: int
+    y: int
+
+    def finish(self, text: str) -> Annotation | None:
+        return self.tool.make(self.x, self.y, self.tool.style, text)
 
 
-def default_tools(style: Style | None = None) -> list[Tool]:
+@dataclass
+class PointTool:
+    """One click places a mark (badge, text). With ask_text the click returns a TextRequest instead.
+
+    `make` gets the point, the shared Style and the typed text ("" when ask_text is off); it may
+    return None (empty text creates nothing).
+    """
+
+    id: str
+    label: str
+    tip: str
+    make: Callable[[int, int, Style, str], Annotation | None]
+    ask_text: bool = False
+    style: Style = field(default_factory=Style)
+    _at: tuple[float, float] | None = field(default=None, init=False)
+
+    def press(self, x: float, y: float) -> None:
+        self._at = (x, y)
+
+    def move(self, x: float, y: float, snap: bool = False) -> None:
+        pass  # nothing to drag
+
+    def current_rect(self) -> Rect | None:
+        return None
+
+    def release(self, x: float, y: float, snap: bool = False) -> Annotation | TextRequest | None:
+        if self._at is None:
+            return None
+        self._at = None
+        point = round(x), round(y)
+        return TextRequest(self, *point) if self.ask_text else self.make(*point, self.style, "")
+
+
+Tool = RectTool | LineTool | PointTool
+
+
+def default_tools(style: Style | None = None, next_number: Callable[[], int] | None = None) -> list[Tool]:
     """A fresh set of tools sharing one Style (tools keep drag state, so each editor gets its own)."""
     st = style or Style()
+    number = next_number or (lambda: 1)  # the editor passes "next badge number of the current step"
     return [
         RectTool(
             "highlight",
@@ -166,6 +222,21 @@ def default_tools(style: Style | None = None) -> list[Tool]:
             "Arrow",
             "Drag to point at something (Shift = straight)",
             lambda x1, y1, x2, y2, s: Arrow(x1, y1, x2, y2, color=s.color, width=s.width),
+            style=st,
+        ),
+        PointTool(
+            "badge",
+            "Badge",
+            "Click to place the next numbered badge (1, 2, 3...)",
+            lambda x, y, s, _t: Badge(x, y, number(), color=s.color),
+            style=st,
+        ),
+        PointTool(
+            "text",
+            "Text",
+            "Click, type a label, Enter to place it (Esc cancels)",
+            lambda x, y, s, t: Text(x, y, t.strip(), color=s.color) if t.strip() else None,
+            ask_text=True,
             style=st,
         ),
     ]

@@ -22,7 +22,7 @@ import math
 from dataclasses import dataclass
 from typing import ClassVar
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from snapdoc.imaging.registry import Registry, Serializable, Unknown
 
@@ -170,6 +170,66 @@ class ClickMarker(Annotation):
         layer.ellipse((self.x - r, self.y - r, self.x + r, self.y + r), outline=rgba, width=ring)
         dot = max(2, r // 4)
         layer.ellipse((self.x - dot, self.y - dot, self.x + dot, self.y + dot), fill=rgba)
+
+
+FONT_NAMES = ("DejaVuSans.ttf", "Arial.ttf", "arial.ttf")
+
+
+def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """DejaVu Sans or Arial if installed, else Pillow's built-in font (same everywhere we draw text)."""
+    for name in FONT_NAMES:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            pass
+    return ImageFont.load_default(size)
+
+
+@ANNOTATIONS.register
+@dataclass
+class Badge(Annotation):
+    """A filled circle with a white number, centred on (x, y): "click (1), then (2)"."""
+
+    kind: ClassVar[str] = "badge"
+    x: int
+    y: int
+    number: int
+    color: str = "#E53935"
+    size: int = 28  # circle diameter in screenshot pixels
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        r = self.size / 2
+        layer.ellipse((self.x - r, self.y - r, self.x + r, self.y + r), fill=hex_to_rgba(self.color))
+        label = str(self.number)
+        font = load_font(round(self.size * (0.6 if len(label) == 1 else 0.45)))
+        layer.text((self.x, self.y), label, fill=(255, 255, 255, 255), font=font, anchor="mm")
+
+
+@ANNOTATIONS.register
+@dataclass
+class Text(Annotation):
+    """A text label with its top-left corner at (x, y), on a semi-opaque white box so it reads anywhere."""
+
+    kind: ClassVar[str] = "text"
+    x: int
+    y: int
+    text: str
+    color: str = "#E53935"
+    size: int = 20  # font size in screenshot pixels
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        if not self.text.strip():
+            return  # empty text draws nothing
+        font, pad = load_font(self.size), max(3, self.size // 4)
+        left, top, right, bottom = layer.textbbox((self.x + pad, self.y + pad), self.text, font=font)
+        layer.rectangle((self.x, self.y, right + pad, bottom + pad), fill=(255, 255, 255, 210))
+        layer.text((self.x + pad, self.y + pad), self.text, fill=hex_to_rgba(self.color), font=font)
+
+
+def next_badge_number(annotations: list[Annotation | Unknown]) -> int:
+    """1 for the first badge, then one more than the highest badge number already placed."""
+    numbers = [a.number for a in annotations if isinstance(a, Badge)]
+    return max(numbers, default=0) + 1
 
 
 REDACT_MODES = ("pixelate", "blur", "black")
