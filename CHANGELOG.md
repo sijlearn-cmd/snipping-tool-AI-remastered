@@ -10,6 +10,12 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Redact tool:** hide sensitive data with pixelate, blur or black-out. Reports contain only the
+  hidden version; the original PNG is untouched.
+- **Icon toolbar:** toolbar buttons show a simple icon with the text underneath; tooltips include
+  the shortcut (e.g. "Capture the whole screen (F9)"). Icons re-colour when you switch theme.
+- **Environment details in reports:** OS, screen sizes and SnapDoc/Python version appear in the
+  summary table (setting "Include OS, screens and SnapDoc version", on by default; no host or user name).
 - **Click-location marker:** a green ring-and-dot mark (`ClickMarker`) and
   `geometry.screen_to_image` to place a desktop click on a screenshot, including monitors left of
   the main one and high-DPI screens. Building block for auto-capture on click (card 21).

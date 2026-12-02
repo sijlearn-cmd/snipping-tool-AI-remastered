@@ -236,6 +236,31 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   not the problem. That trap has a name: **Goodhart's law** — "when a measure becomes a target,
   it stops being a good measure."
 
+## 24. Non-destructive redaction (card 08)
+- A redaction is stored as data (`Redact(x, y, w, h, mode)`) and applied only when rendering, so the
+  original screenshot file never changes.
+- **`apply` vs `draw`:** most annotations paint on a transparent layer. Redaction must change the
+  screenshot's own pixels, so an annotation may have an optional `apply(img)` step that `draw_all` runs first.
+- **Pixelate:** shrink the area to 1/12 size, then enlarge with NEAREST, which leaves big blocks.
+  **Blur:** Gaussian blur. **Black:** solid fill.
+- **Clamping:** rectangles are cut to the image bounds, so a redaction at the edge (or outside) can't crash.
+  Unknown modes fall back to pixelate so data is never left visible by mistake.
+
+## 25. Icons drawn in code (card 03)
+- `gui/icons.py` paints each icon with `QPainter` (lines, boxes, polygons) onto a transparent picture:
+  no image files, no new dependency.
+- The icon colour is the theme's `text` token, so it is dark on the light theme and light on the dark
+  theme; `retint()` redraws them after the theme button is pressed.
+- **Data-driven toolbar:** a button's icon is just `ActionSpec.icon="name"`.
+
+## 26. Environment details and privacy by design (card 18)
+- `env_info.py` only gathers facts (no Qt), so it is tested without a window.
+- Only `platform.system()`/`release()` are used, never `platform.node()` (the host name): a report
+  that gets emailed shouldn't leak who or where it came from.
+- **Graceful failure:** if the monitor query fails, that row is left out instead of crashing the export.
+- **Backwards-compatible settings:** `ReportSettings.from_dict` ignores missing keys, so old sessions
+  get the default `True`.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
