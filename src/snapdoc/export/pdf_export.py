@@ -21,6 +21,7 @@ from snapdoc.export.common import (
     step_pages,
     step_status,
 )
+from snapdoc.export.pdf_parts import STEP_STYLE, contents_doc_class, contents_flowables, write_step_marks
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
 
@@ -84,6 +85,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             super().save()
 
         def _decorate(self, total):
+            write_step_marks(self)
             on_cover = s.cover_page and self._pageNumber == 1  # type: ignore[attr-defined]
             # Translucent watermark (drawn over the page, so keep it light)
             if s.watermark_on and s.watermark_text.strip():
@@ -129,12 +131,13 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
         "T", parent=styles["Title"], alignment=0, fontSize=24, spaceAfter=14, fontName=bold, textColor=accent
     )
     h_st = ParagraphStyle(
-        "H", parent=styles["Heading2"], fontSize=14, spaceAfter=4, fontName=bold, textColor=accent
+        STEP_STYLE, parent=styles["Heading2"], fontSize=14, spaceAfter=4, fontName=bold, textColor=accent
     )
     small = ParagraphStyle("S", parent=styles["Normal"], fontSize=8.5, textColor=colors.HexColor(t.muted))
     body = ParagraphStyle("B", parent=styles["Normal"], fontName=t.font_pdf)
 
-    doc = SimpleDocTemplate(
+    toc_on = s.table_of_contents and bool(steps)
+    doc = (contents_doc_class() if toc_on else SimpleDocTemplate)(
         out_path,
         pagesize=(page_w, page_h),
         leftMargin=margin,
@@ -175,6 +178,9 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     if s.description:
         story += [Spacer(1, 14), Paragraph(escape(s.description).replace("\n", "<br/>"), body)]
 
+    if toc_on:
+        story += contents_flowables(bold, t.accent, t.muted)
+
     per_page = 2 if s.steps_per_page == 2 else 1
     # Two per page: each step gets half the height (minus the gap); one per page: the whole page.
     box_h = (image_box[1] - 1.1 - t.pair_gap_in) / 2 if per_page == 2 else image_box[1]
@@ -207,5 +213,8 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
                 story.append(Spacer(1, t.pair_gap_in * inch))
             story.append(step_block(i))
 
-    doc.build(story, canvasmaker=NumberedCanvas)
+    if toc_on:
+        doc.multiBuild(story, canvasmaker=NumberedCanvas)  # extra passes fill in the real page numbers
+    else:
+        doc.build(story, canvasmaker=NumberedCanvas)
     return out_path

@@ -1,5 +1,7 @@
 """PDF export: open the generated file with pypdf and check its contents."""
 
+import re
+
 import pytest
 from pypdf import PdfReader
 
@@ -220,3 +222,77 @@ def test_one_per_page_unchanged(tmp_path, make_png, settings):
     settings.steps_per_page = 1
     pdf = _build(tmp_path, _steps(make_png, 4), settings)
     assert len(pdf.pages) == 1 + 4
+
+
+def _toc_build(tmp_path, steps, settings):
+    settings.table_of_contents = True
+    return _build(tmp_path, steps, settings)
+
+
+def _titles(items):
+    out = []
+    for it in items:
+        out += [it.title] if not isinstance(it, list) else _titles(it)
+    return out
+
+
+def _toc_page(text, heading):
+    """The page number of a contents entry. pypdf extracts each right-aligned number just
+    before its heading text, so we read the digits that come right before the heading."""
+    m = re.search(r"(\d+)\s+" + re.escape(heading), text)
+    assert m, heading
+    return int(m.group(1))
+
+
+def test_contents_page_lists_steps_with_pages(tmp_path, sample_steps, settings):
+    pdf = _toc_build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 2 + len(sample_steps)  # cover + contents + steps
+    text = pdf.pages[1].extract_text()
+    assert "Contents" in text
+    for n in (1, 2, 3):
+        step_page = n + 2  # steps start on page 3
+        assert f"Step {n}" in pdf.pages[step_page - 1].extract_text()
+        assert _toc_page(text, f"Step {n}") == step_page
+    assert "Page 2 of 5" in text
+
+
+def test_outline_has_one_bookmark_per_step(tmp_path, sample_steps, settings):
+    pdf = _toc_build(tmp_path, sample_steps, settings)
+    marks = pdf.outline
+    assert len(marks) == len(sample_steps)
+    for n, mark in enumerate(marks, 1):
+        assert mark.title.startswith(f"Step {n}")
+        assert pdf.get_destination_page_number(mark) == n + 1  # zero-based page index
+
+
+def test_long_contents_page_numbers_correct(tmp_path, sample_steps, settings):
+    steps = [Step(sample_steps[0].image_path, caption=f"Check number {i}") for i in range(1, 61)]
+    pdf = _toc_build(tmp_path, steps, settings)
+    total = len(pdf.pages)
+    assert total == 63  # cover + 2 contents pages + 60 steps
+    text = pdf.pages[1].extract_text() + pdf.pages[2].extract_text()
+    assert _toc_page(text, "Step 60: Check number 60") == total
+    assert _toc_page(text, "Step 1: Check number 1") == 4
+    assert "Step 60" in pdf.pages[62].extract_text()
+    assert f"Page {total} of {total}" in pdf.pages[-1].extract_text()
+
+
+def test_contents_escapes_caption(tmp_path, sample_steps, settings):
+    sample_steps[0].caption = "Fish & <chips>"
+    pdf = _toc_build(tmp_path, sample_steps, settings)
+    assert "Step 1: Fish & <chips>" in pdf.pages[1].extract_text()
+    assert "Fish & <chips>" in _titles(pdf.outline)[0]
+
+
+def test_no_contents_without_steps(tmp_path, settings):
+    pdf = _toc_build(tmp_path, [], settings)
+    assert len(pdf.pages) == 1
+    assert "Contents" not in pdf.pages[0].extract_text()
+
+
+def test_contents_off_unchanged(tmp_path, sample_steps, settings):
+    settings.table_of_contents = False
+    pdf = _build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 1 + len(sample_steps)
+    assert "Contents" not in pdf.pages[1].extract_text()
+    assert f"Page {len(pdf.pages)} of {len(pdf.pages)}" in pdf.pages[-1].extract_text()

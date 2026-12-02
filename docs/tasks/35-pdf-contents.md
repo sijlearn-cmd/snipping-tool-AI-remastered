@@ -8,13 +8,13 @@
 jump to any step in a long PDF report.
 
 ## Acceptance criteria
-- [ ] Given `table_of_contents` on and 3 steps, when I export PDF, then a "Contents" page lists the 3 step headings with their real page numbers
-- [ ] Given the PDF is opened, when I look at the bookmarks (outline), then there is one per step pointing at its page
-- [ ] Given 60 steps, when I export PDF, then the contents may run over 2 pages and the page numbers are still correct (reportlab `multiBuild`)
-- [ ] Given a caption with `<` or `&`, when I export PDF, then the contents entry shows it correctly (escaped)
-- [ ] Given `table_of_contents` on and 0 steps, when I export PDF, then no contents page is written
-- [ ] Given `table_of_contents` off, when I export PDF, then the page count is unchanged and "Page X of Y" is still right
-- [ ] ruff, ruff format, mypy, pytest pass; `pdf_export.py` stays under 300 lines
+- [x] Given `table_of_contents` on and 3 steps, when I export PDF, then a "Contents" page lists the 3 step headings with their real page numbers
+- [x] Given the PDF is opened, when I look at the bookmarks (outline), then there is one per step pointing at its page
+- [x] Given 60 steps, when I export PDF, then the contents may run over 2 pages and the page numbers are still correct (reportlab `multiBuild`)
+- [x] Given a caption with `<` or `&`, when I export PDF, then the contents entry shows it correctly (escaped)
+- [x] Given `table_of_contents` on and 0 steps, when I export PDF, then no contents page is written
+- [x] Given `table_of_contents` off, when I export PDF, then the page count is unchanged and "Page X of Y" is still right
+- [x] ruff, ruff format, mypy, pytest pass; `pdf_export.py` stays under 300 lines
 
 ## Files to read
 - CLAUDE.md
