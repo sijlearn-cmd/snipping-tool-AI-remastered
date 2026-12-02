@@ -92,6 +92,37 @@ class StepFlow:
             except Exception as e:
                 QMessageBox.warning(self.w, APP_NAME, f"Couldn't import {f}:\n{e}")
 
+    def duplicate_selected(self) -> None:
+        """Copy the selected step (caption, notes, marks) right below it."""
+        if step := self.current_step():
+            try:
+                twin = self.w.doc.duplicate(step.id)
+            except OSError as e:
+                QMessageBox.critical(self.w, APP_NAME, f"Couldn't duplicate the step:\n{e}")
+                return
+            self.refresh(twin.id)
+            self.w.save_session()
+
+    def replace_selected_image(self) -> None:
+        """Pick an image file to replace the selected step's screenshot; caption and notes stay."""
+        step = self.current_step()
+        if not step:
+            return
+        f, _ = QFileDialog.getOpenFileName(
+            self.w, "Replace screenshot", str(Path.home()), "Images (*.png *.jpg *.jpeg *.bmp)"
+        )
+        if not f:
+            return
+        try:
+            with Image.open(f) as im:
+                self.w.doc.replace_image(step.id, im.convert("RGB"))
+        except Exception as e:
+            QMessageBox.warning(self.w, APP_NAME, f"Couldn't replace the screenshot with {f}:\n{e}")
+            return
+        self.refresh(step.id)
+        self.w.editor.set_step(step)
+        self.w.save_session()
+
     # ---------- order and removal ----------
     def move_selected(self, delta: int) -> None:
         sid = self.w.steps_panel.current_id()

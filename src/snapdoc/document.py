@@ -7,6 +7,7 @@ easy to test, and lets a future undo/redo or a web UI reuse it unchanged.
 
 from __future__ import annotations
 
+import copy
 from dataclasses import fields, replace
 from pathlib import Path
 from typing import Any, cast
@@ -19,7 +20,7 @@ from snapdoc.history import History
 from snapdoc.imaging.annotations import Annotation, next_badge_number
 from snapdoc.imaging.hit import moved
 from snapdoc.imaging.operations import Operation
-from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
+from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step, new_id
 
 
 class Document:
@@ -71,6 +72,36 @@ class Document:
         step = Step(str(path), caption)
         self.steps.append(step)
         return step
+
+    def duplicate(self, step_id: str) -> Step:
+        """Insert a copy right after the step: new id, copied PNG, same caption, marks, operations and notes."""
+        src = self.get(step_id)
+        with Image.open(src.image_path) as im:
+            path = session.save_image(self.folder, im)  # PNG is lossless, so the copy is pixel-identical
+        twin = replace(
+            src,
+            image_path=str(path),
+            id=new_id(),
+            annotations=copy.deepcopy(src.annotations),
+            operations=copy.deepcopy(src.operations),
+            extra=copy.deepcopy(src.extra),
+        )
+        self.steps.insert(self.index(step_id) + 1, twin)
+        return twin
+
+    def replace_image(self, step_id: str, img: Image.Image) -> None:
+        """Swap the screenshot, keeping caption, status, notes and position.
+
+        Marks are cleared when the new image has a different size (their pixels no longer apply).
+        The old PNG stays on disk as a backup, like removed steps.
+        """
+        step = self.get(step_id)
+        with Image.open(step.image_path) as old:
+            same_size = old.size == img.size
+        step.image_path = str(session.save_image(self.folder, img))
+        if not same_size:
+            self.history.forget(step_id)
+            step.annotations = []
 
     def remove(self, step_ids: list[str]) -> None:
         """Remove steps from the report. Their PNG files stay on disk as a backup."""
