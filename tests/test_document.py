@@ -98,3 +98,17 @@ def test_status_and_notes_survive_save_and_reopen(doc):
     assert again.get(sid).extra == {"status": "blocked", "expected": "Login works"}
     assert again.settings.test_case_id == "TC-7"
     assert again.steps[0].extra == {}  # untouched steps have no status
+
+
+def test_next_badge_number_counts_per_step_and_survives_reopen(doc):
+    from snapdoc.imaging.annotations import Badge
+
+    a, b = doc.steps[0].id, doc.steps[1].id
+    assert doc.next_badge_number(a) == 1
+    doc.add_annotation(a, Badge(1, 1, doc.next_badge_number(a)))
+    doc.add_annotation(a, Badge(2, 2, doc.next_badge_number(a)))
+    assert doc.next_badge_number(a) == 3
+    assert doc.next_badge_number(b) == 1  # numbering is per step
+    doc.save()
+    reopened = Document.open(doc.folder)
+    assert reopened.next_badge_number(a) == 3

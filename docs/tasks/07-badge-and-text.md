@@ -2,7 +2,7 @@
 
 **Why:** Badges link picture and caption ("click ①, then ②"); text labels explain a value inline.
 
-**Size:** M  ·  **Depends on:** card 06  ·  **Roadmap item:** Annotate
+**Status:** done  ·  **Size:** M  ·  **Depends on:** card 06  ·  **Roadmap item:** Annotate
 
 ## Files to read
 - CLAUDE.md
@@ -22,10 +22,10 @@
 3. Fonts: try DejaVuSans/Arial, fall back to Pillow's default (as in `samples/make_sample.py`).
 
 ## Acceptance criteria
-- [ ] Badges number 1, 2, 3… per step and continue after reopening
-- [ ] Text looks the same in the preview and the export
-- [ ] Empty text creates nothing
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] Badges number 1, 2, 3… per step and continue after reopening
+- [x] Text looks the same in the preview and the export
+- [x] Empty text creates nothing
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: round trip; badge pixel colour; text box drawn.

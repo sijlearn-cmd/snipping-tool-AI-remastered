@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 from snapdoc import session
-from snapdoc.imaging.annotations import Annotation
+from snapdoc.imaging.annotations import Annotation, next_badge_number
 from snapdoc.imaging.operations import Operation
 from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
 
@@ -92,6 +92,10 @@ class Document:
 
     def add_annotation(self, step_id: str, annotation: Annotation) -> None:
         self.get(step_id).annotations.append(annotation)
+
+    def next_badge_number(self, step_id: str) -> int:
+        """The number the next step badge on this step should show (1, 2, 3...; saved with the marks)."""
+        return next_badge_number(self.get(step_id).annotations)
 
     def clear_annotations(self, step_id: str) -> None:
         self.get(step_id).annotations.clear()

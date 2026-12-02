@@ -233,3 +233,39 @@ def test_crop_round_trips_through_save_and_load(step, tmp_path):
     step.operations = [Crop(1, 2, 3, 4), Resize(max_width=50)]
     back = step_from_dict(step_to_dict(step), tmp_path)
     assert back.operations == [Crop(1, 2, 3, 4), Resize(max_width=50)]
+
+
+def test_badge_is_a_filled_circle_with_white_number(tmp_path):
+    from snapdoc.imaging.annotations import Badge
+
+    p = tmp_path / "b.png"
+    Image.new("RGB", (100, 100), "white").save(p)
+    s = Step(str(p), annotations=[Badge(50, 50, 7, color="#FF0000", size=40)])
+    img = render_step(s)
+    assert img.getpixel((50 - 17, 50 - 3)) == (255, 0, 0)  # inside the circle, away from the digit
+    assert img.getpixel((5, 5)) == (255, 255, 255)  # outside stays untouched
+    centre = [img.getpixel((x, y)) for x in range(44, 57) for y in range(42, 59)]
+    assert (255, 255, 255) in centre  # the white digit
+
+
+def test_text_draws_a_box_and_empty_text_draws_nothing(tmp_path):
+    from snapdoc.imaging.annotations import Text
+
+    p = tmp_path / "t.png"
+    Image.new("RGB", (200, 100), "black").save(p)
+    s = Step(str(p), annotations=[Text(10, 10, "Hello", color="#00FF00")])
+    img = render_step(s)
+    assert img.getpixel((11, 11)) != (0, 0, 0)  # semi-opaque background box
+    assert img.getpixel((150, 80)) == (0, 0, 0)
+    s.annotations = [Text(10, 10, "   ")]
+    assert render_step(s).getpixel((11, 11)) == (0, 0, 0)
+
+
+@pytest.mark.parametrize("ann_kind", ["badge", "text"])
+def test_badge_and_text_round_trip(ann_kind):
+    from snapdoc.imaging.annotations import Badge, Text
+
+    ann = Badge(5, 6, 3, color="#112233", size=30) if ann_kind == "badge" else Text(5, 6, "hi", size=18)
+    data = ann.to_dict()
+    assert data["kind"] == ann_kind
+    assert ANNOTATIONS.from_dict(data) == ann
