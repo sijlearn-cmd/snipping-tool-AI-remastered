@@ -21,10 +21,10 @@
 2. Collected once at export time; if a monitor query fails, leave that row out.
 
 ## Acceptance criteria
-- [ ] The summary table shows OS, screens and SnapDoc version
-- [ ] Unticking the setting removes them
-- [ ] Old sessions load (default True)
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] The summary table shows OS, screens and SnapDoc version
+- [x] Unticking the setting removes them
+- [x] Old sessions load (default True)
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_env_info.py` with monkeypatched `platform`; `tests/test_export_docx.py`: rows present/absent.

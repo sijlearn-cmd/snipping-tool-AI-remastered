@@ -22,10 +22,10 @@
 4. Icons re-tint when the theme changes.
 
 ## Acceptance criteria
-- [ ] Every toolbar button shows an icon and a tooltip
-- [ ] Icons are visible in light and dark themes
-- [ ] Existing toolbar tests still pass
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] Every toolbar button shows an icon and a tooltip
+- [x] Icons are visible in light and dark themes
+- [x] Existing toolbar tests still pass
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_gui.py`: every `MAIN_TOOLBAR` spec has an icon and its QAction's icon is not null.

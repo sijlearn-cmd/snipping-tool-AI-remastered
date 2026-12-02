@@ -17,7 +17,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Task cards:* Cards [05](docs/tasks/05-ellipse-line-arrow.md), [06](docs/tasks/06-colour-width-picker.md), [07](docs/tasks/07-badge-and-text.md), [09](docs/tasks/09-select-move-delete.md), [10](docs/tasks/10-restyle-selected.md), [11](docs/tasks/11-undo-redo-marks.md).
   Mark what matters on a screenshot. *Why:* reviewers shouldn't have to hunt for the button or error
   the step is about. *Done so far:* Highlight and Box tools, Clear marks (0.3.0); Ellipse, Line, Arrow (card 05); colour swatches, recent colours, highlight colour and width (card 06). Recipe: ARCHITECTURE.md.
-- [ ] **Redact/blur sensitive data** (M)
+- [x] **Redact/blur sensitive data** (M)
   *Task cards:* Card [08](docs/tasks/08-blur-redact.md).
   Black out or blur passwords, personal data, tokens. *Why:* evidence often goes to people who
   must not see customer or credential data; needed for GDPR/compliance.
@@ -35,10 +35,10 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 ## Phase 1b - Modern UI and small capture wins
 - [x] **Zoom and pan the preview** (S): card [01](docs/tasks/01-zoom-pan.md)
 - [ ] **Light/dark theme, icon toolbar, collapsible settings, empty state** (S×3):
-  cards [02](docs/tasks/02-light-dark-theme.md) ✓ theme done, [03](docs/tasks/03-icon-toolbar.md), [04](docs/tasks/04-layout-empty-state.md)
+  cards [02](docs/tasks/02-light-dark-theme.md) ✓ theme done, [03](docs/tasks/03-icon-toolbar.md) ✓ icons done, [04](docs/tasks/04-layout-empty-state.md)
 - [ ] **Repeat last region, copy to clipboard, crop** (S×3):
   cards [13](docs/tasks/13-repeat-last-region.md), [14](docs/tasks/14-copy-to-clipboard.md), [15](docs/tasks/15-crop-operation.md)
-- [ ] **Environment details (OS, screens, version) in the report** (S): card [18](docs/tasks/18-environment-info.md)
+- [x] **Environment details (OS, screens, version) in the report** (S): card [18](docs/tasks/18-environment-info.md)
 
 ## Phase 2 - Faster capture
 - [ ] **Auto-capture on click** (L)
