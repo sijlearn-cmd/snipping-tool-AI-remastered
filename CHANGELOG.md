@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **JSON export:** export a report as a `.json` file plus an `images/` folder, for scripts and other tools to read (format: ADR 0002, schema version 1). Marks are counted, never written out, and no host name, user name or file paths are included.
+- **Export JSON button:** a "JSON" button after Markdown in the toolbar saves the run as a `.json` file plus an `images/` folder, for scripts and test-management tools. The User Guide now lists all five export formats.
+- **snapdoc-report --format:** the folder-to-report command now accepts `--format docx|pdf|html|md|json` (every exporter); `--pdf` still works and cannot be combined with `--format`.
 - **Report layout settings (data only):** reports can now remember a cover page, contents list, 1 or 2 screenshots per page and a logo (per report or per template). Nothing looks different yet; the exporters pick these up in the next cards.
 - **Word logo and cover page:** the Word report shows your logo at the left of every page header, and with "cover page" on, page 1 holds a large logo, the title, summary table and description with no header or footer. A missing or broken logo file is skipped, never an error.
 - **PDF logo and cover page:** the PDF report now shows your logo in the header of every page, and with "cover page" on, page 1 becomes a branded cover (large logo, title, summary, description) with no header, footer or page number.

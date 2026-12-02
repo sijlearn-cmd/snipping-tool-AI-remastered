@@ -1,6 +1,6 @@
 # 0002. JSON report format (schema version 1)
 
-- Status: proposed            (proposed → accepted when the owner merges; later "superseded by NNNN")
+- Status: accepted            (proposed → accepted when the owner merges; later "superseded by NNNN")
 - Date: 2026-12-02
 - Decided by: owner, with the BA agent (grooming of the JSON part of "Export to HTML and JSON", cards 37-39)
 

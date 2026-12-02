@@ -69,9 +69,9 @@ Design: [ADR 0002](../adr/0002-json-report-format.md) (schema version 1, images/
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [37 JSON export (exporter only)](37-json-export.md) | S | — | Export to HTML and JSON |
-| [ ] todo | [38 Export JSON button and save dialog](38-json-export-button.md) | S | 37 | Export to HTML and JSON |
-| [ ] todo | [39 CLI: `--format` option](39-cli-format-option.md) | S | 37 | Export to HTML and JSON |
+| [x] done | [37 JSON export (exporter only)](37-json-export.md) | S | — | Export to HTML and JSON |
+| [x] done | [38 Export JSON button and save dialog](38-json-export-button.md) | S | 37 | Export to HTML and JSON |
+| [x] done | [39 CLI: `--format` option](39-cli-format-option.md) | S | 37 | Export to HTML and JSON |
 
 Why this order: 37 adds the exporter and registers it in `EXPORTERS`; 38 (GUI + User Guide) and 39
 (CLI + README) only wire it up and share no file, so they run in parallel after 37.
