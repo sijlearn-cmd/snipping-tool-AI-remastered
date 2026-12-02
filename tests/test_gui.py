@@ -441,3 +441,19 @@ def test_bar_shows_selected_mark_then_returns_to_style(window):
     window.editor.preview.tool.selected = None
     window.editor.sync_colour_bar()
     assert bar.width_spin.isEnabled()
+
+
+def test_duplicate_and_replace_actions(window, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+
+    window.step_flow.add_image(Image.new("RGB", (50, 50)), caption="first")
+    window.steps_panel.list.setCurrentRow(0)
+    window.actions["duplicate"].trigger()
+    assert [s.caption for s in window.doc.steps] == ["first", "first"]
+    assert window.step_flow.current_step().id == window.doc.steps[1].id
+    png = tmp_path / "new.png"
+    Image.new("RGB", (20, 20), "red").save(png)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(png), ""))
+    window.actions["replace_image"].trigger()
+    assert Image.open(window.doc.steps[1].image_path).size == (20, 20)
+    assert window.doc.steps[1].caption == "first"

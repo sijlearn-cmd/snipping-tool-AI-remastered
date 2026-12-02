@@ -1,5 +1,7 @@
 """Document: the Qt-free rules for adding, ordering and editing steps."""
 
+from pathlib import Path
+
 import pytest
 from PIL import Image
 
@@ -185,3 +187,57 @@ def test_undo_after_restyle_restores_old_colour(doc):
     assert doc.redo(sid) and doc.steps[0].annotations[0].color == "#1e88e5"
     assert not doc.restyle_annotation(sid, 0, color="#1e88e5")  # no-op leaves no undo step
     assert doc.undo(sid) and doc.steps[0].annotations[0] == Box(1, 2, 3, 4)
+
+
+def test_duplicate_inserts_independent_copy_right_after(doc):
+    first = doc.steps[0]
+    doc.add_annotation(first.id, Box(5, 5, 20, 20))
+    doc.set_status(first.id, "fail")
+    doc.set_note(first.id, "actual", "boom")
+    copy = doc.duplicate(first.id)
+    assert doc.ids()[:3] == [first.id, copy.id, doc.steps[2].id]
+    assert captions(doc) == ["a", "a", "b", "c"]
+    assert copy.id != first.id
+    assert copy.image_path != first.image_path
+    assert Path(copy.image_path).exists()
+    assert len(copy.annotations) == 1
+    assert copy.extra == first.extra
+    # edits to the copy leave the original alone
+    doc.set_caption(copy.id, "changed")
+    doc.set_note(copy.id, "actual", "other")
+    doc.add_annotation(copy.id, Box(1, 1, 5, 5))
+    assert first.caption == "a"
+    assert first.extra["actual"] == "boom"
+    assert len(first.annotations) == 1
+
+
+def test_replace_image_keeps_caption_status_notes(doc):
+    s = doc.steps[1]
+    doc.set_status(s.id, "pass")
+    doc.set_note(s.id, "expected", "ok")
+    old_path = s.image_path
+    doc.add_annotation(s.id, Box(5, 5, 20, 20))
+    doc.replace_image(s.id, Image.new("RGB", (80, 60), "red"))
+    assert s.caption == "b"
+    assert s.extra["status"] == "pass" and s.extra["expected"] == "ok"
+    assert s.image_path != old_path and Path(old_path).exists()  # old PNG stays as a backup
+    assert s.annotations == []  # size changed: marks no longer fit
+    assert doc.index(s.id) == 1
+
+
+def test_replace_image_same_size_keeps_marks(doc):
+    s = doc.steps[0]
+    doc.add_annotation(s.id, Box(5, 5, 20, 20))
+    doc.replace_image(s.id, Image.new("RGB", (40, 30), "blue"))
+    assert len(s.annotations) == 1
+
+
+def test_duplicate_and_replace_survive_save_and_reopen(doc):
+    first = doc.steps[0]
+    copy = doc.duplicate(first.id)
+    doc.replace_image(copy.id, Image.new("RGB", (10, 10)))
+    doc.save()
+    again = Document.open(doc.folder)
+    assert again.ids() == doc.ids()
+    assert Image.open(again.get(copy.id).image_path).size == (10, 10)
+    assert Image.open(again.get(first.id).image_path).size == (40, 30)

@@ -54,6 +54,10 @@ MAIN_TOOLBAR = [
         checkable=True,
     ),
     ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
+    ActionSpec("duplicate", "Duplicate", "Copy the selected step just below it", icon="new"),
+    ActionSpec(
+        "replace_image", "Replace", "Replace the selected step's screenshot from a file", icon="import"
+    ),
     ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
     ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),
     ActionSpec("delete", "Delete", "Remove selected step(s) (Del)", icon="delete"),
@@ -112,6 +116,8 @@ class MainWindow(QMainWindow):
             "capture_window": lambda: self.capture_flow.start("window"),
             "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
             "import": lambda: self.step_flow.import_images(),
+            "duplicate": lambda: self.step_flow.duplicate_selected(),
+            "replace_image": lambda: self.step_flow.replace_selected_image(),
             "move_up": lambda: self.move_selected(-1),
             "move_down": lambda: self.move_selected(1),
             "delete": self.steps_panel_delete,

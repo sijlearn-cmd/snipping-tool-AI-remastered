@@ -2,7 +2,7 @@
 
 **Why:** Fix a bad capture without losing the caption, notes, marks and position.
 
-**Status:** todo  ·  **Role:** backend + frontend  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Duplicate a step; replace a step's image
+**Status:** done  ·  **Role:** backend + frontend  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Duplicate a step; replace a step's image
 
 ## Files to read
 - CLAUDE.md, src/snapdoc/document.py (`add_image`, `remove`, `move`), src/snapdoc/session.py (PNG storage)
@@ -16,7 +16,7 @@
 3. Wire both in `step_flow.py` (replace = Region capture or file pick); the window only wires.
 
 ## Acceptance criteria
-- [ ] Duplicate appears directly below, edits to the copy don't change the original
-- [ ] Replace keeps caption, status and notes
-- [ ] Both survive save + reopen
-- [ ] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
+- [x] Duplicate appears directly below, edits to the copy don't change the original
+- [x] Replace keeps caption, status and notes
+- [x] Both survive save + reopen
+- [x] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
