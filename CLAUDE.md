@@ -90,9 +90,10 @@ Gotchas:
 - Run ruff, ruff format, mypy and pytest before every push, and add or update tests for every change.
 - Work in small commits on a branch and open a pull request; never push directly to main.
 - Keep progress messages short. End with a 3-5 line summary: what changed, how to try it, what's next.
-- When done, tick the card (in the card and `docs/tasks/README.md`) and the item in ROADMAP.md,
-  add a line to CHANGELOG.md, add anything new about the
-  project to this file (briefly), and add new concepts to LEARNING.md.
+- When done, tick the card's own acceptance criteria and write `changes/<card>.md` (format in
+  `changes/README.md`): its CHANGELOG line and any new concept for LEARNING.md. Do not edit CHANGELOG.md,
+  LEARNING.md, ROADMAP.md or the board: the manager session ticks them after merging and runs
+  `python scripts/fold_changes.py` after a round. Add anything new about the project to this file (briefly).
 - Merging: the owner allows a manager session to merge card PRs one at a time (merge train) when every
   check is green, including the Windows build, and there are no conflicts; it stops and asks on anything else.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me

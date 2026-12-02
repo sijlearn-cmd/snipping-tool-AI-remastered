@@ -34,5 +34,5 @@ Work on docs/tasks/11-undo-redo-marks.md (SnapDoc). Follow CLAUDE.md's session r
 Read only CLAUDE.md and the files under "Files to read" on that card.
 Do its Steps, change only the files it lists, add the tests it names, then run
 ruff check . && ruff format --check . && mypy && QT_QPA_PLATFORM=offscreen pytest -q
-Tick the card's acceptance criteria, update ROADMAP.md/CHANGELOG.md, and open a PR.
+Tick the card's acceptance criteria, write your notes to changes/11-undo-redo-marks.md (not CHANGELOG.md, LEARNING.md or the board), and open a PR.
 ```

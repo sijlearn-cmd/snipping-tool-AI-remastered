@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Change notes:** each card now writes `changes/<card>.md`; `python scripts/fold_changes.py` folds the notes into CHANGELOG.md and LEARNING.md, so parallel card PRs no longer conflict.
 - **Redact tool:** hide sensitive data with pixelate, blur or black-out. Reports contain only the
   hidden version; the original PNG is untouched.
 - **Icon toolbar:** toolbar buttons show a simple icon with the text underneath; tooltips include
