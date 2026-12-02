@@ -34,7 +34,7 @@ parallel PRs that change different code never conflict.
 - [ ] Two note files fold into CHANGELOG.md and LEARNING.md in name order, and are then deleted
 - [ ] Folding with no note files changes nothing
 - [ ] CLAUDE.md and the card rules say where notes go and who edits the board
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_fold_changes.py`: folding two notes, an empty folder, a note without a Learning section.

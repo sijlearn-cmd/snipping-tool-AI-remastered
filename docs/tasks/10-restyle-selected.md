@@ -23,7 +23,7 @@
 - [ ] Select a mark, click a swatch: it changes colour immediately and is saved
 - [ ] Width applies to the selected mark
 - [ ] New marks use the bar's current colour
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_document.py`: restyle changes only the given fields and ignores marks without `width`.

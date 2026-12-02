@@ -55,5 +55,7 @@ Cards marked "—" can be done at any time, in parallel sessions if you like.
 ## Rules for every card
 - Logic outside `gui/` with tests; `gui/` only wires (design rules in `docs/ARCHITECTURE.md`).
 - Screenshots are never modified; marks and operations are data applied at export.
-- No file over 300 lines. `gui/main_window.py` is close (275): put new handlers in a `gui/*_flow.py` module.
+- Split files by job. Hard limit 1000 lines (Pylint's default, an industry standard); pytest warns above
+  300 (this project's own guideline for AI-friendly files, not a standard). `main_window.py` only wires:
+  put handlers in the `gui/*_flow.py` module for that job (capture, step edits, export, …).
 - Anything bigger than **M** gets split into a new card before work starts.

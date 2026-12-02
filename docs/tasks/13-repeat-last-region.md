@@ -19,13 +19,13 @@
 ## Steps
 1. After a region capture, store its rectangle (and monitor) in QSettings.
 2. "Repeat region" grabs that rectangle directly, with no overlay; clamp it if the screen layout changed.
-3. `gui/main_window.py` is near the 300-line limit: put new handler logic in a small `gui/*_flow.py` module (like `export_flow.py`) and keep only the `ActionSpec` + one-line mapping in main_window.
+3. `gui/main_window.py` has one job, wiring: put new handler logic in the `gui/*_flow.py` module for that job (capture → `capture_flow.py`, step edits → `step_flow.py`, or a new one) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
 - [ ] Shift+F10 captures the same area as the previous region capture
 - [ ] Works after restart
 - [ ] Disabled until a region has been captured
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_capture.py`: clamping; `tests/test_gui.py`: repeat uses the stored rect (monkeypatch `grab_rect`).
