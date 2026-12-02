@@ -16,6 +16,6 @@
 3. Never store the report title, watermark or step data.
 
 ## Acceptance criteria
-- [ ] Set tester + footer, restart the app (new QSettings object): New session pre-fills them
-- [ ] Title and watermark are not remembered
-- [ ] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
+- [x] Set tester + footer, restart the app (new QSettings object): New session pre-fills them
+- [x] Title and watermark are not remembered
+- [x] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
