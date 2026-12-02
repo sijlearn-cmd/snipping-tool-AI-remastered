@@ -237,6 +237,13 @@ def test_theme_button_cycles_and_is_remembered(qapp, window, qsettings):
     qapp.setStyleSheet("")
 
 
+def test_every_toolbar_button_has_an_icon(window):
+    for spec in mw.MAIN_TOOLBAR:
+        assert spec.icon, spec.id
+        assert not window.actions[spec.id].icon().isNull(), spec.id
+        assert window.actions[spec.id].toolTip()
+
+
 def test_step_edits_go_through_step_flow(window):
     """The split: main_window only wires; step_flow edits the Document and refreshes the panels."""
     window.step_flow.add_image(Image.new("RGB", (50, 50)), caption="first")

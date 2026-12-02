@@ -1,6 +1,6 @@
 """The main SnapDoc window. It only *connects* the parts; each part lives in its own file:
 
-    toolbar buttons      gui/actions.py   (MAIN_TOOLBAR below)
+    toolbar buttons      gui/actions.py   (MAIN_TOOLBAR below), gui/icons.py
     capture + hotkeys    gui/capture_flow.py
     step edits           gui/step_flow.py  (add/import/move/delete, caption, status, notes, marks)
     step list (left)     gui/step_list.py
@@ -19,14 +19,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from PIL import Image
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtWidgets import QComboBox, QMainWindow, QSpinBox, QSplitter, QToolBar
 
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
 from snapdoc.gui import theme
-from snapdoc.gui.actions import ActionSpec, build_toolbar
+from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import run_export
 from snapdoc.gui.session_controller import SessionController
@@ -36,25 +36,21 @@ from snapdoc.gui.step_flow import StepFlow
 from snapdoc.gui.step_list import StepListPanel
 
 MAIN_TOOLBAR = [
-    ActionSpec("capture_full", "Full Screen  (F9)", "Capture the whole screen"),
-    ActionSpec("capture_region", "Region  (F10)", "Drag to capture part of the screen"),
-    ActionSpec("capture_window", "Window  (F11)", "Capture only the window in front (Windows)"),
-    ActionSpec(
-        "import", "Import Images…", "Add existing screenshots (e.g. from Playwright)", separator_before=True
-    ),
-    ActionSpec("move_up", "▲ Up", "Move the selected step up", separator_before=True),
-    ActionSpec("move_down", "▼ Down", "Move the selected step down"),
-    ActionSpec("delete", "Delete", "Remove selected step(s)  (Del)"),
-    ActionSpec(
-        "watermark", "Watermark: OFF", "Show a watermark on every page", checkable=True, separator_before=True
-    ),
-    ActionSpec("export_docx", "Export Word", separator_before=True),
-    ActionSpec("export_pdf", "Export PDF"),
-    ActionSpec("export_html", "Export HTML", "One web page with the screenshots inside"),
-    ActionSpec("export_md", "Export Markdown", "A .md file plus an images folder (GitHub, Jira, wikis)"),
-    ActionSpec("new_session", "New Session", separator_before=True),
-    ActionSpec("open_session", "Open Session…"),
-    ActionSpec("theme", "Theme", "Switch Light / Dark / System colours", separator_before=True),
+    ActionSpec("capture_full", "Full Screen", "Capture the whole screen (F9)", icon="capture-full"),
+    ActionSpec("capture_region", "Region", "Capture part of the screen (F10)", icon="capture-region"),
+    ActionSpec("capture_window", "Window", "Capture the front window (F11, Windows)", icon="capture-window"),
+    ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
+    ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
+    ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),
+    ActionSpec("delete", "Delete", "Remove selected step(s) (Del)", icon="delete"),
+    ActionSpec("watermark", "Watermark: OFF", icon="watermark", checkable=True, separator_before=True),
+    ActionSpec("export_docx", "Word", "Export a Word report", icon="word", separator_before=True),
+    ActionSpec("export_pdf", "PDF", "Export a PDF report", icon="pdf"),
+    ActionSpec("export_html", "HTML", "Export one web page", icon="html"),
+    ActionSpec("export_md", "Markdown", "Export .md plus images folder", icon="markdown"),
+    ActionSpec("new_session", "New", "Start a new session", icon="new", separator_before=True),
+    ActionSpec("open_session", "Open", "Open a saved session", icon="open"),
+    ActionSpec("theme", "Theme", "Switch Light / Dark / System", icon="theme", separator_before=True),
 ]
 
 
@@ -107,7 +103,7 @@ class MainWindow(QMainWindow):
             "export_md": lambda: self.export("md"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
-            "theme": lambda: self.actions["theme"].setText(theme.cycle_theme(self.qs)),
+            "theme": self._cycle_theme,
         }
 
     def _build_capture_controls(self):
@@ -127,13 +123,21 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self):
         tb = QToolBar("Main")
         tb.setMovable(False)
-        tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        tb.setIconSize(QSize(28, 28))
         self.addToolBar(tb)
         self.actions = build_toolbar(
-            tb, self, MAIN_TOOLBAR, self._handlers(), widgets={"capture_window": self.delay}
+            tb, self, MAIN_TOOLBAR, self._handlers(), {"capture_window": self.delay}, self._icon_color()
         )
         tb.insertWidget(self.actions["import"], self.monitor)
         self.actions["theme"].setText(theme.label(theme.saved_theme(self.qs)))
+
+    def _icon_color(self) -> str:
+        return theme.tokens(theme.saved_theme(self.qs))["text"]
+
+    def _cycle_theme(self) -> None:
+        self.actions["theme"].setText(theme.cycle_theme(self.qs))
+        retint(self.actions, MAIN_TOOLBAR, self._icon_color())
 
     def _build_body(self):
         self.steps_panel = StepListPanel()
