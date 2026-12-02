@@ -125,3 +125,34 @@ def test_next_badge_number_counts_per_step_and_survives_reopen(doc):
     doc.save()
     reopened = Document.open(doc.folder)
     assert reopened.next_badge_number(a) == 3
+
+
+def test_undo_after_clear_restores_all_marks(doc):
+    s = doc.add_image(Image.new("RGB", (50, 50)))
+    for x in (1, 2, 3):
+        doc.add_annotation(s.id, Box(x, 0, 5, 5))
+    doc.clear_annotations(s.id)
+    assert s.annotations == []
+    assert doc.undo(s.id)
+    assert [m.x for m in s.annotations] == [1, 2, 3]
+
+
+def test_undo_redo_add_move_delete_and_new_edit_clears_redo(doc):
+    s = doc.add_image(Image.new("RGB", (50, 50)))
+    t = doc.add_image(Image.new("RGB", (50, 50)))
+    for x in (1, 2, 3):
+        doc.add_annotation(s.id, Box(x, 0, 5, 5))
+    doc.undo(s.id)
+    doc.undo(s.id)
+    assert len(s.annotations) == 1
+    doc.redo(s.id)
+    assert len(s.annotations) == 2
+    doc.move_annotation(s.id, 0, 10, 0)
+    assert s.annotations[0].x == 11
+    doc.undo(s.id)
+    assert s.annotations[0].x == 1
+    doc.remove_annotation(s.id, 0)
+    assert not doc.redo(s.id)  # a new edit cleared redo
+    doc.undo(s.id)
+    assert len(s.annotations) == 2
+    assert not doc.undo(t.id)  # other steps are untouched

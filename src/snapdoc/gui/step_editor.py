@@ -62,6 +62,8 @@ class StepEditor(QWidget):
     annotationMoved = Signal(int, int, int)  # mark index, dx, dy in screenshot pixels (Select tool)
     annotationDeleted = Signal(int)  # mark index (Select tool)
     clearAnnotations = Signal()
+    undoRequested = Signal()
+    redoRequested = Signal()
     resetCrop = Signal()
     statusChanged = Signal(str)  # "pass" / "fail" / "blocked", or "" to clear
     noteEdited = Signal(str, str)  # note key ("expected" / "actual"), text
@@ -89,6 +91,22 @@ class StepEditor(QWidget):
         self.clear_btn.setToolTip("Remove all highlights and boxes from this step")
         self.clear_btn.clicked.connect(self.clearAnnotations.emit)
         bar.addWidget(self.clear_btn)
+        self.undo_btn = QPushButton("↶")
+        self.undo_btn.setToolTip("Undo the last mark change (Ctrl+Z)")
+        self.undo_btn.setFixedWidth(32)
+        self.undo_btn.clicked.connect(self.undoRequested.emit)
+        self.redo_btn = QPushButton("↷")
+        self.redo_btn.setToolTip("Redo (Ctrl+Y or Ctrl+Shift+Z)")
+        self.redo_btn.setFixedWidth(32)
+        self.redo_btn.clicked.connect(self.redoRequested.emit)
+        bar.addWidget(self.undo_btn)
+        bar.addWidget(self.redo_btn)
+        for key, sig in (
+            ("Ctrl+Z", self.undoRequested),
+            ("Ctrl+Y", self.redoRequested),
+            ("Ctrl+Shift+Z", self.redoRequested),
+        ):
+            QShortcut(QKeySequence(key), self, activated=sig.emit)
         self.reset_crop_btn = QPushButton("Reset crop")
         self.reset_crop_btn.setToolTip("Show the whole screenshot again in the report")
         self.reset_crop_btn.clicked.connect(self.resetCrop.emit)
@@ -229,6 +247,8 @@ class StepEditor(QWidget):
         widgets = (
             self.caption,
             self.clear_btn,
+            self.undo_btn,
+            self.redo_btn,
             self.reset_crop_btn,
             *self.notes.values(),
             *self.status_buttons.values(),
