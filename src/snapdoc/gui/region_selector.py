@@ -24,14 +24,21 @@ MIN_SIZE = 5  # logical px; smaller drags are treated as accidental clicks
 class RegionSelector(QWidget):
     """Covers one screen with a frozen screenshot of it; the user drags a rectangle."""
 
-    selected = Signal(object)  # PIL.Image, cropped at full native resolution
+    selected = Signal(object, object)  # PIL.Image cropped at native resolution, Rect on the desktop (px)
     cancelled = Signal()
 
-    def __init__(self, img: Image.Image, geometry: QRect, show_hint: bool = True):
+    def __init__(
+        self,
+        img: Image.Image,
+        geometry: QRect,
+        show_hint: bool = True,
+        origin: tuple[int, int] = (0, 0),
+    ):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.img = img
         self.pm = pil_to_pixmap(img)
         self.show_hint = show_hint
+        self.screen_origin = origin  # where this screen's top-left pixel sits on the whole desktop
         self.setGeometry(geometry)
         self.setCursor(Qt.CrossCursor)
         self.origin: QPoint | None = None
@@ -94,8 +101,10 @@ class RegionSelector(QWidget):
             self.sel = QRect()
             self.update()
             return
-        crop = self.img.crop(self.image_rect(r).as_box())
-        self.selected.emit(crop)
+        box = self.image_rect(r)
+        crop = self.img.crop(box.as_box())
+        ox, oy = self.screen_origin
+        self.selected.emit(crop, Rect(box.x + ox, box.y + oy, box.w, box.h))
 
     def keyPressEvent(self, e):
         if e.key() == Qt.Key_Escape:
@@ -107,8 +116,8 @@ def _screen_info(s: QScreen) -> ScreenInfo:
     return ScreenInfo(g.x(), g.y(), g.width(), g.height(), s.devicePixelRatio())
 
 
-def grab_screens(screens: list[QScreen]) -> list[Image.Image]:
-    """Native-resolution screenshot of each Qt screen, in the same order.
+def grab_screens(screens: list[QScreen]) -> list[tuple[Image.Image, tuple[int, int]]]:
+    """Native-resolution screenshot of each Qt screen, in the same order, with its desktop origin.
 
     Uses mss (real pixels) and matches its monitors to Qt's screens. If a screen
     can't be matched, Qt's own grab is used for that screen as a fallback.
@@ -117,21 +126,23 @@ def grab_screens(screens: list[QScreen]) -> list[Image.Image]:
         monitors = capture.list_monitors()
     except Exception:
         monitors = []
+    by_index = {m.index: m for m in monitors}
     mapping = match_monitors([_screen_info(s) for s in screens], monitors)
-    images = []
+    images: list[tuple[Image.Image, tuple[int, int]]] = []
     for screen, mon in zip(screens, mapping, strict=True):
         if mon is not None:
-            images.append(capture.grab(mon))
+            images.append((capture.grab(mon), (by_index[mon].left, by_index[mon].top)))
         else:
             capture.check_supported()
-            images.append(qimage_to_pil(screen.grabWindow(0).toImage()))
+            g = screen.geometry()
+            images.append((qimage_to_pil(screen.grabWindow(0).toImage()), (g.x(), g.y())))
     return images
 
 
 class RegionCapture(QObject):
     """Shows one RegionSelector per screen and reports the first selection made."""
 
-    selected = Signal(object)
+    selected = Signal(object, object)  # crop, desktop rectangle in pixels
     cancelled = Signal()
 
     def __init__(self, parent=None):
@@ -147,8 +158,8 @@ class RegionCapture(QObject):
         screens = QGuiApplication.screens()
         images = grab_screens(screens)
         primary = QGuiApplication.primaryScreen()
-        for screen, img in zip(screens, images, strict=True):
-            ov = RegionSelector(img, screen.geometry(), show_hint=(screen is primary))
+        for screen, (img, origin) in zip(screens, images, strict=True):
+            ov = RegionSelector(img, screen.geometry(), show_hint=(screen is primary), origin=origin)
             ov.selected.connect(self._on_selected)
             ov.cancelled.connect(self._on_cancelled)
             self.overlays.append(ov)
@@ -163,12 +174,12 @@ class RegionCapture(QObject):
             ov.deleteLater()
         self.overlays = []
 
-    def _on_selected(self, crop):
+    def _on_selected(self, crop, rect):
         if self._finished:
             return
         self._finished = True
         self._close_all()
-        self.selected.emit(crop)
+        self.selected.emit(crop, rect)
 
     def _on_cancelled(self):
         if self._finished:

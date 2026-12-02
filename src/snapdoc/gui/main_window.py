@@ -38,6 +38,12 @@ from snapdoc.gui.step_list import StepListPanel
 MAIN_TOOLBAR = [
     ActionSpec("capture_full", "Full Screen", "Capture the whole screen (F9)", icon="capture-full"),
     ActionSpec("capture_region", "Region", "Capture part of the screen (F10)", icon="capture-region"),
+    ActionSpec(
+        "capture_repeat",
+        "Repeat",
+        "Capture the same area as the last region again (Shift+F10)",
+        icon="capture-region",
+    ),
     ActionSpec("capture_window", "Window", "Capture the front window (F11, Windows)", icon="capture-window"),
     ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
     ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
@@ -70,7 +76,7 @@ class MainWindow(QMainWindow):
         self.sessions.status.connect(self._status)
 
         self._build_capture_controls()
-        self.capture_flow = CaptureFlow(self, self.delay.value, self.monitor.currentData)
+        self.capture_flow = CaptureFlow(self, self.delay.value, self.monitor.currentData, self.qs)
         self.step_flow = StepFlow(self)
         self.capture_flow.captured.connect(self.step_flow.on_captured)
         self.capture_flow.status.connect(self._status)
@@ -91,6 +97,7 @@ class MainWindow(QMainWindow):
         return {
             "capture_full": lambda: self.capture_flow.start("full"),
             "capture_region": lambda: self.capture_flow.start("region"),
+            "capture_repeat": self.capture_flow.repeat_region,
             "capture_window": lambda: self.capture_flow.start("window"),
             "import": lambda: self.step_flow.import_images(),
             "move_up": lambda: self.move_selected(-1),
@@ -130,6 +137,9 @@ class MainWindow(QMainWindow):
             tb, self, MAIN_TOOLBAR, self._handlers(), {"capture_window": self.delay}, self._icon_color()
         )
         tb.insertWidget(self.actions["import"], self.monitor)
+        repeat = self.actions["capture_repeat"]
+        repeat.setEnabled(self.capture_flow.last_region() is not None)
+        self.capture_flow.region_remembered.connect(lambda: repeat.setEnabled(True))
         self.actions["theme"].setText(theme.label(theme.saved_theme(self.qs)))
 
     def _icon_color(self) -> str:

@@ -2,7 +2,7 @@
 
 **Why:** Consistent framing across many steps of the same screen area.
 
-**Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Faster capture
+**Status:** done  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Faster capture
 
 ## Files to read
 - CLAUDE.md
@@ -22,10 +22,10 @@
 3. `gui/main_window.py` has one job, wiring: put new handler logic in the `gui/*_flow.py` module for that job (capture → `capture_flow.py`, step edits → `step_flow.py`, or a new one) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
-- [ ] Shift+F10 captures the same area as the previous region capture
-- [ ] Works after restart
-- [ ] Disabled until a region has been captured
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] Shift+F10 captures the same area as the previous region capture
+- [x] Works after restart
+- [x] Disabled until a region has been captured
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_capture.py`: clamping; `tests/test_gui.py`: repeat uses the stored rect (monkeypatch `grab_rect`).
