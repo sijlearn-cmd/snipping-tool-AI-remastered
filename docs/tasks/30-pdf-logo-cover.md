@@ -8,12 +8,12 @@
 for it, a cover page, so that the evidence matches company branding.
 
 ## Acceptance criteria
-- [ ] Given a readable logo, when I export PDF, then every page shows it in the header at the template's `logo_height_in`, left of the header text
-- [ ] Given `cover_page` on, when I export PDF, then page 1 holds the logo (at `cover_logo_height_in`), title, summary table and description, without header, footer or page number, and step 1 starts on page 2
-- [ ] Given `cover_page` off and no logo, when I export PDF, then the page count is the same as today (1 + steps)
-- [ ] Given a logo path that is missing or not an image, when I export PDF, then the export succeeds without a logo
-- [ ] Given a very wide logo (3000×100 px), when I export PDF, then its width is capped (via `logo_size_in`) and it does not overlap the header text
-- [ ] ruff, ruff format, mypy, pytest pass; `pdf_export.py` stays under 300 lines
+- [x] Given a readable logo, when I export PDF, then every page shows it in the header at the template's `logo_height_in`, left of the header text
+- [x] Given `cover_page` on, when I export PDF, then page 1 holds the logo (at `cover_logo_height_in`), title, summary table and description, without header, footer or page number, and step 1 starts on page 2
+- [x] Given `cover_page` off and no logo, when I export PDF, then the page count is the same as today (1 + steps)
+- [x] Given a logo path that is missing or not an image, when I export PDF, then the export succeeds without a logo
+- [x] Given a very wide logo (3000×100 px), when I export PDF, then its width is capped (via `logo_size_in`) and it does not overlap the header text
+- [x] ruff, ruff format, mypy, pytest pass; `pdf_export.py` stays under 300 lines
 
 ## Files to read
 - CLAUDE.md, docs/adr/0001-report-layout-and-logo.md
