@@ -26,7 +26,7 @@
 - [ ] Every mark kind can be selected, moved and deleted
 - [ ] Deleting a mark never deletes a step
 - [ ] Changes survive reopening the session
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py` (or new `tests/test_hit.py`): inside/outside/edge for each kind; top-most wins.

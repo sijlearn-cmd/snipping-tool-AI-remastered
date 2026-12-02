@@ -12,17 +12,17 @@
 
 ## Files to change
 - src/snapdoc/gui/step_list.py (right-click menu: Copy image, Copy caption, Delete; Ctrl+C)
-- src/snapdoc/gui/main_window.py (handler: `QGuiApplication.clipboard().setImage(...)`)
+- src/snapdoc/gui/step_flow.py (handler: `QGuiApplication.clipboard().setImage(...)`)
 
 ## Steps
 1. Copy the rendered image (`render_step(step)`, marks and operations included).
 2. Right-click menu on a step; Ctrl+C when the list has focus.
-3. `gui/main_window.py` is near the 300-line limit: put new handler logic in a small `gui/*_flow.py` module (like `export_flow.py`) and keep only the `ActionSpec` + one-line mapping in main_window.
+3. `gui/main_window.py` has one job, wiring: put new handler logic in the `gui/*_flow.py` module for that job (capture → `capture_flow.py`, step edits → `step_flow.py`, or a new one) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
 - [ ] Ctrl+C copies the marked-up image; pasting into Paint or Word works
 - [ ] The context menu actions work
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_gui.py`: after copy, the clipboard image has the rendered size (offscreen).

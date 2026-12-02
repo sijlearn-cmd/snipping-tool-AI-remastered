@@ -25,7 +25,7 @@
 - [ ] Every toolbar button shows an icon and a tooltip
 - [ ] Icons are visible in light and dark themes
 - [ ] Existing toolbar tests still pass
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_gui.py`: every `MAIN_TOOLBAR` spec has an icon and its QAction's icon is not null.

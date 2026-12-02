@@ -25,7 +25,7 @@
 - [ ] Badges number 1, 2, 3… per step and continue after reopening
 - [ ] Text looks the same in the preview and the export
 - [ ] Empty text creates nothing
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: round trip; badge pixel colour; text box drawn.
