@@ -39,6 +39,8 @@ class StepFlow:
         w.editor.annotationMoved.connect(self.on_annotation_moved)
         w.editor.annotationDeleted.connect(self.on_annotation_deleted)
         w.editor.clearAnnotations.connect(self.on_clear_annotations)
+        w.editor.undoRequested.connect(lambda: self._undo_redo(redo=False))
+        w.editor.redoRequested.connect(lambda: self._undo_redo(redo=True))
         w.editor.resetCrop.connect(self.on_reset_crop)
         w.editor.statusChanged.connect(self.on_status_changed)
         w.editor.noteEdited.connect(self.on_note_edited)
@@ -177,3 +179,10 @@ class StepFlow:
             self.w.doc.clear_annotations(step.id)
             self.w.editor.refresh()
             self._changed()
+
+    def _undo_redo(self, redo: bool) -> None:
+        """Ctrl+Z / Ctrl+Y on the current step's marks."""
+        if step := self.current_step():
+            if (self.w.doc.redo if redo else self.w.doc.undo)(step.id):
+                self.w.editor.refresh()
+                self._changed()

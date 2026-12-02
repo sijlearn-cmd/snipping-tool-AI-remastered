@@ -19,10 +19,10 @@
 2. Covers add, clear, move, delete and restyle of marks. In memory only (not saved). Step delete/reorder undo is a separate roadmap idea.
 
 ## Acceptance criteria
-- [ ] Draw 3 marks → Ctrl+Z twice → 1 mark; Ctrl+Y → 2
-- [ ] A new edit after undo clears redo
-- [ ] Each step keeps its own history
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] Draw 3 marks → Ctrl+Z twice → 1 mark; Ctrl+Y → 2
+- [x] A new edit after undo clears redo
+- [x] Each step keeps its own history
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_history.py`: order, redo cleared, max size, snapshots are copies.

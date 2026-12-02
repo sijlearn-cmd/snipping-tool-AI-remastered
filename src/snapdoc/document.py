@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 from snapdoc import session
+from snapdoc.history import History
 from snapdoc.imaging.annotations import Annotation, next_badge_number
 from snapdoc.imaging.hit import moved
 from snapdoc.imaging.operations import Operation
@@ -24,6 +25,7 @@ class Document:
         self.settings = settings or ReportSettings()
         self.steps: list[Step] = list(steps or [])
         self.missing_files: list[str] = []
+        self.history = History()  # undo/redo of marks; in memory only
 
     # ---------- creating / opening / saving ----------
     @classmethod
@@ -71,6 +73,8 @@ class Document:
         """Remove steps from the report. Their PNG files stay on disk as a backup."""
         drop = set(step_ids)
         self.steps = [s for s in self.steps if s.id not in drop]
+        for step_id in drop:
+            self.history.forget(step_id)
 
     def move(self, step_id: str, delta: int) -> bool:
         """Move a step up (delta<0) or down. Returns False if it is already at the edge."""
@@ -91,7 +95,28 @@ class Document:
     def set_caption(self, step_id: str, caption: str) -> None:
         self.get(step_id).caption = caption
 
+    def record_snapshot(self, step_id: str) -> None:
+        """Save the step's marks for Undo. Call this just BEFORE any change to them (add, restyle...)."""
+        self.history.push(step_id, self.get(step_id).annotations)
+
+    def undo(self, step_id: str) -> bool:
+        """Step the marks back one edit. False if there is nothing to undo."""
+        step = self.get(step_id)
+        old = self.history.undo(step_id, step.annotations)
+        if old is not None:
+            step.annotations = old
+        return old is not None
+
+    def redo(self, step_id: str) -> bool:
+        """Re-apply an undone edit. False if there is nothing to redo."""
+        step = self.get(step_id)
+        new = self.history.redo(step_id, step.annotations)
+        if new is not None:
+            step.annotations = new
+        return new is not None
+
     def add_annotation(self, step_id: str, annotation: Annotation) -> None:
+        self.record_snapshot(step_id)
         self.get(step_id).annotations.append(annotation)
 
     def move_annotation(self, step_id: str, index: int, dx: int, dy: int) -> None:
@@ -99,10 +124,12 @@ class Document:
         marks = self.get(step_id).annotations
         mark = marks[index]
         if isinstance(mark, Annotation):
+            self.record_snapshot(step_id)
             marks[index] = moved(mark, dx, dy)
 
     def remove_annotation(self, step_id: str, index: int) -> None:
         """Delete one mark. The step itself and its other marks stay."""
+        self.record_snapshot(step_id)
         del self.get(step_id).annotations[index]
 
     def next_badge_number(self, step_id: str) -> int:
@@ -110,6 +137,7 @@ class Document:
         return next_badge_number(self.get(step_id).annotations)
 
     def clear_annotations(self, step_id: str) -> None:
+        self.record_snapshot(step_id)
         self.get(step_id).annotations.clear()
 
     def set_operations(self, step_id: str, operations: list[Operation]) -> None:
