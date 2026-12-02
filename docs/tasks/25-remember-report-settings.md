@@ -2,7 +2,7 @@
 
 **Why:** Testers retype the same details every run; today only new sessions in the same app run keep them.
 
-**Status:** todo  ·  **Role:** frontend  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Remember tester, environment, header and footer
+**Status:** done  ·  **Role:** frontend  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Remember tester, environment, header and footer
 
 ## Files to read
 - CLAUDE.md, src/snapdoc/gui/settings_panel.py, src/snapdoc/gui/session_controller.py (how `carry_over` is passed to `Document.new`)

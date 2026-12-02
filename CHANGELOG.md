@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Remember report details:** tester, environment, header and footer are now remembered between app runs, so New session pre-fills them. Title and watermark are never remembered.
+- **Duplicate / replace a step:** a Duplicate button copies the selected step (caption, notes, marks) right below it; Replace swaps its screenshot from a file and keeps caption, status and notes (marks are cleared if the new image has a different size).
 - **Select, move and delete one mark:** a new Select tool picks a single mark, drags it to a new place, and Delete removes just that mark (never the step). Works for every mark kind.
 - **Restyle the selected mark:** with the Select tool, a colour swatch or the width box now changes just the selected mark (autosaved); with nothing selected it only changes the next mark.
 - **Undo / redo for marks:** Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) and two small buttons step the marks of the current step back and forward. Covers add, clear, move and delete; each step has its own history (up to 100 edits, kept in memory only).

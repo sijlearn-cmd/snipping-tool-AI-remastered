@@ -296,6 +296,12 @@ Card 10's `restyle_annotation` must call `self.record_snapshot(step_id)` first. 
 ## 37. Wiring vs logic: card 09 built the parts (hit-testing, `Document` methods, preview signals); card 24 only connects
 them. The editor passes the preview's signals up, and `StepFlow` turns them into `Document` edits, then saves.
 
+## 38. Saving on autosave (card 25)
+The session controller already saves after every edit, so it also copies the few "keep for next time" fields into QSettings (`report_defaults/...`). A new session with nothing open reads them back.
+
+## 39. Copy, don't share (card 26)
+A duplicated step needs its own copies of lists and dictionaries (`copy.deepcopy`). If the copy pointed at the same marks list, editing the copy would silently change the original.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
