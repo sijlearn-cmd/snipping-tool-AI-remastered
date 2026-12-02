@@ -5,14 +5,15 @@
 - Decided by: owner, with the BA agent (grooming of the JSON part of "Export to HTML and JSON", cards 37-39)
 
 ## Context
-JSON export is for other tools, not people: the later **Jira / Azure DevOps attach** and **Playwright
-hook** epics will read it. Once another tool reads a format, changing it breaks that tool, so the
-shape needs deciding once, up front. Three questions:
+JSON export is for programs, not people: a team's own scripts, dashboards or test-management tools.
+SnapDoc stays a capture-and-report tool with no built-in integrations (owner's scope, 2026-12-02);
+an open, documented export is how others connect to it. Once another program reads a format,
+changing it breaks that program, so the shape needs deciding once, up front. Three questions:
 
 1. **Where do the screenshots go?**
    - *Base64 inside the .json* (like the HTML export). Good: one file. Bad: a 20-step run becomes a
-     20-60 MB JSON that most tools load fully into memory; diffs and `jq` become useless; an uploader
-     must decode the images again before attaching them to Jira.
+     20-60 MB JSON that most tools load fully into memory; diffs and `jq` become useless; a script
+     must decode the images again before it can use or attach them.
    - *An `images/` folder next to the .json* (like the Markdown export). Good: small, readable JSON;
      each PNG can be attached as-is; same layout as Markdown, so one folder serves both. Bad: two
      things to copy (the .json and its folder).
@@ -63,9 +64,8 @@ the watermark is off; `system` is `{}` when "include environment info" is off, a
 `expected`/`actual` are null when blank; `generated_at` is ISO 8601 with the local UTC offset.
 
 ## Consequences
-- Readers (Jira attach, Playwright hook) can rely on `schema_version` 1 and the key list above.
+- Any reader can rely on `schema_version` 1 and the key list above.
 - Renaming an `env_info` label changes a `system` key: treat it as a schema change.
 - A shared "write step images" helper for Markdown and JSON is a possible later refactor; card 37
   doesn't touch `markdown_export.py`, so it stays a one-file change.
-- No JSON Schema file (json-schema.org) yet: this ADR is the contract. Add one when a second
-  program reads the format (the Jira card is a good time).
+- No JSON Schema file (json-schema.org) yet: this ADR is the contract. Add one if users ask for it.

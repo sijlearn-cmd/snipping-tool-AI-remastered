@@ -1,7 +1,7 @@
 # 39 · CLI: `--format` option (docx, pdf, html, md, json)
 
 **Why:** JSON is for automation, and automation runs the command line, not the app. Today
-`snapdoc-report` only knows Word or `--pdf`. The later Playwright-hook epic builds on this command.
+`snapdoc-report` only knows Word or `--pdf`.
 
 **Status:** todo  ·  **Role:** backend  ·  **Size:** S  ·  **Depends on:** 37  ·  **Roadmap item:** Export to HTML and JSON
 

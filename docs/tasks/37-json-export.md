@@ -1,7 +1,7 @@
 # 37 · JSON export (exporter only)
 
-**Why:** Other tools and automation (the later Jira / Azure DevOps attach and Playwright-hook epics)
-need the evidence as data, not as a Word or PDF page they would have to scrape.
+**Why:** Teams' own scripts and tools need the evidence as data, not as a Word or PDF page they would
+have to scrape. SnapDoc doesn't integrate with those tools itself; a documented JSON export lets them read it.
 
 **Status:** todo  ·  **Role:** backend  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Export to HTML and JSON
 
