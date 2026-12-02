@@ -83,9 +83,10 @@ Files: `imaging/operations.py`, `tests/test_imaging.py`, plus a button (recipe a
   `{"id": "acme", "name": "ACME (A4)", "page_size": "a4", "accent": "#C62828"}`.
   It appears in the Template dropdown on next start.
 - Built-in: add a `replace(STANDARD, id=…, …)` line to `BUILTIN` in `export/templates.py`.
-- New layout option (e.g. logo, 2 screenshots per page): add a field to `ReportTemplate`, then use
-  it in **both** `export/docx_export.py` and `export/pdf_export.py`, with a test in
-  `tests/test_templates.py`.
+- New layout option: brand and layout numbers (logo, heights, gaps) go on `ReportTemplate`;
+  per-report choices (cover page, contents, screenshots per page) go on `ReportSettings`
+  (see [ADR 0001](adr/0001-report-layout-and-logo.md)). Use it in **both**
+  `export/docx_export.py` and `export/pdf_export.py`, with a test in `tests/test_templates.py`.
 
 ### Add an export format (e.g. HTML)
 Files: new `export/html_export.py`, `export/__init__.py`, new test file
