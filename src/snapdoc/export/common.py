@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import datetime as _dt
+import logging
 import re
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from PIL import Image
+
 from snapdoc.env_info import env_rows
 from snapdoc.export import templates
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.imaging.render import rendered_path
 from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
+
+log = logging.getLogger(__name__)
 
 DEFAULT_TITLE = "Test Evidence Report"
 
@@ -103,6 +108,43 @@ def fit_image(
     natural_w, natural_h = w_px / SCREEN_DPI, h_px / SCREEN_DPI
     scale = min(box_in[0] / natural_w, box_in[1] / natural_h, max_upscale)
     return natural_w * scale, natural_h * scale
+
+
+def logo_file(settings: ReportSettings, template: ReportTemplate) -> Path | None:
+    """The logo to draw, or None. The report's own logo wins over the template's.
+
+    Never raises: a missing, unreadable or non-image file is logged and skipped.
+    """
+    chosen = settings.logo_path or template.logo
+    if not chosen:
+        return None
+    path = Path(chosen)
+    try:
+        if not path.is_file():
+            raise OSError("not a file")
+        with Image.open(path) as img:
+            img.verify()
+    except Exception as e:  # noqa: BLE001 - any failure just means "no logo"
+        log.warning("Ignoring logo %s: %s", path, e)
+        return None
+    return path
+
+
+def logo_size_in(px_size: tuple[int, int], height_in: float, max_width_in: float) -> tuple[float, float]:
+    """Logo size in inches: `height_in` tall, but never wider than `max_width_in` (shape kept)."""
+    w_px, h_px = px_size
+    if w_px <= 0 or h_px <= 0:
+        return 0.0, 0.0
+    width = height_in * w_px / h_px
+    if width > max_width_in:
+        return max_width_in, max_width_in * h_px / w_px
+    return width, height_in
+
+
+def step_pages(n: int, per_page: int) -> list[list[int]]:
+    """Group step indexes into pages: pairs when per_page is 2, otherwise one step per page."""
+    size = 2 if per_page == 2 else 1
+    return [list(range(i, min(i + size, n))) for i in range(0, n, size)]
 
 
 @contextmanager

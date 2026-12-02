@@ -11,14 +11,14 @@ and template, so that every export uses them without me setting them again.
 Design: [ADR 0001](../adr/0001-report-layout-and-logo.md) (read it first).
 
 ## Acceptance criteria
-- [ ] Given a new `ReportSettings`, when it is created, then `cover_page` and `table_of_contents` are False, `steps_per_page` is 1 and `logo_path` is "" (reports look exactly as today)
-- [ ] Given a session.json saved before this card (no new keys), when it is loaded, then it loads with those defaults
-- [ ] Given a user template JSON with `"logo": "acme.png"` next to it, when templates are loaded, then the template's `logo` is the absolute path of that file
-- [ ] Given a logo path that is missing, a folder, or not an image (e.g. a .txt renamed .png), when `common.logo_file` is called, then it returns None and logs a warning (never raises)
-- [ ] Given `settings.logo_path` set and a template logo, when `common.logo_file` is called, then the settings path wins
-- [ ] Given a very wide logo (2000×100 px), when `common.logo_size_in` sizes it for a 0.5 in height and 3 in max width, then the width is capped at 3 in and the shape is kept
-- [ ] Given 5 steps and `steps_per_page` 2, when `common.step_pages` groups them, then it returns `[[0, 1], [2, 3], [4]]`; any value other than 2 gives one step per page
-- [ ] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
+- [x] Given a new `ReportSettings`, when it is created, then `cover_page` and `table_of_contents` are False, `steps_per_page` is 1 and `logo_path` is "" (reports look exactly as today)
+- [x] Given a session.json saved before this card (no new keys), when it is loaded, then it loads with those defaults
+- [x] Given a user template JSON with `"logo": "acme.png"` next to it, when templates are loaded, then the template's `logo` is the absolute path of that file
+- [x] Given a logo path that is missing, a folder, or not an image (e.g. a .txt renamed .png), when `common.logo_file` is called, then it returns None and logs a warning (never raises)
+- [x] Given `settings.logo_path` set and a template logo, when `common.logo_file` is called, then the settings path wins
+- [x] Given a very wide logo (2000×100 px), when `common.logo_size_in` sizes it for a 0.5 in height and 3 in max width, then the width is capped at 3 in and the shape is kept
+- [x] Given 5 steps and `steps_per_page` 2, when `common.step_pages` groups them, then it returns `[[0, 1], [2, 3], [4]]`; any value other than 2 gives one step per page
+- [x] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
 
 ## Files to read
 - CLAUDE.md, docs/adr/0001-report-layout-and-logo.md
