@@ -20,9 +20,9 @@
 3. `gui/main_window.py` has one job, wiring: put new handler logic in the `gui/*_flow.py` module for that job (capture → `capture_flow.py`, step edits → `step_flow.py`, or a new one) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
-- [ ] Ctrl+C copies the marked-up image; pasting into Paint or Word works
-- [ ] The context menu actions work
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] Ctrl+C copies the marked-up image; pasting into Paint or Word works
+- [x] The context menu actions work
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_gui.py`: after copy, the clipboard image has the rendered size (offscreen).
