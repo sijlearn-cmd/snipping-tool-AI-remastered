@@ -11,17 +11,17 @@ so that my scripts can read the steps, results and images without parsing a docu
 Design: [ADR 0002](../adr/0002-json-report-format.md) (read it first: it fixes the key names).
 
 ## Acceptance criteria
-- [ ] Given the 3 sample steps and settings, when `export("json", ...)` runs, then the .json parses, starts with `"schema_version": 1`, and has exactly the top-level keys of ADR 0002 in that order
-- [ ] Given those steps, when exported, then `images/step_01.png` … `step_03.png` exist next to the .json and each step's `"image"` is that relative path (forward slashes)
-- [ ] Given a step with no caption, when exported, then its `"caption"` is `""` and `"heading"` is `"Step 3"` (same text as `common.step_heading`)
-- [ ] Given a step with status "fail" and expected/actual notes, when exported, then `"status": "fail"` and both notes are there; a step with no status or notes has null for all three; `summary` counts match (`passed`, `failed`, `blocked`, `not_set`)
-- [ ] Given a step with one mark (box or redact), when exported, then `"marks": 1` and the saved PNG is the rendered image (differs from the original file), and no mark data or original path appears in the JSON
-- [ ] Given a caption `Café — 日本語 ✓ "quoted" <b>`, when exported, then the file is UTF-8, the text reads back unchanged, and is not `\u`-escaped in the file
-- [ ] Given no steps at all, when exported, then the JSON is valid with `"steps": []`, `summary.steps` 0, and no images/ folder is created
-- [ ] Given `include_env_info` off and `show_timestamps` off, when exported, then `"system"` is `{}` and every `captured_at` is null; with it on, `system` has no host name or user name
-- [ ] Given an earlier export with 5 steps in the same folder, when 2 steps are exported, then only `step_01.png` and `step_02.png` remain
-- [ ] Given an output path whose parent is a file (cannot be written), when exported, then an `OSError` is raised and no partial .json is left behind
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; no file over 300 lines
+- [x] Given the 3 sample steps and settings, when `export("json", ...)` runs, then the .json parses, starts with `"schema_version": 1`, and has exactly the top-level keys of ADR 0002 in that order
+- [x] Given those steps, when exported, then `images/step_01.png` … `step_03.png` exist next to the .json and each step's `"image"` is that relative path (forward slashes)
+- [x] Given a step with no caption, when exported, then its `"caption"` is `""` and `"heading"` is `"Step 3"` (same text as `common.step_heading`)
+- [x] Given a step with status "fail" and expected/actual notes, when exported, then `"status": "fail"` and both notes are there; a step with no status or notes has null for all three; `summary` counts match (`passed`, `failed`, `blocked`, `not_set`)
+- [x] Given a step with one mark (box or redact), when exported, then `"marks": 1` and the saved PNG is the rendered image (differs from the original file), and no mark data or original path appears in the JSON
+- [x] Given a caption `Café — 日本語 ✓ "quoted" <b>`, when exported, then the file is UTF-8, the text reads back unchanged, and is not `\u`-escaped in the file
+- [x] Given no steps at all, when exported, then the JSON is valid with `"steps": []`, `summary.steps` 0, and no images/ folder is created
+- [x] Given `include_env_info` off and `show_timestamps` off, when exported, then `"system"` is `{}` and every `captured_at` is null; with it on, `system` has no host name or user name
+- [x] Given an earlier export with 5 steps in the same folder, when 2 steps are exported, then only `step_01.png` and `step_02.png` remain
+- [x] Given an output path whose parent is a file (cannot be written), when exported, then an `OSError` is raised and no partial .json is left behind
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; no file over 300 lines
 
 ## Files to read
 - CLAUDE.md, docs/adr/0002-json-report-format.md
