@@ -234,3 +234,10 @@ def test_theme_button_cycles_and_is_remembered(qapp, window, qsettings):
     window.actions["theme"].trigger()
     assert theme.saved_theme(qsettings) == "system"
     qapp.setStyleSheet("")
+
+
+def test_every_toolbar_button_has_an_icon(window):
+    for spec in mw.MAIN_TOOLBAR:
+        assert spec.icon, spec.id
+        assert not window.actions[spec.id].icon().isNull(), spec.id
+        assert window.actions[spec.id].toolTip()

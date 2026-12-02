@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QToolBar, QWidget
 
+from snapdoc.gui import icons
+
 
 @dataclass(frozen=True)
 class ActionSpec:
@@ -23,6 +25,7 @@ class ActionSpec:
     shortcut: str = ""
     checkable: bool = False
     separator_before: bool = False
+    icon: str = ""  # a name from gui/icons.py
 
 
 def build_toolbar(
@@ -31,6 +34,7 @@ def build_toolbar(
     specs: list[ActionSpec],
     handlers: dict[str, Callable],
     widgets: dict[str, QWidget] | None = None,
+    icon_color: str = "",
 ) -> dict[str, QAction]:
     """Create one QAction per spec. `widgets` puts extra widgets (e.g. a spin box) after an action id."""
     actions: dict[str, QAction] = {}
@@ -40,6 +44,8 @@ def build_toolbar(
         a = QAction(spec.text, owner)
         a.setObjectName(spec.id)
         a.setToolTip(spec.tip or spec.text)
+        if spec.icon:
+            a.setIcon(icons.icon(spec.icon, icon_color or "#888888"))
         a.setCheckable(spec.checkable)
         if spec.shortcut:
             a.setShortcut(QKeySequence(spec.shortcut))
@@ -52,3 +58,10 @@ def build_toolbar(
         if widgets and spec.id in widgets:
             toolbar.addWidget(widgets[spec.id])
     return actions
+
+
+def retint(actions: dict[str, QAction], specs: list[ActionSpec], color: str) -> None:
+    """Redraw every icon in `color` (called when the theme changes)."""
+    for spec in specs:
+        if spec.icon and spec.id in actions:
+            actions[spec.id].setIcon(icons.icon(spec.icon, color))
