@@ -135,6 +135,20 @@ def clamp_rect(rect: Rect, bounds: Rect) -> Rect | None:
     return Rect(left, top, right - left, bottom - top)
 
 
+def rect_to_text(rect: Rect) -> str:
+    """ "x,y,w,h" - how a rectangle is kept in QSettings."""
+    return f"{rect.x},{rect.y},{rect.w},{rect.h}"
+
+
+def rect_from_text(text: object) -> Rect | None:
+    """Undo `rect_to_text`; None for anything that isn't four integers with a positive size."""
+    try:
+        x, y, w, h = (int(p) for p in str(text).split(","))
+    except ValueError:
+        return None
+    return Rect(x, y, w, h) if w > 0 and h > 0 else None
+
+
 def grab_rect(rect: Rect) -> Image.Image:
     """Capture one rectangle (physical pixels on the virtual desktop), clipped to the screens."""
     check_supported()

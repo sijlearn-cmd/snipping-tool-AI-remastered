@@ -67,3 +67,13 @@ def test_region_capture_escape_cancels(qtbot, fake_capture):
     rc.start()
     with qtbot.waitSignal(rc.cancelled):
         qtbot.keyClick(rc.overlays[0], Qt.Key_Escape)
+
+
+def test_selected_also_reports_desktop_rectangle(qtbot):
+    # Second monitor starting at x=1920; 200% scaling, so logical px count double.
+    sel = RegionSelector(Image.new("RGB", (1000, 800)), QRect(0, 0, 500, 400), origin=(1920, 0))
+    qtbot.addWidget(sel)
+    sel.show()
+    with qtbot.waitSignal(sel.selected) as sig:
+        _drag(qtbot, sel, QPoint(50, 40), QPoint(150, 140))
+    assert (sig.args[1].x, sig.args[1].y, sig.args[1].w, sig.args[1].h) == (2020, 80, 200, 200)
