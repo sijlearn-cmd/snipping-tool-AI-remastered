@@ -114,3 +114,24 @@ def test_no_status_report_unchanged(tmp_path, sample_steps, settings):
     assert "Result" not in cells and "Test case ID" not in cells
     text = " ".join(p.text for p in doc.paragraphs)
     assert "PASS" not in text and "Expected:" not in text
+
+
+def test_env_rows_present_by_default(tmp_path, sample_steps, settings, monkeypatch):
+    monkeypatch.setattr("snapdoc.env_info.screen_description", lambda: "1 screen: 800x600")
+    doc = _build(tmp_path, sample_steps, settings)
+    cells = {r.cells[0].text: r.cells[1].text for r in doc.tables[0].rows}
+    assert cells["Screens"] == "1 screen: 800x600"
+    assert "Operating system" in cells and "SnapDoc" in cells
+
+
+def test_env_rows_absent_when_unticked(tmp_path, sample_steps, settings):
+    settings.include_env_info = False
+    doc = _build(tmp_path, sample_steps, settings)
+    cells = {r.cells[0].text for r in doc.tables[0].rows}
+    assert not cells & {"Operating system", "Screens", "SnapDoc"}
+
+
+def test_old_settings_default_to_env_info():
+    from snapdoc.model import ReportSettings
+
+    assert ReportSettings.from_dict({"title": "Old"}).include_env_info is True

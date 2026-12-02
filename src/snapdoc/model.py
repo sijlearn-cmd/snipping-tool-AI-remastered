@@ -62,6 +62,7 @@ class ReportSettings:
     show_timestamps: bool = True
     page_numbers: bool = True
     test_case_id: str = ""  # e.g. "TC-104"; shown in the report (card 17)
+    include_env_info: bool = True  # OS, screens and SnapDoc version in the summary (card 18)
     template: str = "standard"  # id of a ReportTemplate (snapdoc.export.templates)
 
     def to_dict(self) -> dict:
