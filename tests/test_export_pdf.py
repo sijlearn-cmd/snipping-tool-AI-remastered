@@ -4,6 +4,7 @@ import pytest
 from pypdf import PdfReader
 
 from snapdoc.export import export, export_pdf
+from snapdoc.model import Step
 
 
 def _build(tmp_path, steps, settings):
@@ -177,3 +178,45 @@ def test_wide_logo_capped(tmp_path, sample_steps, settings):
     width_pt, _, _, height_pt = drawn[-1][:4]  # the header logo is drawn last, after the page content
     assert width_pt < 6.5 * 72 - 20  # capped: leaves room for the header text on the right
     assert width_pt / height_pt == pytest.approx(30, rel=0.05)  # shape kept
+
+
+def _steps(make_png, n, size=(1600, 900)):
+    return [Step(make_png(f"p{i}.png", size=size), f"Do {i + 1}", "2026-01-01 10:00:00") for i in range(n)]
+
+
+def test_two_per_page_page_count(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    pdf = _build(tmp_path, _steps(make_png, 4), settings)
+    assert len(pdf.pages) == 1 + 2
+    text = pdf.pages[1].extract_text()
+    assert "Step 1: Do 1" in text and "Step 2: Do 2" in text
+
+
+def test_two_per_page_odd_count(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    pdf = _build(tmp_path, _steps(make_png, 5), settings)
+    assert len(pdf.pages) == 1 + 3
+    last = pdf.pages[3].extract_text()
+    assert "Step 5: Do 5" in last and "Step 4" not in last
+
+
+def test_two_per_page_tall_image_fits(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    steps = _steps(make_png, 2, size=(400, 4000))
+    pdf = _build(tmp_path, steps, settings)
+    assert len(pdf.pages) == 1 + 1
+
+
+def test_two_per_page_with_notes_fits(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    steps = _steps(make_png, 2, size=(400, 4000))
+    for st in steps:
+        st.extra.update(status="fail", expected="Form shows", actual="Error shown")
+    pdf = _build(tmp_path, steps, settings)
+    assert len(pdf.pages) == 1 + 1
+
+
+def test_one_per_page_unchanged(tmp_path, make_png, settings):
+    settings.steps_per_page = 1
+    pdf = _build(tmp_path, _steps(make_png, 4), settings)
+    assert len(pdf.pages) == 1 + 4
