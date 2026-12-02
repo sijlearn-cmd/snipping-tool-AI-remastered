@@ -1,0 +1,132 @@
+"""Step editing: add / import / move / delete steps, and caption, status, notes and marks.
+
+One job only: turn panel signals into `Document` edits, then refresh the panels and autosave.
+`main_window.py` builds the panels and connects their signals here (see `connect`).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PIL import Image
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from snapdoc import APP_NAME, captioning
+
+if TYPE_CHECKING:
+    from snapdoc.gui.main_window import MainWindow
+
+
+class StepFlow:
+    def __init__(self, window: MainWindow):
+        self.w = window
+
+    def connect(self) -> None:
+        """Wire the step list and editor signals to the handlers below."""
+        w = self.w
+        w.steps_panel.currentChanged.connect(self.on_current_changed)
+        w.steps_panel.orderChanged.connect(self.on_order_changed)
+        w.steps_panel.deleteRequested.connect(self.delete_steps)
+        w.editor.captionEdited.connect(self.on_caption_edited)
+        w.editor.annotationAdded.connect(self.on_annotation_added)
+        w.editor.clearAnnotations.connect(self.on_clear_annotations)
+        w.editor.statusChanged.connect(self.on_status_changed)
+        w.editor.noteEdited.connect(self.on_note_edited)
+
+    # ---------- helpers ----------
+    def refresh(self, current: str | None = None) -> None:
+        """Redraw the step list (keeping or moving the selection) and the window title."""
+        w = self.w
+        w.steps_panel.set_steps(w.doc.steps, current or w.steps_panel.current_id())
+        w.update_title()
+
+    def _changed(self, save_now: bool = True) -> None:
+        """After an edit: update the list labels, then save now or after a short pause."""
+        self.w.steps_panel.refresh_labels(self.w.doc.steps)
+        self.w.save_session() if save_now else self.w.schedule_save()
+
+    def current_step(self):
+        sid = self.w.steps_panel.current_id()
+        return self.w.doc.get(sid) if sid else None
+
+    # ---------- adding steps ----------
+    def add_image(self, img: Image.Image, caption: str = "") -> None:
+        w = self.w
+        try:
+            step = w.doc.add_image(img, caption)
+        except OSError as e:
+            QMessageBox.critical(w, APP_NAME, f"Couldn't save the screenshot:\n{e}")
+            return
+        self.refresh(step.id)
+        w.save_session()
+        w.statusBar().showMessage(f"Captured step {len(w.doc.steps)}  ({img.width} × {img.height})", 4000)
+        w.editor.caption.setFocus()
+        w.editor.caption.selectAll()  # typing replaces a pre-filled caption
+
+    def on_captured(self, img: Image.Image, title: str) -> None:
+        """Caption from the window title, unless QSettings "auto_caption" is false."""
+        on = self.w.qs.value("auto_caption", True, type=bool)
+        self.add_image(img, captioning.suggest_caption(title) if on else "")
+
+    def import_images(self) -> None:
+        files, _ = QFileDialog.getOpenFileNames(
+            self.w, "Import screenshots", str(Path.home()), "Images (*.png *.jpg *.jpeg *.bmp)"
+        )
+        for f in sorted(files):
+            try:
+                with Image.open(f) as im:
+                    self.add_image(im.convert("RGB"), caption=Path(f).stem.replace("_", " "))
+            except Exception as e:
+                QMessageBox.warning(self.w, APP_NAME, f"Couldn't import {f}:\n{e}")
+
+    # ---------- order and removal ----------
+    def move_selected(self, delta: int) -> None:
+        sid = self.w.steps_panel.current_id()
+        if sid and self.w.doc.move(sid, delta):
+            self.refresh(sid)
+            self.w.save_session()
+
+    def delete_steps(self, ids: list[str]) -> None:
+        w = self.w
+        if len(ids) > 1 and QMessageBox.question(w, APP_NAME, f"Remove {len(ids)} steps?") != QMessageBox.Yes:
+            return
+        w.doc.remove(ids)  # image files stay on disk as a backup
+        self.refresh()
+        w.save_session()
+
+    def on_order_changed(self, ids: list[str]) -> None:
+        self.w.doc.reorder(ids)
+        self._changed()
+
+    # ---------- editing the selected step ----------
+    def on_current_changed(self, sid: str | None) -> None:
+        self.w.editor.set_step(self.w.doc.get(sid) if sid else None)
+
+    def on_caption_edited(self, text: str) -> None:
+        if step := self.current_step():
+            self.w.doc.set_caption(step.id, text)
+            self._changed(save_now=False)
+
+    def on_status_changed(self, status: str) -> None:
+        if step := self.current_step():
+            self.w.doc.set_status(step.id, status)
+            self._changed()
+
+    def on_note_edited(self, key: str, text: str) -> None:
+        if step := self.current_step():
+            self.w.doc.set_note(step.id, key, text)
+            self.w.schedule_save()
+
+    def on_annotation_added(self, annotation) -> None:
+        if step := self.current_step():
+            self.w.doc.add_annotation(step.id, annotation)
+            self.w.editor.refresh()
+            self._changed()
+
+    def on_clear_annotations(self) -> None:
+        step = self.current_step()
+        if step and step.annotations:
+            self.w.doc.clear_annotations(step.id)
+            self.w.editor.refresh()
+            self._changed()

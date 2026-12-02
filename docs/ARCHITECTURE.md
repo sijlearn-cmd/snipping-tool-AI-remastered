@@ -37,14 +37,17 @@ flowchart TB
 Rules:
 1. **Only `gui/` imports Qt.** Everything else runs in scripts, CI and tests without a screen
    (enforced by `tests/test_architecture.py`).
-2. **The GUI never edits data directly.** Panels emit signals; `main_window.py` calls a
-   `Document` method; panels are refreshed; the session autosaves.
+2. **The GUI never edits data directly.** Panels emit signals; a `gui/*_flow.py` module (e.g.
+   `step_flow.py`) calls a `Document` method; panels are refreshed; the session autosaves.
 3. **Edits are data, not pixels.** Screenshots are never modified. Annotations (box, highlight…)
    and operations (resize…) are stored on the `Step` and applied at export
    (`imaging/render.py`). Everything stays editable.
 4. **Looks are data, not code.** Page size, orientation, margins, colours and fonts come from a
    `ReportTemplate` (`export/templates.py`). Exporters contain no layout numbers of their own.
-5. **Files stay under 300 lines** (`tests/test_architecture.py`). Split before that.
+5. **One job per file.** When a file grows, split it by job (like `gui/step_flow.py` out of
+   `main_window.py`), not by squeezing lines. `tests/test_architecture.py` fails above 1000 lines
+   (Pylint's default `too-many-lines`, an industry standard) and warns above 300 (this project's own
+   guideline, because small files are cheaper for an AI agent to read; not an industry standard).
 
 ## Data flow of one capture
 

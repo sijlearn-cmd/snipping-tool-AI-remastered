@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 from PySide6.QtCore import QSettings, Qt
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from snapdoc import capture, session
 from snapdoc.geometry import MonitorInfo
@@ -40,8 +41,8 @@ def no_dialogs(monkeypatch):
     """Record message boxes instead of showing them (a real one would wait forever for a click)."""
     shown = []
     for name in ("warning", "critical", "information"):
-        monkeypatch.setattr(mw.QMessageBox, name, lambda *a, _n=name: shown.append((_n, a[2])))
-    monkeypatch.setattr(mw.QMessageBox, "question", lambda *a: mw.QMessageBox.Yes)
+        monkeypatch.setattr(QMessageBox, name, lambda *a, _n=name: shown.append((_n, a[2])))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.Yes)
     return shown
 
 
@@ -147,7 +148,7 @@ def test_user_template_appears_in_dropdown(qtbot, tmp_path, qsettings, fake_capt
 def test_export(monkeypatch, tmp_path, window, kind):
     window.add_image(Image.new("RGB", (400, 300), "white"), caption="x")
     out = tmp_path / f"out.{kind}"
-    monkeypatch.setattr(mw.QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
     opened = []
     from snapdoc.gui import export_flow
 
@@ -241,3 +242,13 @@ def test_every_toolbar_button_has_an_icon(window):
         assert spec.icon, spec.id
         assert not window.actions[spec.id].icon().isNull(), spec.id
         assert window.actions[spec.id].toolTip()
+
+
+def test_step_edits_go_through_step_flow(window):
+    """The split: main_window only wires; step_flow edits the Document and refreshes the panels."""
+    window.step_flow.add_image(Image.new("RGB", (50, 50)), caption="first")
+    window.steps_panel.list.setCurrentRow(0)
+    assert window.step_flow.current_step().caption == "first"
+    window.editor.statusChanged.emit("pass")  # a panel signal reaches step_flow via connect()
+    assert window.doc.steps[0].extra.get("status") == "pass"
+    assert "(1 step)" in window.windowTitle()
