@@ -8,7 +8,8 @@ description: Loads Sij's AI project playbook from the private repo sijlearn-cmd/
 This project follows the owner's playbook. The real instructions live in another repo, so they stay
 the same across projects and grow in one place.
 
-1. **Find the clone.** Use the first folder that has `playbook/SKILL.md`: `$HOME/ai-project-playbook`,
+1. **Find the clone.** A SessionStart hook (`.claude/hooks/fetch-playbook.sh`) normally pre-clones it
+   with retries. Use the first folder that has `playbook/SKILL.md`: `$HOME/ai-project-playbook`,
    then `/home/user/ai-project-playbook` (the path older sessions used).
    - Not found: attach `sijlearn-cmd/ai-project-playbook` with **read** access (add_repo), then
      `git clone --depth 1 https://github.com/sijlearn-cmd/ai-project-playbook "$HOME/ai-project-playbook"`.
