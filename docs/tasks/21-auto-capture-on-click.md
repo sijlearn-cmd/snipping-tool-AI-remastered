@@ -2,6 +2,8 @@
 
 **Why:** Hands-free recording of a whole flow; replaces the retired Windows Steps Recorder.
 
+**Status:** done
+
 **Size:** M  ·  **Depends on:** card 19, card 20  ·  **Roadmap item:** Auto-capture on click
 
 ## Files to read
@@ -22,10 +24,10 @@
 4. `gui/main_window.py` has one job, wiring: put new handler logic in the `gui/*_flow.py` module for that job (capture → `capture_flow.py`, step edits → `step_flow.py`, or a new one) and keep only the `ActionSpec` + one-line mapping in main_window.
 
 ## Acceptance criteria
-- [ ] 5 clicks give 5 steps with markers at the click points
-- [ ] Clicks on SnapDoc add nothing
-- [ ] F8 toggles reliably
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] 5 clicks give 5 steps with markers at the click points
+- [x] Clicks on SnapDoc add nothing
+- [x] F8 toggles reliably
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_recorder.py`: debounce timing, own-window filter, monitor-from-point.

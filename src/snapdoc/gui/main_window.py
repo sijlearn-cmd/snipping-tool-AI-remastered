@@ -29,6 +29,7 @@ from snapdoc.gui import theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import run_export
+from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
 from snapdoc.gui.settings_panel import SettingsPanel
 from snapdoc.gui.step_editor import StepEditor
@@ -45,6 +46,13 @@ MAIN_TOOLBAR = [
         icon="capture-region",
     ),
     ActionSpec("capture_window", "Window", "Capture the front window (F11, Windows)", icon="capture-window"),
+    ActionSpec(
+        "record",
+        "Record",
+        "Capture every click as a step (F8 to start/stop)",
+        icon="capture-full",
+        checkable=True,
+    ),
     ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
     ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
     ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),
@@ -80,9 +88,12 @@ class MainWindow(QMainWindow):
         self.step_flow = StepFlow(self)
         self.capture_flow.captured.connect(self.step_flow.on_captured)
         self.capture_flow.status.connect(self._status)
+        self.recorder_flow = RecorderFlow(self)
+        self.recorder_flow.status.connect(self._status)
         self._build_toolbar()
         self._build_body()
         self.capture_flow.setup_hotkeys(global_hotkeys)
+        self.recorder_flow.setup_hotkey(global_hotkeys)
         self.sessions.start()
 
     @property
@@ -99,6 +110,7 @@ class MainWindow(QMainWindow):
             "capture_region": lambda: self.capture_flow.start("region"),
             "capture_repeat": self.capture_flow.repeat_region,
             "capture_window": lambda: self.capture_flow.start("window"),
+            "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
             "import": lambda: self.step_flow.import_images(),
             "move_up": lambda: self.move_selected(-1),
             "move_down": lambda: self.move_selected(1),
@@ -141,6 +153,7 @@ class MainWindow(QMainWindow):
         repeat.setEnabled(self.capture_flow.last_region() is not None)
         self.capture_flow.region_remembered.connect(lambda: repeat.setEnabled(True))
         self.actions["theme"].setText(theme.label(theme.saved_theme(self.qs)))
+        self.recorder_flow.toggled.connect(self.actions["record"].setChecked)  # F8 and refusals
 
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]
@@ -222,4 +235,5 @@ class MainWindow(QMainWindow):
     def closeEvent(self, e):
         self.save_session()  # also covers a pending (debounced) autosave
         self.capture_flow.stop_hotkeys()
+        self.recorder_flow.shutdown()
         super().closeEvent(e)
