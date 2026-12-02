@@ -8,13 +8,13 @@
 a list of steps I can click, so that I can find step 37 without scrolling.
 
 ## Acceptance criteria
-- [ ] Given a readable logo, when I export HTML, then the logo is embedded (base64 `data:` URI) at the top, so the file still opens offline
-- [ ] Given `table_of_contents` on and 3 steps, when I export HTML, then a `<nav>` lists 3 links `#step-1`..`#step-3` and each step `<section>` has that id
-- [ ] Given a caption containing `<script>`, when it appears in the contents list, then it is escaped
-- [ ] Given `table_of_contents` on and 0 steps, when I export HTML, then no empty `<nav>` is written
-- [ ] Given a missing logo path, when I export HTML, then the export succeeds without an `<img>` for the logo
-- [ ] Given `cover_page` on and `steps_per_page` 2, when I export HTML, then the page is the same as with them off (they don't apply to web pages; see ADR 0001)
-- [ ] ruff, ruff format, mypy, pytest pass
+- [x] Given a readable logo, when I export HTML, then the logo is embedded (base64 `data:` URI) at the top, so the file still opens offline
+- [x] Given `table_of_contents` on and 3 steps, when I export HTML, then a `<nav>` lists 3 links `#step-1`..`#step-3` and each step `<section>` has that id
+- [x] Given a caption containing `<script>`, when it appears in the contents list, then it is escaped
+- [x] Given `table_of_contents` on and 0 steps, when I export HTML, then no empty `<nav>` is written
+- [x] Given a missing logo path, when I export HTML, then the export succeeds without an `<img>` for the logo
+- [x] Given `cover_page` on and `steps_per_page` 2, when I export HTML, then the page is the same as with them off (they don't apply to web pages; see ADR 0001)
+- [x] ruff, ruff format, mypy, pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/adr/0001-report-layout-and-logo.md

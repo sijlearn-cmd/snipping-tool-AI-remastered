@@ -57,3 +57,49 @@ def test_registered(tmp_path, sample_steps, settings):
     out = tmp_path / "r.html"
     assert export("html", sample_steps, settings, str(out)) == str(out)
     assert out.exists()
+
+
+def test_logo_embedded_as_data_uri(tmp_path, sample_steps, settings, make_png):
+    settings.logo_path = make_png("logo.png", size=(200, 100), label="Logo")
+    page = _build(tmp_path, sample_steps, settings)
+    assert len(re.findall(r'<img class="logo" src="data:image/png;base64,', page)) == 1
+    assert page.index('class="logo"') < page.index("<h1>")  # at the top
+    assert "http://" not in page and "https://" not in page
+
+
+def test_contents_links_match_sections(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    page = _build(tmp_path, sample_steps, settings)
+    assert page.count("<nav") == 1
+    links = re.findall(r'<a href="#(step-\d+)">', page)
+    assert links == ["step-1", "step-2", "step-3"]
+    for target in links:
+        assert f'<section class="step" id="{target}">' in page
+
+
+def test_contents_escapes_caption(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    sample_steps[0].caption = "<script>alert(1)</script>"
+    page = _build(tmp_path, sample_steps, settings)
+    assert "<script>" not in page
+    nav = page[page.index("<nav") : page.index("</nav>")]
+    assert "&lt;script&gt;" in nav
+
+
+def test_no_contents_without_steps(tmp_path, settings):
+    settings.table_of_contents = True
+    assert "<nav" not in _build(tmp_path, [], settings)
+
+
+def test_missing_logo_still_exports(tmp_path, sample_steps, settings):
+    settings.logo_path = str(tmp_path / "nope.png")
+    page = _build(tmp_path, sample_steps, settings)
+    assert 'class="logo" src' not in page
+    assert "Step 1" in page
+
+
+def test_cover_and_pairs_ignored(tmp_path, sample_steps, settings):
+    plain = _build(tmp_path, sample_steps, settings)
+    settings.cover_page = True
+    settings.steps_per_page = 2
+    assert _build(tmp_path, sample_steps, settings) == plain
