@@ -3,6 +3,7 @@
 Handy after an automated run, e.g. Playwright saving page.screenshot() files:
 
     snapdoc-report test-results/checkout --title "Checkout flow" --pdf --watermark DRAFT
+    snapdoc-report test-results/checkout --format json   (also: docx, pdf, html, md)
 
 Images are ordered by file name, and each file name becomes the step caption
 (01_open_home.png -> "open home").
@@ -14,7 +15,7 @@ import argparse
 import re
 from pathlib import Path
 
-from snapdoc.export import export, templates
+from snapdoc.export import EXPORTERS, export, templates
 from snapdoc.model import ReportSettings, Step
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
@@ -38,7 +39,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--environment", default="")
     ap.add_argument("--footer", default="")
     ap.add_argument("--watermark", default="", help="watermark text (omit for none)")
-    ap.add_argument("--pdf", action="store_true", help="export PDF instead of Word")
+    fmt = ap.add_mutually_exclusive_group()
+    fmt.add_argument("--pdf", action="store_true", help="export PDF (shortcut for --format pdf)")
+    fmt.add_argument(
+        "--format",
+        choices=sorted(EXPORTERS),
+        help="output format (default: docx)",
+    )
     ap.add_argument(
         "--template",
         default="standard",
@@ -62,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         watermark_on=bool(a.watermark),
         watermark_text=a.watermark or "DRAFT",
     )
-    kind = "pdf" if a.pdf else "docx"
+    kind = "pdf" if a.pdf else (a.format or "docx")
     out = a.output or str(folder / (a.title.replace(" ", "_") + "." + kind))
     s.template = a.template
     template = templates.get(a.template, Path(a.templates_dir) if a.templates_dir else None)

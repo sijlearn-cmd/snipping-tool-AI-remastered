@@ -106,6 +106,7 @@ Build the same report from a folder of images, with no GUI:
 
 ```bash
 snapdoc-report path/to/screenshots --title "Checkout flow" --pdf --watermark DRAFT
+snapdoc-report path/to/screenshots --format json   # also docx, pdf, html, md
 ```
 
 (`python report_from_folder.py …` still works.) Files are ordered by name, and the name becomes the caption: `01_add_to_cart.png` → "add to cart".
