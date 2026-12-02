@@ -282,6 +282,20 @@ A `PointTool` turns a single click into a mark. When the mark needs typed text, 
 ## 33. Hiding the OS behind a small interface (card 21)
 The mouse hook is real only on Windows, so `recorder.py` describes it as a tiny `ClickSource` (start, stop). The app uses pynput; tests use a fake that just calls the callback, so the click rules can be tested anywhere.
 
+## 34. Hit testing (card 09)
+To pick one shape out of many, the code asks each mark "is this click inside or near you?" and chooses the top-most one that says yes. Lines and outlines use a small tolerance so thin shapes are still easy to click. This logic has no Qt in it, so it is easy to test.
+
+## 35. Signals as a one-way street (card 10)
+The colour bar only announces a pick (`colourPicked`, `widthPicked`); the editor decides whether a mark is selected; `StepFlow` asks `Document.restyle_annotation` to change it. That method uses `dataclasses.replace` and only touches fields the mark has, so a Highlight (colour, no width) ignores a width change.
+
+## 36. Undo with snapshots (card 11)
+Before each edit, `Document.record_snapshot` saves a copy of the step's marks in `history.History`. Undo swaps the
+current marks for the last copy and keeps the current ones for Redo; a new edit empties the Redo list.
+Card 10's `restyle_annotation` must call `self.record_snapshot(step_id)` first. If it was not on main when this was written, add that one line there after merging.
+
+## 37. Wiring vs logic: card 09 built the parts (hit-testing, `Document` methods, preview signals); card 24 only connects
+them. The editor passes the preview's signals up, and `StepFlow` turns them into `Document` edits, then saves.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

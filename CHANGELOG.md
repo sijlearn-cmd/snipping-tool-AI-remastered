@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Select, move and delete one mark:** a new Select tool picks a single mark, drags it to a new place, and Delete removes just that mark (never the step). Works for every mark kind.
+- **Restyle the selected mark:** with the Select tool, a colour swatch or the width box now changes just the selected mark (autosaved); with nothing selected it only changes the next mark.
+- **Undo / redo for marks:** Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z) and two small buttons step the marks of the current step back and forward. Covers add, clear, move and delete; each step has its own history (up to 100 edits, kept in memory only).
+- The Select tool now works in the window: drag a mark to move it, press Delete to remove just that mark; both are autosaved.
 - **Roomier panels and a friendly empty state:** panels get 12 px padding and 8 px rounded corners, the report settings panel folds to a thin strip with a chevron button (and remembers it), and an empty preview shows a camera with "Press F9 ... F10 ... or Import Images...".
 - **Numbered badges and text labels:** new Badge tool (one click places the next number for that step, continuing after reopening) and Text tool (click, type in a small box, Enter places it, Esc cancels; empty text creates nothing). Text is drawn on a semi-opaque box and looks the same in the preview and every export.
 - **Recorder mode:** press F8 (or the Record button) and every left click outside SnapDoc becomes a step with a green click marker and the caption "Click in <window title>". Clicks within 0.7 s of the last one and clicks on SnapDoc itself are ignored; the status bar shows a red dot and the step count. Windows only for now.

@@ -15,9 +15,9 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [06 Colour picker, recent colours, highlight colour, width](06-colour-width-picker.md) | S | 05 | Annotate |
 | [x] done | [08 Blur / pixelate / black-out redaction](08-blur-redact.md) | S | 05 | Redact/blur |
 | [x] done | [07 Numbered badge and text label](07-badge-and-text.md) | M | 06 | Annotate |
-| [ ] | [09 Select, move and delete one mark](09-select-move-delete.md) | M | 07, 08 | Annotate |
-| [ ] | [10 Restyle the selected mark](10-restyle-selected.md) | S | 06, 09 | Annotate |
-| [ ] | [11 Undo / redo for marks](11-undo-redo-marks.md) | M | 09 | Annotate |
+| [x] done | [09 Select, move and delete one mark](09-select-move-delete.md) | M | 07, 08 | Annotate |
+| [x] done | [10 Restyle the selected mark](10-restyle-selected.md) | S | 06, 09 | Annotate |
+| [x] done | [11 Undo / redo for marks](11-undo-redo-marks.md) | M | 09 | Annotate |
 | [x] done | [16 Step status: data and editor](16-step-status-editor.md) | M | — | Step status and notes |
 | [x] done | [17 Step status in reports + summary](17-step-status-export.md) | M | 16 | Step status and notes |
 | [x] done | [02 Light/dark theme](02-light-dark-theme.md) | S | — | Modern UI |
@@ -33,7 +33,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [21 Auto-capture on each click](21-auto-capture-on-click.md) | M | 19, 20 | Auto-capture on click |
 | [x] done | [22 HTML and Markdown export](22-html-markdown-export.md) | M | — | Export to HTML and JSON |
 | [x] done | [23 One change-note file per card](23-change-note-files.md) | S | — | — (process) |
-| [ ] in review | [24 Wire Select tool into the window](24-wire-select-tool.md) | S | 09 | Annotate |
+| [x] done | [24 Wire Select tool into the window](24-wire-select-tool.md) | S | 09 | Annotate |
 
 Why this order: annotation and step status finish the roadmap's Phase 1 (core evidence) first.
 UI polish and the capture extras come next; recorder mode comes last because it builds on 12, 19 and 20.
