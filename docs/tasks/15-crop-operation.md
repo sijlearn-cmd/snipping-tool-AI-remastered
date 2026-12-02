@@ -1,5 +1,7 @@
 # 15 · Non-destructive crop
 
+**Status:** done
+
 **Why:** Remove noise like the taskbar after capturing, without touching the original.
 
 **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Faster capture
@@ -21,10 +23,10 @@
 2. The editor shows the full image with a dashed crop frame (it renders without operations, so mouse mapping stays 1:1); exports are cropped.
 
 ## Acceptance criteria
-- [ ] The export shows only the cropped area, marks included
-- [ ] Reset crop restores the full image
-- [ ] The original PNG is unchanged
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] The export shows only the cropped area, marks included
+- [x] Reset crop restores the full image
+- [x] The original PNG is unchanged
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: output size equals the crop; Crop + Resize order; save/load round trip.

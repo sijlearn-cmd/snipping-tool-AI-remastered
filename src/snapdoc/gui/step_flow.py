@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from snapdoc import APP_NAME, captioning
 from snapdoc.gui.qt_utils import pil_to_pixmap
+from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
 
 if TYPE_CHECKING:
@@ -36,6 +37,7 @@ class StepFlow:
         w.editor.captionEdited.connect(self.on_caption_edited)
         w.editor.annotationAdded.connect(self.on_annotation_added)
         w.editor.clearAnnotations.connect(self.on_clear_annotations)
+        w.editor.resetCrop.connect(self.on_reset_crop)
         w.editor.statusChanged.connect(self.on_status_changed)
         w.editor.noteEdited.connect(self.on_note_edited)
 
@@ -135,10 +137,24 @@ class StepFlow:
             self.w.schedule_save()
 
     def on_annotation_added(self, annotation) -> None:
-        if step := self.current_step():
+        """The preview emits marks, and (from the Crop tool) a Crop operation."""
+        if isinstance(annotation, Crop):
+            self._set_crop(annotation)
+        elif step := self.current_step():
             self.w.doc.add_annotation(step.id, annotation)
             self.w.editor.refresh()
             self._changed()
+
+    def _set_crop(self, crop: Crop | None) -> None:
+        """Replace any earlier Crop (keeping other operations such as Resize); None removes it."""
+        if step := self.current_step():
+            others = [op for op in step.operations if not isinstance(op, Crop)]
+            self.w.doc.set_operations(step.id, [crop, *others] if crop else others)
+            self.w.editor.refresh()
+            self._changed()
+
+    def on_reset_crop(self) -> None:
+        self._set_crop(None)
 
     def on_clear_annotations(self) -> None:
         step = self.current_step()

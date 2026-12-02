@@ -278,3 +278,33 @@ def test_context_menu_has_copy_and_delete(window):
     panel = window.steps_panel
     menu = panel._build_menu(panel.list.visualItemRect(panel.list.item(0)).center())
     assert [a.text() for a in menu.actions() if a.text()] == ["Copy image", "Copy caption", "Delete"]
+
+
+def test_repeat_is_disabled_until_a_region_exists(window):
+    assert not window.actions["capture_repeat"].isEnabled()
+
+
+def test_region_is_remembered_and_repeat_uses_it(monkeypatch, qtbot, window, qsettings):
+    from snapdoc.geometry import Rect
+
+    window.capture_flow._on_region(Image.new("RGB", (40, 30)), Rect(10, 20, 40, 30))
+    assert window.actions["capture_repeat"].isEnabled()
+    assert qsettings.value("capture/last_region") == "10,20,40,30"
+    grabbed = []
+
+    def grab_rect(rect):
+        grabbed.append(rect)
+        return Image.new("RGB", (40, 30))
+
+    monkeypatch.setattr(capture, "grab_rect", grab_rect)
+    window.capture_flow.repeat_region()
+    qtbot.waitUntil(lambda: bool(grabbed))
+    assert grabbed == [Rect(10, 20, 40, 30)]
+    qtbot.waitUntil(lambda: not window.capture_flow.busy)
+
+
+def test_remembered_region_survives_restart(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
+    qsettings.setValue("capture/last_region", "1,2,30,40")
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert w.actions["capture_repeat"].isEnabled()

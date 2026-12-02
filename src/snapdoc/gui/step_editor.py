@@ -6,6 +6,7 @@ the main window applies them to the Document.
 
 from __future__ import annotations
 
+from PIL import ImageDraw
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
@@ -14,6 +15,7 @@ from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.gui.tools import RectTool, Style, default_tools
+from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
 from snapdoc.model import STEP_NOTE_KEYS, Step
 
@@ -25,10 +27,27 @@ STATUS_BUTTONS = {
 }
 
 
+def _with_crop_frame(img, crop: Crop):
+    """A copy of img with a dashed frame around the crop area (screenshot pixels)."""
+    img = img.copy()
+    d = ImageDraw.Draw(img)
+    x1, y1, x2, y2 = crop.x, crop.y, crop.x + crop.w - 1, crop.y + crop.h - 1
+    dash = 8
+    for colour, offset in (("#000000", 0), ("#FFFFFF", dash)):  # black and white dashes stay visible
+        for x in range(x1 + offset, x2, dash * 2):
+            for y in (y1, y2):
+                d.line([(x, y), (min(x + dash - 1, x2), y)], fill=colour, width=2)
+        for y in range(y1 + offset, y2, dash * 2):
+            for x in (x1, x2):
+                d.line([(x, y), (x, min(y + dash - 1, y2))], fill=colour, width=2)
+    return img
+
+
 class StepEditor(QWidget):
     captionEdited = Signal(str)
     annotationAdded = Signal(object)  # Annotation for the current step
     clearAnnotations = Signal()
+    resetCrop = Signal()
     statusChanged = Signal(str)  # "pass" / "fail" / "blocked", or "" to clear
     noteEdited = Signal(str, str)  # note key ("expected" / "actual"), text
 
@@ -55,6 +74,10 @@ class StepEditor(QWidget):
         self.clear_btn.setToolTip("Remove all highlights and boxes from this step")
         self.clear_btn.clicked.connect(self.clearAnnotations.emit)
         bar.addWidget(self.clear_btn)
+        self.reset_crop_btn = QPushButton("Reset crop")
+        self.reset_crop_btn.setToolTip("Show the whole screenshot again in the report")
+        self.reset_crop_btn.clicked.connect(self.resetCrop.emit)
+        bar.addWidget(self.reset_crop_btn)
         bar.addStretch(1)
         lay.addLayout(bar)
         self.colour_bar = ColourBar(self.style_)
@@ -151,7 +174,13 @@ class StepEditor(QWidget):
     def set_step(self, step: Step | None) -> None:
         self.step = step
         enabled = step is not None
-        widgets = (self.caption, self.clear_btn, *self.notes.values(), *self.status_buttons.values())
+        widgets = (
+            self.caption,
+            self.clear_btn,
+            self.reset_crop_btn,
+            *self.notes.values(),
+            *self.status_buttons.values(),
+        )
         for w in (*widgets, *self.tool_buttons.values(), *self.zoom_buttons.values()):
             w.setEnabled(enabled)
         self._show_status(step.extra.get("status", "") if step else "")
@@ -172,10 +201,17 @@ class StepEditor(QWidget):
             return
         # Operations (e.g. resize) are left out here so mouse positions map 1:1 to screenshot pixels.
         img = render_step(self.step, apply_operations=False)
+        crop = next((op for op in self.step.operations if isinstance(op, Crop)), None)
+        if crop is not None:  # show the crop as a dashed frame; the report gets only that area
+            img = _with_crop_frame(img, crop)
         self.preview.set_pixmap(pil_to_pixmap(img))
+        self.reset_crop_btn.setEnabled(crop is not None)
         n = len(self.step.annotations)
         marks = f"   ·   {n} mark{'s' if n != 1 else ''}" if n else ""
-        self.info.setText(f"{img.width} × {img.height} px   ·   captured {self.step.captured_at}{marks}")
+        cropped = f"   ·   cropped to {crop.w} × {crop.h}" if crop else ""
+        self.info.setText(
+            f"{img.width} × {img.height} px{cropped}   ·   captured {self.step.captured_at}{marks}"
+        )
         self.clear_btn.setEnabled(n > 0)
 
     def set_watermark(self, text: str | None) -> None:

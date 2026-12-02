@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 from snapdoc.geometry import Rect
 from snapdoc.imaging.annotations import Annotation, Arrow, Box, Ellipse, Highlight, Line, Redact
+from snapdoc.imaging.operations import Crop, Operation
 
 MIN_DRAG_PX = 4  # smaller drags are treated as accidental clicks
 
@@ -36,7 +37,7 @@ class RectTool:
     id: str
     label: str
     tip: str
-    make: Callable[[Rect, Style], Annotation]
+    make: Callable[[Rect, Style], Annotation | Operation]
     outline: str = "rect"  # live outline shape while dragging: "rect" or "ellipse"
     style: Style = field(default_factory=Style)
     _start: tuple[float, float] | None = field(default=None, init=False)
@@ -55,7 +56,7 @@ class RectTool:
             return None
         return Rect.from_points(*self._start, *self._end)
 
-    def release(self, x: float, y: float, snap: bool = False) -> Annotation | None:
+    def release(self, x: float, y: float, snap: bool = False) -> Annotation | Operation | None:
         self.move(x, y)
         r = self.current_rect()
         self._start = self._end = None
@@ -144,6 +145,13 @@ def default_tools(style: Style | None = None) -> list[Tool]:
             "Hide sensitive data; the original PNG stays in the session folder, "
             "reports contain only the hidden version.",
             lambda r, s: Redact(r.x, r.y, r.w, r.h),
+            style=st,
+        ),
+        RectTool(
+            "crop",
+            "Crop",
+            "Drag over the part to keep; the original PNG stays untouched (Reset crop undoes it)",
+            lambda r, s: Crop(r.x, r.y, r.w, r.h),
             style=st,
         ),
         LineTool(
