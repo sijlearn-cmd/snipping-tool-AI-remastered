@@ -36,7 +36,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [24 Wire Select tool into the window](24-wire-select-tool.md) | S | 09 | Annotate |
 | [x] done | [25 Remember tester, environment, header, footer](25-remember-report-settings.md) | S | — | Report settings |
 | [x] done | [26 Duplicate a step; replace its image](26-duplicate-replace-step.md) | S | — | Faster capture |
-| [ ] todo | [27 Auto-fit button](27-auto-fit-button.md) | S | — | Faster capture |
+| [x] done | [27 Auto-fit button](27-auto-fit-button.md) | S | — | Faster capture |
 
 Why this order: annotation and step status finish the roadmap's Phase 1 (core evidence) first.
 UI polish and the capture extras come next; recorder mode comes last because it builds on 12, 19 and 20.
@@ -47,15 +47,15 @@ Design: [ADR 0001](../adr/0001-report-layout-and-logo.md) (layout choices on `Re
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [28 Report layout settings and logo lookup](28-report-layout-settings.md) | S | — | Report templates |
-| [ ] todo | [29 Word: logo in header, cover page](29-word-logo-cover.md) | M | 28 | Report templates |
-| [ ] todo | [30 PDF: logo in header, cover page](30-pdf-logo-cover.md) | M | 28 | Report templates |
-| [ ] todo | [31 HTML: logo and linked contents](31-html-logo-contents.md) | S | 28 | Report templates |
-| [ ] todo | [36 Settings panel: logo, cover, contents, per page](36-settings-layout-controls.md) | S | 28 | Report templates |
-| [ ] todo | [32 Word: two screenshots per page](32-word-two-per-page.md) | M | 28, 29 | Report templates |
-| [ ] todo | [33 PDF: two screenshots per page](33-pdf-two-per-page.md) | M | 28, 30 | Report templates |
-| [ ] todo | [34 Word: table of contents](34-word-contents.md) | M | 28, 32 | Report templates |
-| [ ] todo | [35 PDF: table of contents and bookmarks](35-pdf-contents.md) | S | 28, 33 | Report templates |
+| [x] done | [28 Report layout settings and logo lookup](28-report-layout-settings.md) | S | — | Report templates |
+| [x] done | [29 Word: logo in header, cover page](29-word-logo-cover.md) | M | 28 | Report templates |
+| [x] done | [30 PDF: logo in header, cover page](30-pdf-logo-cover.md) | M | 28 | Report templates |
+| [x] done | [31 HTML: logo and linked contents](31-html-logo-contents.md) | S | 28 | Report templates |
+| [x] done | [36 Settings panel: logo, cover, contents, per page](36-settings-layout-controls.md) | S | 28 | Report templates |
+| [x] done | [32 Word: two screenshots per page](32-word-two-per-page.md) | M | 28, 29 | Report templates |
+| [x] done | [33 PDF: two screenshots per page](33-pdf-two-per-page.md) | M | 28, 30 | Report templates |
+| [x] done | [34 Word: table of contents](34-word-contents.md) | M | 28, 32 | Report templates |
+| [x] done | [35 PDF: table of contents and bookmarks](35-pdf-contents.md) | S | 28, 33 | Report templates |
 
 Why this order: 28 adds the shared fields and helpers once, so no later card touches `model.py`,
 `templates.py` or `common.py`. After it, the work runs as two tracks that never share a file:
