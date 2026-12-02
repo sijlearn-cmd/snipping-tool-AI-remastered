@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Roomier panels and a friendly empty state:** panels get 12 px padding and 8 px rounded corners, the report settings panel folds to a thin strip with a chevron button (and remembers it), and an empty preview shows a camera with "Press F9 ... F10 ... or Import Images...".
+- **Numbered badges and text labels:** new Badge tool (one click places the next number for that step, continuing after reopening) and Text tool (click, type in a small box, Enter places it, Esc cancels; empty text creates nothing). Text is drawn on a semi-opaque box and looks the same in the preview and every export.
+- **Recorder mode:** press F8 (or the Record button) and every left click outside SnapDoc becomes a step with a green click marker and the caption "Click in <window title>". Clicks within 0.7 s of the last one and clicks on SnapDoc itself are ignored; the status bar shows a red dot and the step count. Windows only for now.
 - **Repeat last region:** after a region capture, Shift+F10 (or the Repeat button) captures the same screen area again with no overlay. It is remembered between runs and the button stays disabled until a region exists.
 - **Copy to clipboard:** right-click a step (or press Ctrl+C in the step list) to copy its image with marks, or its caption, ready to paste into Jira, Teams, Paint or Word.
 - **Crop:** drag the new Crop tool over a screenshot to keep only that part in the report; "Reset crop" brings the whole image back. The original PNG is never changed.

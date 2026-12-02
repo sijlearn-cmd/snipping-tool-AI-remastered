@@ -273,6 +273,15 @@ The clipboard is a shared holding area the operating system gives every app. Qt 
 ## 30. Order of operations (card 15)
 Crop and Resize are both stored as data and applied to a copy of the image. Crop must run first (cut the part you want, then shrink it), so each operation has an `order` number and `apply_all` sorts by it, whatever order they were added in.
 
+## 31. Painting with QPainter (card 04)
+A widget with no picture to show can draw its own icon and text in paintEvent using shapes (rectangles, circles), so no image file is needed.
+
+## 32. One-click tools and asking for input (card 07)
+A `PointTool` turns a single click into a mark. When the mark needs typed text, the tool returns a small "request" (where was the click) instead of the mark, the editor shows a text box, and only when Enter is pressed does the request become a real mark. Esc throws it away, so nothing half-finished is saved.
+
+## 33. Hiding the OS behind a small interface (card 21)
+The mouse hook is real only on Windows, so `recorder.py` describes it as a tiny `ClickSource` (start, stop). The app uses pynput; tests use a fake that just calls the callback, so the click rules can be tested anywhere.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
