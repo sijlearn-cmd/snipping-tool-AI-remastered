@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from snapdoc.env_info import env_rows
 from snapdoc.export import templates
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.imaging.render import rendered_path
@@ -26,6 +27,8 @@ def info_rows(s: ReportSettings, steps: list[Step]) -> list[tuple[str, str]]:
         rows.append(("Tester", s.tester))
     if s.environment:
         rows.append(("Environment", s.environment))
+    if s.include_env_info:
+        rows.extend(env_rows())
     rows.append(("Steps", str(len(steps))))
     summary = status_summary(steps)
     if summary:
