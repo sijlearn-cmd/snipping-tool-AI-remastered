@@ -238,8 +238,9 @@ def _titles(items):
 
 def _toc_page(text, heading):
     """The page number of a contents entry. pypdf extracts each right-aligned number just
-    before its heading text, so we read the digits that come right before the heading."""
-    m = re.search(r"(\d+)\s+" + re.escape(heading), text)
+    before its heading text (newer pypdf adds no space or newline between them), so we read the
+    digits that come right before the heading."""
+    m = re.search(r"(\d+)\s*" + re.escape(heading), text)
     assert m, heading
     return int(m.group(1))
 
