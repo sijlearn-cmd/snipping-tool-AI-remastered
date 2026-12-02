@@ -73,9 +73,14 @@ Toggle *Watermark: ON/OFF* in the toolbar or tick *Show watermark*, and set the 
 (default "DRAFT"). The preview shows it live; it appears on every page of the export.
 
 ## Export
-Click *Export Word* or *Export PDF*, then choose where to save. The file opens when it's
-done. If saving fails, the file is probably open in Word/Acrobat: close it and retry.
-*(coming soon: HTML and Markdown export)*
+Click a format button (*Word*, *PDF*, *HTML*, *Markdown* or *JSON*), then choose where to save.
+The file opens when it's done. If saving fails, the file is probably open in another program
+(Word, Acrobat…): close it and retry.
+- **Word / PDF:** the evidence report to hand to a person.
+- **HTML:** one web page you can email or open in a browser.
+- **Markdown:** a `.md` file plus an `images/` folder, for wikis and Git.
+- **JSON:** the same run as data, for scripts and test-management tools (not for reading). It
+  comes with an `images/` folder next to it; keep the two together.
 
 ## Sessions (save and open)
 - Your work **saves automatically** after every change to `Documents/SnapDoc/sessions/<date_time>/`,
