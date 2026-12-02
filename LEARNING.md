@@ -332,6 +332,15 @@ A contents page needs page numbers that are only known after the pages are laid 
 ## 49. Inline warnings instead of pop-ups (card 36)
 When a user picks a bad file, a small red label under the button is calmer than a modal dialog, and it can't freeze automated tests. The choice is validated with the same `logo_file` helper the exporters use, so the form and the report agree.
 
+## 50. Writing a file atomically (card 37)
+The exporter writes to `report.json.tmp` and then renames it with `os.replace`, so a program reading the file never sees a half-written one, and a failed export leaves no partial file.
+
+## 51. Data-driven toolbars (card 38)
+Adding an export format took one line each in `FORMATS`, `MAIN_TOOLBAR`, the handler map and the icon table, with no new logic, because the toolbar and export dialog are driven by data tables.
+
+## 52. Mutually exclusive options (card 39)
+argparse's `add_mutually_exclusive_group()` makes two flags refuse to run together, and `choices=` lists the valid values in the error message. Reading the choices from the `EXPORTERS` registry means a new export format shows up in the CLI automatically.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

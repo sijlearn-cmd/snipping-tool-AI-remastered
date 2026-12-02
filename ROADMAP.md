@@ -56,7 +56,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Why:* fix a bad capture without losing the caption, notes and position.
 
 ## Phase 3 - More export formats
-- [ ] **Export to HTML and JSON as well as Word/PDF** (M)
+- [x] **Export to HTML and JSON as well as Word/PDF** (M)
   *Task cards:* Card [22](docs/tasks/22-html-markdown-export.md) (HTML + Markdown: done); JSON: cards [37](docs/tasks/37-json-export.md) (exporter), [38](docs/tasks/38-json-export-button.md) (button), [39](docs/tasks/39-cli-format-option.md) (CLI `--format`). Design: [ADR 0002](docs/adr/0002-json-report-format.md).
   *Done so far:* HTML (one self-contained file) and Markdown (+ images/ folder) export. JSON still to do.
   *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
