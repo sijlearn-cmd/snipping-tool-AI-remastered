@@ -18,6 +18,7 @@ from snapdoc.export.common import (
     status_lines_height_in,
     step_heading,
     step_notes,
+    step_pages,
     step_status,
 )
 from snapdoc.export.templates import ReportTemplate
@@ -44,6 +45,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     from reportlab.pdfgen import canvas as rl_canvas
     from reportlab.platypus import (
         Flowable,
+        KeepTogether,
         PageBreak,
         Paragraph,
         SimpleDocTemplate,
@@ -173,24 +175,37 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     if s.description:
         story += [Spacer(1, 14), Paragraph(escape(s.description).replace("\n", "<br/>"), body)]
 
-    for i, (step, image) in enumerate(zip(steps, images, strict=True), 1):
-        story.append(PageBreak())
-        story.append(Paragraph(escape(step_heading(i, step)), h_st))
+    per_page = 2 if s.steps_per_page == 2 else 1
+    # Two per page: each step gets half the height (minus the gap); one per page: the whole page.
+    box_h = (image_box[1] - 1.1 - t.pair_gap_in) / 2 if per_page == 2 else image_box[1]
+
+    def step_block(i: int) -> Flowable:
+        step = steps[i]
+        parts: list[Flowable] = [Paragraph(escape(step_heading(i + 1, step)), h_st)]
         status = step_status(step)
         if status:
             color = status_color(t, status)
-            story.append(Paragraph(f'<font color="{color}"><b>{status.upper()}</b></font>', body))
+            parts.append(Paragraph(f'<font color="{color}"><b>{status.upper()}</b></font>', body))
         for label, text in step_notes(step):
-            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(text)}", body))
+            parts.append(Paragraph(f"<b>{escape(label)}:</b> {escape(text)}", body))
         if s.show_timestamps and step.captured_at:
-            story.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
-        story.append(Spacer(1, 8))
-        with Image.open(image) as im:
-            box = (image_box[0], image_box[1] - status_lines_height_in(step))
-            w_in, h_in = fit_image(im.size, box, t.max_upscale)
-        img = RLImage(image, width=w_in * inch, height=h_in * inch)  # full-res pixels embedded
+            parts.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
+        parts.append(Spacer(1, 8))
+        with Image.open(images[i]) as im:
+            w_in, h_in = fit_image(
+                im.size, (image_box[0], box_h - status_lines_height_in(step)), t.max_upscale
+            )
+        img = RLImage(images[i], width=w_in * inch, height=h_in * inch)  # full-res pixels embedded
         img.hAlign = "CENTER"
-        story.append(img)
+        parts.append(img)
+        return KeepTogether(parts)  # a heading is never split from its image
+
+    for group in step_pages(len(steps), per_page):
+        story.append(PageBreak())
+        for n, i in enumerate(group):
+            if n:
+                story.append(Spacer(1, t.pair_gap_in * inch))
+            story.append(step_block(i))
 
     doc.build(story, canvasmaker=NumberedCanvas)
     return out_path

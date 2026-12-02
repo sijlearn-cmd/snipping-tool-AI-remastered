@@ -8,12 +8,12 @@
 the report is shorter to print, email and read.
 
 ## Acceptance criteria
-- [ ] Given 4 steps and `steps_per_page` 2, when I export PDF, then the PDF has 1 front page + 2 step pages (pypdf page count)
-- [ ] Given 5 steps (odd), when I export PDF, then it has 1 + 3 pages and the last page shows only step 5
-- [ ] Given a very tall screenshot (400×4000 px) in a pair, when I export PDF, then it fits its half page (no extra page; reportlab raises no "too large" error)
-- [ ] Given a step with status and notes in a pair, when I export PDF, then the pair still fits on one page
-- [ ] Given `steps_per_page` 1, when I export PDF, then the page count is unchanged (1 + steps)
-- [ ] ruff, ruff format, mypy, pytest pass; `pdf_export.py` stays under 300 lines
+- [x] Given 4 steps and `steps_per_page` 2, when I export PDF, then the PDF has 1 front page + 2 step pages (pypdf page count)
+- [x] Given 5 steps (odd), when I export PDF, then it has 1 + 3 pages and the last page shows only step 5
+- [x] Given a very tall screenshot (400×4000 px) in a pair, when I export PDF, then it fits its half page (no extra page; reportlab raises no "too large" error)
+- [x] Given a step with status and notes in a pair, when I export PDF, then the pair still fits on one page
+- [x] Given `steps_per_page` 1, when I export PDF, then the page count is unchanged (1 + steps)
+- [x] ruff, ruff format, mypy, pytest pass; `pdf_export.py` stays under 300 lines
 
 ## Files to read
 - CLAUDE.md
