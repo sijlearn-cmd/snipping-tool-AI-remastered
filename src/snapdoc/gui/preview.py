@@ -9,7 +9,7 @@ no tool) pans, double-click toggles Fit / 100 %.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
@@ -158,13 +158,8 @@ class Preview(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.fillRect(self.rect(), QColor("#eef0f3"))
-        if not self.pm or self.pm.isNull():
-            p.setPen(QColor("#777"))
-            p.drawText(
-                self.rect(),
-                Qt.AlignCenter,
-                "Capture a screen to get started\n\nF9 = full screen     F10 = select a region",
-            )
+        if self.is_empty():
+            self._paint_empty_state(p)
             return
         r = self.image_rect()
         p.drawPixmap(self._image_rectf(), self.pm, QRectF(self.pm.rect()))
@@ -185,6 +180,30 @@ class Preview(QWidget):
                 QRect(-r.width(), -r.height() // 2, r.width() * 2, r.height()), Qt.AlignCenter, self.wm
             )
             p.restore()
+
+    def is_empty(self) -> bool:
+        """True while there is no screenshot to show (the friendly empty state is painted)."""
+        return not self.pm or self.pm.isNull()
+
+    def _paint_empty_state(self, p: QPainter) -> None:
+        """A large camera icon with the first steps for a new user."""
+        grey = QColor("#777")
+        c = self.rect().center()
+        cx, cy = c.x(), c.y() - 50
+        p.setPen(QPen(grey, 4))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(QRect(cx - 45, cy - 25, 90, 62), 10, 10)  # camera body
+        p.drawRoundedRect(QRect(cx - 20, cy - 38, 40, 13), 4, 4)  # top bump
+        p.drawEllipse(QPoint(cx, cy + 6), 18, 18)  # lens
+        f = p.font()
+        f.setPointSize(f.pointSize() + 3)
+        p.setFont(f)
+        p.setPen(grey)
+        p.drawText(
+            QRect(0, cy + 55, self.width(), 90),
+            Qt.AlignHCenter | Qt.AlignTop,
+            "Press F9 to capture the full screen, F10 for a region\n\nor Import Images\u2026",
+        )
 
     def _paint_drag_outline(self, p: QPainter) -> None:
         """Dashed blue outline of the mark being dragged (rectangle, ellipse or line)."""

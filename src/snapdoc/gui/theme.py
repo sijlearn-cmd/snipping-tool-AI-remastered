@@ -41,8 +41,8 @@ QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QComboBox, QListWidget, QListVie
 QAbstractItemView, QScrollArea, QGraphicsView, QGroupBox, QMenu {
     background: $panel; color: $text; border: 1px solid $border; border-radius: 4px;
 }
-QGroupBox { margin-top: 1.2em; padding-top: 4px; }
-QGroupBox::title { subcontrol-origin: margin; left: 8px; color: $muted; }
+QGroupBox { margin-top: 1.2em; padding: 12px; border-radius: 8px; }  /* panel look: 12 px padding, 8 px corners */
+QGroupBox::title { subcontrol-origin: margin; left: 12px; color: $muted; }
 QAbstractItemView::item:selected, QMenu::item:selected { background: $accent; color: #ffffff; }
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {
     border: 1px solid $accent;

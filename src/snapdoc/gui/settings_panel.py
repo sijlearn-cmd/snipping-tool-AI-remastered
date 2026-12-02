@@ -7,24 +7,63 @@ and one line each in _read() and set_settings().
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QGroupBox, QLineEdit, QPlainTextEdit
+from PySide6.QtCore import QSettings, Qt, Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFormLayout,
+    QGroupBox,
+    QLineEdit,
+    QPlainTextEdit,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
+from snapdoc import APP_NAME
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings
+
+COLLAPSED_KEY = "ui/settings_collapsed"  # QSettings key: is the panel folded to a strip?
+STRIP_WIDTH = 40  # px wide when collapsed
 
 
 class SettingsPanel(QGroupBox):
     changed = Signal()
 
-    def __init__(self, templates: dict[str, ReportTemplate]):
+    def __init__(self, templates: dict[str, ReportTemplate], qs: QSettings | None = None):
         super().__init__("Report settings")
+        self.qs = qs or QSettings(APP_NAME, APP_NAME)
         self.settings = ReportSettings()
         self._loading = False
         self._build(templates)
+        self.set_collapsed(str(self.qs.value(COLLAPSED_KEY, "false")).lower() == "true", save=False)
+
+    def is_collapsed(self) -> bool:
+        return self._collapsed
+
+    def set_collapsed(self, collapsed: bool, save: bool = True) -> None:
+        """Fold the panel to a thin strip (only the chevron stays) or open it again; remembered."""
+        self._collapsed = collapsed
+        self.body.setVisible(not collapsed)
+        self.setTitle("" if collapsed else "Report settings")
+        self.chevron.setArrowType(Qt.LeftArrow if collapsed else Qt.RightArrow)
+        self.chevron.setToolTip("Show report settings" if collapsed else "Hide report settings")
+        self.setMaximumWidth(STRIP_WIDTH if collapsed else 16777215)  # 16777215 = Qt's "no limit"
+        if save:
+            self.qs.setValue(COLLAPSED_KEY, collapsed)
 
     def _build(self, templates: dict[str, ReportTemplate]) -> None:
-        f = QFormLayout(self)
+        outer = QVBoxLayout(self)
+        self.chevron = QToolButton()
+        self.chevron.setAutoRaise(True)
+        self.chevron.clicked.connect(lambda: self.set_collapsed(not self._collapsed))
+        outer.addWidget(self.chevron, 0, Qt.AlignRight)
+        self.body = QWidget()
+        outer.addWidget(self.body, 1)
+        f = QFormLayout(self.body)
+        f.setContentsMargins(0, 0, 0, 0)
+        f.setSpacing(8)
         self.f_title = QLineEdit()
         self.f_tester = QLineEdit()
         self.f_case = QLineEdit()
