@@ -58,6 +58,12 @@ MAIN_TOOLBAR = [
     ActionSpec(
         "replace_image", "Replace", "Replace the selected step's screenshot from a file", icon="import"
     ),
+    ActionSpec(
+        "auto_fit",
+        "Auto-fit",
+        "Shrink every screenshot wider than a chosen width (originals are kept)",
+        icon="capture-region",
+    ),
     ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
     ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),
     ActionSpec("delete", "Delete", "Remove selected step(s) (Del)", icon="delete"),
@@ -118,6 +124,7 @@ class MainWindow(QMainWindow):
             "import": lambda: self.step_flow.import_images(),
             "duplicate": lambda: self.step_flow.duplicate_selected(),
             "replace_image": lambda: self.step_flow.replace_selected_image(),
+            "auto_fit": lambda: self.step_flow.auto_fit(),
             "move_up": lambda: self.move_selected(-1),
             "move_down": lambda: self.move_selected(1),
             "delete": self.steps_panel_delete,

@@ -11,11 +11,11 @@ from typing import TYPE_CHECKING
 
 from PIL import Image
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
 from snapdoc import APP_NAME, captioning
 from snapdoc.gui.qt_utils import pil_to_pixmap
-from snapdoc.imaging.operations import Crop
+from snapdoc.imaging.operations import Crop, Resize
 from snapdoc.imaging.render import render_step
 
 if TYPE_CHECKING:
@@ -122,6 +122,37 @@ class StepFlow:
         self.refresh(step.id)
         self.w.editor.set_step(step)
         self.w.save_session()
+
+    # ---------- auto-fit ----------
+    def auto_fit(self) -> None:
+        """Ask for a width, then shrink every wider step (non-destructive Resize operation)."""
+        width, ok = QInputDialog.getInt(
+            self.w, "Auto-fit", "Shrink screenshots wider than (pixels):", 1280, 100, 20000
+        )
+        if ok:
+            self.auto_fit_width(width)
+
+    def auto_fit_width(self, width: int) -> None:
+        """Give each step wider than `width` a Resize (reusing its own); narrower steps are untouched.
+
+        Width is measured after any Crop, because that is what the report shows."""
+        for step in self.w.doc.steps:
+            with Image.open(step.image_path) as im:
+                shown = im.width
+            crop = next((op for op in step.operations if isinstance(op, Crop)), None)
+            if crop:
+                shown = min(shown, crop.w)
+            if shown <= width:
+                continue
+            ops = list(step.operations)
+            resize = next((op for op in ops if isinstance(op, Resize)), None)
+            if resize:
+                resize.max_width = width
+            else:
+                ops.append(Resize(max_width=width))
+            self.w.doc.set_operations(step.id, ops)
+        self.w.editor.refresh()
+        self._changed()
 
     # ---------- order and removal ----------
     def move_selected(self, delta: int) -> None:

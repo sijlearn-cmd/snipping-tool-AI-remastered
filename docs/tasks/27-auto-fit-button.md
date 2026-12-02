@@ -15,6 +15,6 @@
 2. The screenshot file is never changed (non-destructive); reuse an existing Resize if present.
 
 ## Acceptance criteria
-- [ ] Exported images are at most the chosen width; originals unchanged on disk
-- [ ] Steps already narrower get no operation
-- [ ] ruff, ruff format, mypy, pytest pass; no file over 1000 lines
+- [x] Exported images are at most the chosen width; originals unchanged on disk
+- [x] Steps already narrower get no operation
+- [x] ruff, ruff format, mypy, pytest pass; no file over 1000 lines

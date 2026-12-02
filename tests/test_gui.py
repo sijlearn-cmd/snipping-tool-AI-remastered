@@ -459,6 +459,48 @@ def test_duplicate_and_replace_actions(window, tmp_path, monkeypatch):
     assert window.doc.steps[1].caption == "first"
 
 
+def test_auto_fit_sets_resize_only_on_wide_steps(window, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog
+
+    from snapdoc.imaging.operations import Crop, Resize
+
+    flow = window.step_flow
+    flow.add_image(Image.new("RGB", (2000, 100)), caption="wide")
+    flow.add_image(Image.new("RGB", (800, 100)), caption="narrow")
+    flow.add_image(Image.new("RGB", (3000, 100)), caption="has resize")
+    wide, narrow, has = window.doc.steps
+    window.doc.set_operations(has.id, [Resize(max_width=2500, max_height=50)])
+    sizes = {s.id: Image.open(s.image_path).size for s in window.doc.steps}
+    seen = {}
+
+    def fake_get_int(parent, title, label, value, *a, **k):
+        seen["default"] = value
+        return 1280, True
+
+    monkeypatch.setattr(QInputDialog, "getInt", fake_get_int)
+    window.actions["auto_fit"].trigger()
+    assert seen["default"] == 1280
+    assert wide.operations == [Resize(max_width=1280)]
+    assert narrow.operations == []
+    assert has.operations == [Resize(max_width=1280, max_height=50)]  # reused, not doubled
+    assert {s.id: Image.open(s.image_path).size for s in window.doc.steps} == sizes  # originals untouched
+    assert flow.current_step() is None or flow.current_step().id in sizes
+
+    wide_crop = window.doc.add_image(Image.new("RGB", (2000, 100)))
+    window.doc.set_operations(wide_crop.id, [Crop(x=0, y=0, w=500, h=50)])
+    flow.auto_fit_width(1280)
+    assert wide_crop.operations == [Crop(x=0, y=0, w=500, h=50)]  # cropped to 500 wide: already fits
+
+
+def test_auto_fit_cancel_changes_nothing(window, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog
+
+    window.step_flow.add_image(Image.new("RGB", (2000, 100)))
+    monkeypatch.setattr(QInputDialog, "getInt", lambda *a, **k: (640, False))
+    window.actions["auto_fit"].trigger()
+    assert window.doc.steps[0].operations == []
+
+
 def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs):
     from snapdoc.gui import main_window as mw
 
