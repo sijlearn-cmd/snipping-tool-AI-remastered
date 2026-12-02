@@ -2,19 +2,19 @@
 
 **Why:** Reports that carry the company logo look official; a cover page is what leads expect on top.
 
-**Status:** todo  ·  **Role:** backend  ·  **Size:** M  ·  **Depends on:** 28  ·  **Roadmap item:** Report templates
+**Status:** done  ·  **Role:** backend  ·  **Size:** M  ·  **Depends on:** 28  ·  **Roadmap item:** Report templates
 
 **Story:** As a test lead, I want the Word report to show our logo in the header and, when I ask
 for it, a cover page, so that the evidence matches company branding.
 
 ## Acceptance criteria
-- [ ] Given a readable logo, when I export Word, then every page header shows it at the template's `logo_height_in`, left of the header text
-- [ ] Given `cover_page` on, when I export Word, then page 1 holds the logo (at `cover_logo_height_in`), title, summary table and description, has no header or footer, and step 1 starts on page 2
-- [ ] Given `cover_page` off and no logo, when I export Word, then the report is the same as before this card (same page count as today)
-- [ ] Given a logo path that is missing or not an image, when I export Word, then the export succeeds without a logo (no exception)
-- [ ] Given a huge logo (4000×4000 px), when I export Word, then it is scaled to the logo height and the header does not push the screenshots onto extra pages
-- [ ] Checked by hand once: `soffice --headless --convert-to pdf` of a 3-step report with cover shows 4 pages and no blank page
-- [ ] ruff, ruff format, mypy, pytest pass; `docx_export.py` stays under 300 lines
+- [x] Given a readable logo, when I export Word, then every page header shows it at the template's `logo_height_in`, left of the header text
+- [x] Given `cover_page` on, when I export Word, then page 1 holds the logo (at `cover_logo_height_in`), title, summary table and description, has no header or footer, and step 1 starts on page 2
+- [x] Given `cover_page` off and no logo, when I export Word, then the report is the same as before this card (same page count as today)
+- [x] Given a logo path that is missing or not an image, when I export Word, then the export succeeds without a logo (no exception)
+- [x] Given a huge logo (4000×4000 px), when I export Word, then it is scaled to the logo height and the header does not push the screenshots onto extra pages
+- [x] Checked by hand once: `soffice --headless --convert-to pdf` of a 3-step report with cover shows 4 pages and no blank page
+- [x] ruff, ruff format, mypy, pytest pass; `docx_export.py` stays under 300 lines
 
 ## Files to read
 - CLAUDE.md (Word gotchas), docs/adr/0001-report-layout-and-logo.md
