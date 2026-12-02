@@ -34,11 +34,16 @@ def _swatch(color: str, tip: str) -> QToolButton:
 
 class ColourBar(QWidget):
     styleChanged = Signal()
+    # Also fired on every pick, so a selected mark can be restyled (new marks use the shared Style).
+    colourPicked = Signal(str)
+    highlightPicked = Signal(str)
+    widthPicked = Signal(int)
 
     def __init__(self, style: Style, qs: QSettings | None = None):
         super().__init__()
         self.style_ = style
         self.qs = qs or QSettings(APP_NAME, APP_NAME)
+        self._shown: tuple[str, int | None, bool] | None = None  # selected mark: (colour, width, highlight?)
         saved = self.qs.value(RECENT_KEY, [])
         self.recent = RecentColours.from_list([saved] if isinstance(saved, str) else saved)
 
@@ -95,17 +100,38 @@ class ColourBar(QWidget):
         self.style_.color = c
         self.recent.use(c)
         self.qs.setValue(RECENT_KEY, self.recent.to_list())
+        self._shown = None  # a pick always shows the picked colour
         self._refresh()
         self.styleChanged.emit()
+        self.colourPicked.emit(c)
 
     def set_highlight_colour(self, color: str) -> None:
         self.style_.highlight_color = normalise(color)
+        self._shown = None
         self._refresh()
         self.styleChanged.emit()
+        self.highlightPicked.emit(self.style_.highlight_color)
 
     def set_width(self, width: int) -> None:
         self.style_.width = int(width)
+        if self._shown is not None:
+            self._shown = (self._shown[0], int(width), self._shown[2])
         self.styleChanged.emit()
+        self.widthPicked.emit(int(width))
+
+    def show_selection(self, mark: object | None) -> None:
+        """Show a selected mark's colour and width, or (None) the style the next mark gets.
+
+        Never changes the style itself. A mark without a width (e.g. a Highlight) greys out the spin box.
+        """
+        self._shown = None
+        if mark is not None:
+            self._shown = (
+                getattr(mark, "color", "").lower(),
+                getattr(mark, "width", None),
+                hasattr(mark, "opacity"),
+            )
+        self._refresh()
 
     def _pick_more(self) -> None:
         picked = QColorDialog.getColor(QColor(self.style_.color), self, "Mark colour")
@@ -115,6 +141,15 @@ class ColourBar(QWidget):
     # ---------- show the current choice ----------
     def _refresh(self) -> None:
         colour, hl = self.style_.color.lower(), self.style_.highlight_color.lower()
+        width: int | None = self.style_.width
+        if self._shown is not None:
+            mark_colour, width, is_highlight = self._shown
+            colour, hl = ("", mark_colour) if is_highlight else (mark_colour, "")
+        self.width_spin.setEnabled(width is not None)
+        if width is not None and self.width_spin.value() != width:
+            self.width_spin.blockSignals(True)
+            self.width_spin.setValue(max(1, min(20, width)))
+            self.width_spin.blockSignals(False)
         for c, b in self.colour_buttons.items():
             b.setChecked(c == colour)
         for c, b in self.highlight_buttons.items():

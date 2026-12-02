@@ -125,3 +125,20 @@ def test_next_badge_number_counts_per_step_and_survives_reopen(doc):
     doc.save()
     reopened = Document.open(doc.folder)
     assert reopened.next_badge_number(a) == 3
+
+
+def test_restyle_changes_only_given_fields_and_skips_missing_ones(doc):
+    from snapdoc.imaging.annotations import Highlight, Redact
+
+    sid = doc.steps[0].id
+    doc.add_annotation(sid, Box(1, 2, 3, 4))
+    doc.add_annotation(sid, Highlight(5, 5, 9, 9))
+    doc.add_annotation(sid, Redact(0, 0, 4, 4))
+    assert doc.restyle_annotation(sid, 0, color="#1E88E5")
+    assert doc.steps[0].annotations[0] == Box(1, 2, 3, 4, color="#1e88e5", width=4)  # width kept
+    assert doc.restyle_annotation(sid, 0, width=8)
+    assert doc.steps[0].annotations[0].color == "#1e88e5" and doc.steps[0].annotations[0].width == 8
+    assert doc.restyle_annotation(sid, 1, color="#00ff00", width=7)  # Highlight has no width: ignored
+    assert doc.steps[0].annotations[1] == Highlight(5, 5, 9, 9, color="#00ff00")
+    assert not doc.restyle_annotation(sid, 2, color="#00ff00", width=7)  # Redact has neither
+    assert not doc.restyle_annotation(sid, 0, color="#1e88e5")  # no change

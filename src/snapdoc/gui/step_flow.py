@@ -38,6 +38,7 @@ class StepFlow:
         w.editor.annotationAdded.connect(self.on_annotation_added)
         w.editor.annotationMoved.connect(self.on_annotation_moved)
         w.editor.annotationDeleted.connect(self.on_annotation_deleted)
+        w.editor.annotationRestyled.connect(self.on_annotation_restyled)
         w.editor.clearAnnotations.connect(self.on_clear_annotations)
         w.editor.resetCrop.connect(self.on_reset_crop)
         w.editor.statusChanged.connect(self.on_status_changed)
@@ -159,6 +160,13 @@ class StepFlow:
             self.w.doc.remove_annotation(step.id, index)
             self.w.editor.refresh()
             self._changed()
+
+    def on_annotation_restyled(self, index: int, color, width) -> None:
+        """Colour bar pick with a mark selected: restyle just that mark."""
+        if (step := self.current_step()) and 0 <= index < len(step.annotations):
+            if self.w.doc.restyle_annotation(step.id, index, color, width):
+                self.w.editor.refresh()
+                self._changed()
 
     def _set_crop(self, crop: Crop | None) -> None:
         """Replace any earlier Crop (keeping other operations such as Resize); None removes it."""
