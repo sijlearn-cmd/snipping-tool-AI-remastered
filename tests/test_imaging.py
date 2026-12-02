@@ -144,3 +144,58 @@ def test_click_marker_round_trips_like_other_marks():
 
     m = ClickMarker(3, 4)
     assert ANNOTATIONS.from_dict(m.to_dict()) == m
+
+
+def _noisy(tmp_path):
+    import random
+
+    random.seed(1)
+    img = Image.new("RGB", (120, 80))
+    img.putdata([tuple(random.randrange(256) for _ in range(3)) for _ in range(120 * 80)])
+    return img
+
+
+def _variance(img, box):
+    vals = list(img.crop(box).convert("L").tobytes())
+    mean = sum(vals) / len(vals)
+    return sum((v - mean) ** 2 for v in vals) / len(vals)
+
+
+@pytest.mark.parametrize("mode", ["pixelate", "blur", "black"])
+def test_redact_destroys_detail_but_not_outside(tmp_path, mode):
+    from snapdoc.imaging.annotations import Redact, draw_all
+
+    src = _noisy(tmp_path)
+    before = src.copy()
+    out = draw_all(src, [Redact(20, 20, 60, 40, mode=mode)])
+    area = (20, 20, 80, 60)
+    assert _variance(out, area) < _variance(before, area) * (0.5 if mode == "pixelate" else 0.1)
+    assert out.crop((90, 0, 120, 80)).tobytes() == before.crop((90, 0, 120, 80)).tobytes()
+    assert src.tobytes() == before.tobytes()  # the source image object is not modified
+
+
+def test_redact_clamps_out_of_bounds(tmp_path):
+    from snapdoc.imaging.annotations import Redact, draw_all
+
+    src = _noisy(tmp_path)
+    out = draw_all(src, [Redact(-30, -30, 60, 60, "black"), Redact(100, 60, 500, 500, "blur")])
+    assert out.size == src.size and out.getpixel((0, 0)) == (0, 0, 0)
+    assert draw_all(src, [Redact(500, 500, 10, 10)]).tobytes() == src.tobytes()
+
+
+def test_redact_in_rendered_step_keeps_original_file(step):
+    from snapdoc.imaging.annotations import Redact
+
+    step.annotations = [Redact(0, 0, 200, 100, "black")]
+    assert render_step(step).getpixel((5, 5)) == (0, 0, 0)
+    with Image.open(step.image_path) as im:
+        assert im.convert("RGB").getpixel((5, 5)) == (255, 255, 255)
+
+
+def test_redact_tool_makes_redaction():
+    from snapdoc.gui.tools import default_tools
+
+    tool = next(t for t in default_tools() if t.id == "redact")
+    tool.press(10, 10)
+    ann = tool.release(60, 50)
+    assert ann is not None and ann.kind == "redact"
