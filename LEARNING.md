@@ -261,6 +261,9 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - **Backwards-compatible settings:** `ReportSettings.from_dict` ignores missing keys, so old sessions
   get the default `True`.
 
+## 27. Merge conflicts and one-file-per-change (card 23)
+Two branches that edit the same lines of one file conflict when merged. If each change writes its own new file, nothing overlaps, and a small script combines the files later. Many teams do this for release notes (for example the "towncrier" tool).
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

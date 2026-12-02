@@ -36,5 +36,5 @@ Work on docs/tasks/21-auto-capture-on-click.md (SnapDoc). Follow CLAUDE.md's ses
 Read only CLAUDE.md and the files under "Files to read" on that card.
 Do its Steps, change only the files it lists, add the tests it names, then run
 ruff check . && ruff format --check . && mypy && QT_QPA_PLATFORM=offscreen pytest -q
-Tick the card's acceptance criteria, update ROADMAP.md/CHANGELOG.md, and open a PR.
+Tick the card's acceptance criteria, write your notes to changes/21-auto-capture-on-click.md (not CHANGELOG.md, LEARNING.md or the board), and open a PR.
 ```
