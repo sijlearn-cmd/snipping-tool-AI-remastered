@@ -264,6 +264,15 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 ## 27. Merge conflicts and one-file-per-change (card 23)
 Two branches that edit the same lines of one file conflict when merged. If each change writes its own new file, nothing overlaps, and a small script combines the files later. Many teams do this for release notes (for example the "towncrier" tool).
 
+## 28. Remembering a setting (card 13)
+QSettings stores small values on disk, so the app can reuse the last region after a restart. We save the rectangle as text ("x,y,w,h") and turn it back into numbers when needed, ignoring anything that looks wrong.
+
+## 29. The clipboard (card 14)
+The clipboard is a shared holding area the operating system gives every app. Qt reaches it through `QGuiApplication.clipboard()`: `setImage` puts a picture there and `setText` puts text. We first draw the step with its marks (`render_step`), so what you paste matches the report.
+
+## 30. Order of operations (card 15)
+Crop and Resize are both stored as data and applied to a copy of the image. Crop must run first (cut the part you want, then shrink it), so each operation has an `order` number and `apply_all` sorts by it, whatever order they were added in.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

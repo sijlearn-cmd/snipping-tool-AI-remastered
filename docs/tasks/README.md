@@ -24,9 +24,9 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [03 Icon toolbar](03-icon-toolbar.md) | S | 02 | Modern UI |
 | [ ] | [04 Spacing, collapsible settings, empty state](04-layout-empty-state.md) | S | 02 | Modern UI |
 | [x] done | [12 Active-window capture](12-active-window-capture.md) | S | — | Active-window capture |
-| [ ] | [13 Repeat last region](13-repeat-last-region.md) | S | — | Faster capture |
-| [ ] | [14 Copy step image to clipboard](14-copy-to-clipboard.md) | S | — | Faster capture |
-| [ ] | [15 Non-destructive crop](15-crop-operation.md) | S | — | Faster capture |
+| [x] done | [13 Repeat last region](13-repeat-last-region.md) | S | — | Faster capture |
+| [x] done | [14 Copy step image to clipboard](14-copy-to-clipboard.md) | S | — | Faster capture |
+| [x] done | [15 Non-destructive crop](15-crop-operation.md) | S | — | Faster capture |
 | [x] done | [18 Environment details in the report](18-environment-info.md) | S | — | Core evidence |
 | [x] done | [19 Caption from the window title](19-auto-caption-window-title.md) | S | 12 | Auto-capture on click |
 | [x] done | [20 Click-location marker](20-click-marker.md) | S | — | Auto-capture on click |

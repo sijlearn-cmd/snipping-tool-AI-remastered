@@ -10,6 +10,9 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Repeat last region:** after a region capture, Shift+F10 (or the Repeat button) captures the same screen area again with no overlay. It is remembered between runs and the button stays disabled until a region exists.
+- **Copy to clipboard:** right-click a step (or press Ctrl+C in the step list) to copy its image with marks, or its caption, ready to paste into Jira, Teams, Paint or Word.
+- **Crop:** drag the new Crop tool over a screenshot to keep only that part in the report; "Reset crop" brings the whole image back. The original PNG is never changed.
 - **Change notes:** each card now writes `changes/<card>.md`; `python scripts/fold_changes.py` folds the notes into CHANGELOG.md and LEARNING.md, so parallel card PRs no longer conflict.
 - **Redact tool:** hide sensitive data with pixelate, blur or black-out. Reports contain only the
   hidden version; the original PNG is untouched.
