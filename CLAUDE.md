@@ -17,6 +17,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Mark palettes + recent colours (no Qt) / colour bar widget | `src/snapdoc/colours.py`, `gui/colour_bar.py` |
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
+| Toolbar icons (QPainter, tinted from theme) / report environment details (no Qt) | `gui/icons.py` / `src/snapdoc/env_info.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
 | Front window title + rectangle (Windows ctypes, None elsewhere) | `src/snapdoc/window_info.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
@@ -67,6 +68,8 @@ Gotchas:
 - This container's numpy stubs break `mypy` under `python_version = 3.11`; check with `mypy --python-version 3.12` here. CI may hit it too once it installs numpy 2.5+.
 - Theme colours live only in `gui/theme.py` (token dicts + one QSS template); add colours there, not
   inline. Small inline greys (`#777`/`#888` in step_editor/step_list) read fine in both themes.
+- Redact marks change the screenshot's pixels, so annotations may define `apply(img)`; `draw_all` runs those first.
+  Toolbar icons need `ActionSpec.icon`; `env_info` never reads the host name (privacy).
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Session rules (follow in every session)
