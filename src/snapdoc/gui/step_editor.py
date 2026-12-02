@@ -59,6 +59,8 @@ class TextPopup(QLineEdit):
 class StepEditor(QWidget):
     captionEdited = Signal(str)
     annotationAdded = Signal(object)  # Annotation for the current step
+    annotationMoved = Signal(int, int, int)  # mark index, dx, dy in screenshot pixels (Select tool)
+    annotationDeleted = Signal(int)  # mark index (Select tool)
     clearAnnotations = Signal()
     resetCrop = Signal()
     statusChanged = Signal(str)  # "pass" / "fail" / "blocked", or "" to clear
@@ -98,6 +100,8 @@ class StepEditor(QWidget):
 
         self.preview = Preview()
         self.preview.annotationCreated.connect(self._on_mark)
+        self.preview.annotationMoved.connect(self.annotationMoved)
+        self.preview.annotationDeleted.connect(self.annotationDeleted)
         self.text_popup = TextPopup(self.preview)
         self.text_popup.setPlaceholderText("Type a label, Enter = place, Esc = cancel")
         self.text_popup.hide()
@@ -253,6 +257,7 @@ class StepEditor(QWidget):
         if crop is not None:  # show the crop as a dashed frame; the report gets only that area
             img = _with_crop_frame(img, crop)
         self.preview.set_pixmap(pil_to_pixmap(img))
+        self.preview.set_marks(self.step.annotations)  # the Select tool hit-tests against these
         self.reset_crop_btn.setEnabled(crop is not None)
         n = len(self.step.annotations)
         marks = f"   ·   {n} mark{'s' if n != 1 else ''}" if n else ""
