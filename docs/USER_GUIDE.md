@@ -61,6 +61,13 @@ as a JSON file in `Documents/SnapDoc/templates/`; it appears in the list on the 
 The window title shows the report title and step count.
 *(coming soon: environment details such as OS and screen size added automatically)*
 
+## Report layout and logo
+Under **Template** in the settings: tick **Cover page** (title page first) and **Table of
+contents**, set **Screenshots per page** to 1 or 2, and press **Logo → Choose…** to pick a PNG or
+JPEG (**Clear** removes it). An unreadable file shows a red note and is not used. The logo belongs
+to this report only; for a team logo add `"logo": "acme.png"` to a template JSON in
+`Documents/SnapDoc/templates/` (a relative path is read from that folder).
+
 ## Watermark
 Toggle *Watermark: ON/OFF* in the toolbar or tick *Show watermark*, and set the text
 (default "DRAFT"). The preview shows it live; it appears on every page of the export.
