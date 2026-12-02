@@ -254,6 +254,32 @@ def test_step_edits_go_through_step_flow(window):
     assert "(1 step)" in window.windowTitle()
 
 
+def test_copy_image_puts_rendered_step_on_clipboard(window):
+    from PySide6.QtGui import QGuiApplication
+
+    window.step_flow.add_image(Image.new("RGB", (60, 40), "red"), caption="shot")
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel.copyImageRequested.emit()  # what Ctrl+C / the menu emit
+    img = QGuiApplication.clipboard().image()
+    assert (img.width(), img.height()) == (60, 40)
+
+
+def test_copy_caption_puts_text_on_clipboard(window):
+    from PySide6.QtGui import QGuiApplication
+
+    window.step_flow.add_image(Image.new("RGB", (60, 40)), caption="Click Save")
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel.copyCaptionRequested.emit()
+    assert QGuiApplication.clipboard().text() == "Click Save"
+
+
+def test_context_menu_has_copy_and_delete(window):
+    window.step_flow.add_image(Image.new("RGB", (60, 40)), caption="x")
+    panel = window.steps_panel
+    menu = panel._build_menu(panel.list.visualItemRect(panel.list.item(0)).center())
+    assert [a.text() for a in menu.actions() if a.text()] == ["Copy image", "Copy caption", "Delete"]
+
+
 def test_repeat_is_disabled_until_a_region_exists(window):
     assert not window.actions["capture_repeat"].isEnabled()
 

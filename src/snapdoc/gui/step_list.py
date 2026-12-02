@@ -8,7 +8,15 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
-from PySide6.QtWidgets import QAbstractItemView, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QVBoxLayout,
+    QWidget,
+)
 
 from snapdoc.model import Step
 
@@ -44,6 +52,8 @@ class StepListPanel(QWidget):
     currentChanged = Signal(object)  # step id, or None when nothing is selected
     orderChanged = Signal(list)  # all step ids in the new order
     deleteRequested = Signal(list)  # ids of the selected steps
+    copyImageRequested = Signal()  # copy the current step's marked-up image
+    copyCaptionRequested = Signal()  # copy the current step's caption text
 
     def __init__(self):
         super().__init__()
@@ -61,6 +71,30 @@ class StepListPanel(QWidget):
         lay.addWidget(self.list)
         sc = QShortcut(QKeySequence.Delete, self.list, activated=self.request_delete)
         sc.setContext(Qt.WidgetShortcut)  # only when the list has focus
+        cp = QShortcut(QKeySequence.Copy, self.list, activated=self.copyImageRequested.emit)
+        cp.setContext(Qt.WidgetShortcut)
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._show_menu)
+
+    def _show_menu(self, pos) -> None:
+        menu = self._build_menu(pos)
+        if menu:
+            menu.exec(self.list.viewport().mapToGlobal(pos))
+
+    def _build_menu(self, pos) -> QMenu | None:
+        """Right-click menu: Copy image, Copy caption, Delete (acts on the step under the cursor)."""
+        item = self.list.itemAt(pos)
+        if item is None:
+            return None
+        if not item.isSelected():
+            self.list.clearSelection()
+            self.list.setCurrentItem(item)
+        menu = QMenu(self.list)
+        menu.addAction("Copy image", self.copyImageRequested.emit)
+        menu.addAction("Copy caption", self.copyCaptionRequested.emit)
+        menu.addSeparator()
+        menu.addAction("Delete", self.request_delete)
+        return menu
 
     @staticmethod
     def _id(item: QListWidgetItem | None) -> str | None:

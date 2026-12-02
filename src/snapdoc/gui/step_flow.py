@@ -10,10 +10,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PIL import Image
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from snapdoc import APP_NAME, captioning
+from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.imaging.operations import Crop
+from snapdoc.imaging.render import render_step
 
 if TYPE_CHECKING:
     from snapdoc.gui.main_window import MainWindow
@@ -29,6 +32,8 @@ class StepFlow:
         w.steps_panel.currentChanged.connect(self.on_current_changed)
         w.steps_panel.orderChanged.connect(self.on_order_changed)
         w.steps_panel.deleteRequested.connect(self.delete_steps)
+        w.steps_panel.copyImageRequested.connect(self.copy_image)
+        w.steps_panel.copyCaptionRequested.connect(self.copy_caption)
         w.editor.captionEdited.connect(self.on_caption_edited)
         w.editor.annotationAdded.connect(self.on_annotation_added)
         w.editor.clearAnnotations.connect(self.on_clear_annotations)
@@ -96,6 +101,17 @@ class StepFlow:
         w.doc.remove(ids)  # image files stay on disk as a backup
         self.refresh()
         w.save_session()
+
+    def copy_image(self) -> None:
+        """Put the current step's image, with marks and operations, on the clipboard."""
+        step = self.current_step()
+        if step:
+            QGuiApplication.clipboard().setImage(pil_to_pixmap(render_step(step)).toImage())
+
+    def copy_caption(self) -> None:
+        step = self.current_step()
+        if step:
+            QGuiApplication.clipboard().setText(step.caption)
 
     def on_order_changed(self, ids: list[str]) -> None:
         self.w.doc.reorder(ids)
