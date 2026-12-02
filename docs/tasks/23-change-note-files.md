@@ -4,7 +4,7 @@
 so every merge makes the other open PRs conflict. If each card writes its notes to a new file of its own,
 parallel PRs that change different code never conflict.
 
-**Status:** todo  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** — (process)
+**Status:** done  ·  **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** — (process)
 
 ## Files to read
 - CLAUDE.md ("Session rules" only)
@@ -31,10 +31,10 @@ parallel PRs that change different code never conflict.
    "write your notes to changes/<card>.md". (Text edit only; these card files are allowed here.)
 
 ## Acceptance criteria
-- [ ] Two note files fold into CHANGELOG.md and LEARNING.md in name order, and are then deleted
-- [ ] Folding with no note files changes nothing
-- [ ] CLAUDE.md and the card rules say where notes go and who edits the board
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] Two note files fold into CHANGELOG.md and LEARNING.md in name order, and are then deleted
+- [x] Folding with no note files changes nothing
+- [x] CLAUDE.md and the card rules say where notes go and who edits the board
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_fold_changes.py`: folding two notes, an empty folder, a note without a Learning section.

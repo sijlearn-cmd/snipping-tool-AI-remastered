@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 from PySide6.QtCore import QSettings, Qt
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from snapdoc import capture, session
 from snapdoc.geometry import MonitorInfo
@@ -40,8 +41,8 @@ def no_dialogs(monkeypatch):
     """Record message boxes instead of showing them (a real one would wait forever for a click)."""
     shown = []
     for name in ("warning", "critical", "information"):
-        monkeypatch.setattr(mw.QMessageBox, name, lambda *a, _n=name: shown.append((_n, a[2])))
-    monkeypatch.setattr(mw.QMessageBox, "question", lambda *a: mw.QMessageBox.Yes)
+        monkeypatch.setattr(QMessageBox, name, lambda *a, _n=name: shown.append((_n, a[2])))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.Yes)
     return shown
 
 
@@ -147,7 +148,7 @@ def test_user_template_appears_in_dropdown(qtbot, tmp_path, qsettings, fake_capt
 def test_export(monkeypatch, tmp_path, window, kind):
     window.add_image(Image.new("RGB", (400, 300), "white"), caption="x")
     out = tmp_path / f"out.{kind}"
-    monkeypatch.setattr(mw.QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(out), ""))
     opened = []
     from snapdoc.gui import export_flow
 
@@ -234,3 +235,120 @@ def test_theme_button_cycles_and_is_remembered(qapp, window, qsettings):
     window.actions["theme"].trigger()
     assert theme.saved_theme(qsettings) == "system"
     qapp.setStyleSheet("")
+
+
+def test_every_toolbar_button_has_an_icon(window):
+    for spec in mw.MAIN_TOOLBAR:
+        assert spec.icon, spec.id
+        assert not window.actions[spec.id].icon().isNull(), spec.id
+        assert window.actions[spec.id].toolTip()
+
+
+def test_step_edits_go_through_step_flow(window):
+    """The split: main_window only wires; step_flow edits the Document and refreshes the panels."""
+    window.step_flow.add_image(Image.new("RGB", (50, 50)), caption="first")
+    window.steps_panel.list.setCurrentRow(0)
+    assert window.step_flow.current_step().caption == "first"
+    window.editor.statusChanged.emit("pass")  # a panel signal reaches step_flow via connect()
+    assert window.doc.steps[0].extra.get("status") == "pass"
+    assert "(1 step)" in window.windowTitle()
+
+
+def test_copy_image_puts_rendered_step_on_clipboard(window):
+    from PySide6.QtGui import QGuiApplication
+
+    window.step_flow.add_image(Image.new("RGB", (60, 40), "red"), caption="shot")
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel.copyImageRequested.emit()  # what Ctrl+C / the menu emit
+    img = QGuiApplication.clipboard().image()
+    assert (img.width(), img.height()) == (60, 40)
+
+
+def test_copy_caption_puts_text_on_clipboard(window):
+    from PySide6.QtGui import QGuiApplication
+
+    window.step_flow.add_image(Image.new("RGB", (60, 40)), caption="Click Save")
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel.copyCaptionRequested.emit()
+    assert QGuiApplication.clipboard().text() == "Click Save"
+
+
+def test_context_menu_has_copy_and_delete(window):
+    window.step_flow.add_image(Image.new("RGB", (60, 40)), caption="x")
+    panel = window.steps_panel
+    menu = panel._build_menu(panel.list.visualItemRect(panel.list.item(0)).center())
+    assert [a.text() for a in menu.actions() if a.text()] == ["Copy image", "Copy caption", "Delete"]
+
+
+def test_repeat_is_disabled_until_a_region_exists(window):
+    assert not window.actions["capture_repeat"].isEnabled()
+
+
+def test_region_is_remembered_and_repeat_uses_it(monkeypatch, qtbot, window, qsettings):
+    from snapdoc.geometry import Rect
+
+    window.capture_flow._on_region(Image.new("RGB", (40, 30)), Rect(10, 20, 40, 30))
+    assert window.actions["capture_repeat"].isEnabled()
+    assert qsettings.value("capture/last_region") == "10,20,40,30"
+    grabbed = []
+
+    def grab_rect(rect):
+        grabbed.append(rect)
+        return Image.new("RGB", (40, 30))
+
+    monkeypatch.setattr(capture, "grab_rect", grab_rect)
+    window.capture_flow.repeat_region()
+    qtbot.waitUntil(lambda: bool(grabbed))
+    assert grabbed == [Rect(10, 20, 40, 30)]
+    qtbot.waitUntil(lambda: not window.capture_flow.busy)
+
+
+def test_remembered_region_survives_restart(qtbot, tmp_path, qsettings, fake_capture, no_dialogs):
+    qsettings.setValue("capture/last_region", "1,2,30,40")
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert w.actions["capture_repeat"].isEnabled()
+
+
+def test_settings_panel_collapses_and_remembers(qtbot, qsettings):
+    from snapdoc.export.templates import available
+    from snapdoc.gui.settings_panel import SettingsPanel
+
+    panel = SettingsPanel(available(), qs=qsettings)
+    qtbot.addWidget(panel)
+    panel.show()
+    assert not panel.is_collapsed() and panel.body.isVisible()
+    panel.chevron.click()
+    assert panel.is_collapsed() and not panel.body.isVisible()
+    assert panel.maximumWidth() < 100
+    again = SettingsPanel(available(), qs=qsettings)  # "next launch"
+    qtbot.addWidget(again)
+    assert again.is_collapsed()
+    again.chevron.click()
+    assert not again.is_collapsed()
+    assert str(qsettings.value("ui/settings_collapsed")).lower() == "false"
+
+
+def test_preview_reports_empty_state(qtbot):
+    from PySide6.QtGui import QPixmap
+
+    from snapdoc.gui.preview import Preview
+
+    pv = Preview()
+    qtbot.addWidget(pv)
+    pv.resize(600, 400)
+    assert pv.is_empty()
+    pv.grab()  # painting the empty state must not crash
+    pm = QPixmap(50, 50)
+    pm.fill()
+    pv.set_pixmap(pm)
+    assert not pv.is_empty()
+    pv.set_pixmap(None)
+    assert pv.is_empty()
+
+
+def test_empty_state_clears_after_first_capture(qtbot, window):
+    assert window.editor.preview.is_empty()
+    window.capture_flow.start("full")
+    qtbot.waitUntil(lambda: window.steps_panel.list.count() == 1, timeout=3000)
+    assert not window.editor.preview.is_empty()

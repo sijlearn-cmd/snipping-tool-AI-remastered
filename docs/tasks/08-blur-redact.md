@@ -20,10 +20,10 @@
 3. Tool tooltip: "Hide sensitive data; the original PNG stays in the session folder, reports contain only the hidden version."
 
 ## Acceptance criteria
-- [ ] Text under a redaction is unreadable in docx and pdf
-- [ ] The original PNG is unchanged
-- [ ] A redaction at the image edge doesn't crash
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] Text under a redaction is unreadable in docx and pdf
+- [x] The original PNG is unchanged
+- [x] A redaction at the image edge doesn't crash
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: pixel variance in the area drops sharply; the source image object is not modified; out-of-bounds rectangles are clamped.

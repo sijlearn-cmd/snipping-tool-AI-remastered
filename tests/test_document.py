@@ -111,3 +111,17 @@ def test_move_and_remove_annotation(doc):
     assert len(doc.steps) == 3  # deleting a mark never deletes a step
     doc.save()
     assert Document.open(doc.folder).steps[0].annotations == [Box(10, 10, 5, 5)]
+
+
+def test_next_badge_number_counts_per_step_and_survives_reopen(doc):
+    from snapdoc.imaging.annotations import Badge
+
+    a, b = doc.steps[0].id, doc.steps[1].id
+    assert doc.next_badge_number(a) == 1
+    doc.add_annotation(a, Badge(1, 1, doc.next_badge_number(a)))
+    doc.add_annotation(a, Badge(2, 2, doc.next_badge_number(a)))
+    assert doc.next_badge_number(a) == 3
+    assert doc.next_badge_number(b) == 1  # numbering is per step
+    doc.save()
+    reopened = Document.open(doc.folder)
+    assert reopened.next_badge_number(a) == 3

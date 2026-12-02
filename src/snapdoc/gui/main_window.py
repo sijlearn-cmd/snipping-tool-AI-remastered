@@ -1,9 +1,15 @@
 """The main SnapDoc window. It only *connects* the parts; each part lives in its own file:
 
-    toolbar buttons    gui/actions.py (MAIN_TOOLBAR below)    capture + hotkeys  gui/capture_flow.py
-    step list (left)   gui/step_list.py                       settings (right)   gui/settings_panel.py
-    preview + tools    gui/step_editor.py, preview.py, tools.py   theme          gui/theme.py
-    new/open/autosave  gui/session_controller.py   export dialog  gui/export_flow.py   data  document.py
+    toolbar buttons      gui/actions.py   (MAIN_TOOLBAR below), gui/icons.py
+    capture + hotkeys    gui/capture_flow.py
+    step edits           gui/step_flow.py  (add/import/move/delete, caption, status, notes, marks)
+    step list (left)     gui/step_list.py
+    preview + tools      gui/step_editor.py, gui/preview.py, gui/tools.py
+    settings (right)     gui/settings_panel.py
+    new/open/autosave    gui/session_controller.py
+    export dialog        gui/export_flow.py
+    colour theme         gui/theme.py
+    data + rules         snapdoc/document.py (Qt-free)
 
 Flow: a panel emits a signal -> a method here changes the Document -> panels are refreshed -> autosave.
 """
@@ -13,41 +19,52 @@ from __future__ import annotations
 from pathlib import Path
 
 from PIL import Image
-from PySide6.QtCore import QSettings, Qt
-from PySide6.QtWidgets import QComboBox, QFileDialog, QMainWindow, QMessageBox, QSpinBox, QSplitter, QToolBar
+from PySide6.QtCore import QSettings, QSize, Qt
+from PySide6.QtWidgets import QComboBox, QMainWindow, QSpinBox, QSplitter, QToolBar
 
-from snapdoc import APP_NAME, captioning, capture, session
+from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
 from snapdoc.gui import theme
-from snapdoc.gui.actions import ActionSpec, build_toolbar
+from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import run_export
+from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
 from snapdoc.gui.settings_panel import SettingsPanel
 from snapdoc.gui.step_editor import StepEditor
+from snapdoc.gui.step_flow import StepFlow
 from snapdoc.gui.step_list import StepListPanel
 
 MAIN_TOOLBAR = [
-    ActionSpec("capture_full", "Full Screen  (F9)", "Capture the whole screen"),
-    ActionSpec("capture_region", "Region  (F10)", "Drag to capture part of the screen"),
-    ActionSpec("capture_window", "Window  (F11)", "Capture only the window in front (Windows)"),
+    ActionSpec("capture_full", "Full Screen", "Capture the whole screen (F9)", icon="capture-full"),
+    ActionSpec("capture_region", "Region", "Capture part of the screen (F10)", icon="capture-region"),
     ActionSpec(
-        "import", "Import Images…", "Add existing screenshots (e.g. from Playwright)", separator_before=True
+        "capture_repeat",
+        "Repeat",
+        "Capture the same area as the last region again (Shift+F10)",
+        icon="capture-region",
     ),
-    ActionSpec("move_up", "▲ Up", "Move the selected step up", separator_before=True),
-    ActionSpec("move_down", "▼ Down", "Move the selected step down"),
-    ActionSpec("delete", "Delete", "Remove selected step(s)  (Del)"),
+    ActionSpec("capture_window", "Window", "Capture the front window (F11, Windows)", icon="capture-window"),
     ActionSpec(
-        "watermark", "Watermark: OFF", "Show a watermark on every page", checkable=True, separator_before=True
+        "record",
+        "Record",
+        "Capture every click as a step (F8 to start/stop)",
+        icon="capture-full",
+        checkable=True,
     ),
-    ActionSpec("export_docx", "Export Word", separator_before=True),
-    ActionSpec("export_pdf", "Export PDF"),
-    ActionSpec("export_html", "Export HTML", "One web page with the screenshots inside"),
-    ActionSpec("export_md", "Export Markdown", "A .md file plus an images folder (GitHub, Jira, wikis)"),
-    ActionSpec("new_session", "New Session", separator_before=True),
-    ActionSpec("open_session", "Open Session…"),
-    ActionSpec("theme", "Theme", "Switch Light / Dark / System colours", separator_before=True),
+    ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
+    ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
+    ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),
+    ActionSpec("delete", "Delete", "Remove selected step(s) (Del)", icon="delete"),
+    ActionSpec("watermark", "Watermark: OFF", icon="watermark", checkable=True, separator_before=True),
+    ActionSpec("export_docx", "Word", "Export a Word report", icon="word", separator_before=True),
+    ActionSpec("export_pdf", "PDF", "Export a PDF report", icon="pdf"),
+    ActionSpec("export_html", "HTML", "Export one web page", icon="html"),
+    ActionSpec("export_md", "Markdown", "Export .md plus images folder", icon="markdown"),
+    ActionSpec("new_session", "New", "Start a new session", icon="new", separator_before=True),
+    ActionSpec("open_session", "Open", "Open a saved session", icon="open"),
+    ActionSpec("theme", "Theme", "Switch Light / Dark / System", icon="theme", separator_before=True),
 ]
 
 
@@ -67,12 +84,16 @@ class MainWindow(QMainWindow):
         self.sessions.status.connect(self._status)
 
         self._build_capture_controls()
-        self.capture_flow = CaptureFlow(self, self.delay.value, self.monitor.currentData)
-        self.capture_flow.captured.connect(self._on_captured)
+        self.capture_flow = CaptureFlow(self, self.delay.value, self.monitor.currentData, self.qs)
+        self.step_flow = StepFlow(self)
+        self.capture_flow.captured.connect(self.step_flow.on_captured)
         self.capture_flow.status.connect(self._status)
+        self.recorder_flow = RecorderFlow(self)
+        self.recorder_flow.status.connect(self._status)
         self._build_toolbar()
         self._build_body()
         self.capture_flow.setup_hotkeys(global_hotkeys)
+        self.recorder_flow.setup_hotkey(global_hotkeys)
         self.sessions.start()
 
     @property
@@ -87,8 +108,10 @@ class MainWindow(QMainWindow):
         return {
             "capture_full": lambda: self.capture_flow.start("full"),
             "capture_region": lambda: self.capture_flow.start("region"),
+            "capture_repeat": self.capture_flow.repeat_region,
             "capture_window": lambda: self.capture_flow.start("window"),
-            "import": self.import_images,
+            "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
+            "import": lambda: self.step_flow.import_images(),
             "move_up": lambda: self.move_selected(-1),
             "move_down": lambda: self.move_selected(1),
             "delete": self.steps_panel_delete,
@@ -99,7 +122,7 @@ class MainWindow(QMainWindow):
             "export_md": lambda: self.export("md"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
-            "theme": lambda: self.actions["theme"].setText(theme.cycle_theme(self.qs)),
+            "theme": self._cycle_theme,
         }
 
     def _build_capture_controls(self):
@@ -119,25 +142,30 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self):
         tb = QToolBar("Main")
         tb.setMovable(False)
-        tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        tb.setIconSize(QSize(28, 28))
         self.addToolBar(tb)
         self.actions = build_toolbar(
-            tb, self, MAIN_TOOLBAR, self._handlers(), widgets={"capture_window": self.delay}
+            tb, self, MAIN_TOOLBAR, self._handlers(), {"capture_window": self.delay}, self._icon_color()
         )
         tb.insertWidget(self.actions["import"], self.monitor)
+        repeat = self.actions["capture_repeat"]
+        repeat.setEnabled(self.capture_flow.last_region() is not None)
+        self.capture_flow.region_remembered.connect(lambda: repeat.setEnabled(True))
         self.actions["theme"].setText(theme.label(theme.saved_theme(self.qs)))
+        self.recorder_flow.toggled.connect(self.actions["record"].setChecked)  # F8 and refusals
+
+    def _icon_color(self) -> str:
+        return theme.tokens(theme.saved_theme(self.qs))["text"]
+
+    def _cycle_theme(self) -> None:
+        self.actions["theme"].setText(theme.cycle_theme(self.qs))
+        retint(self.actions, MAIN_TOOLBAR, self._icon_color())
 
     def _build_body(self):
         self.steps_panel = StepListPanel()
-        self.steps_panel.currentChanged.connect(self._on_current_changed)
-        self.steps_panel.orderChanged.connect(self._on_order_changed)
-        self.steps_panel.deleteRequested.connect(self.delete_steps)
         self.editor = StepEditor()
-        self.editor.captionEdited.connect(self._on_caption_edited)
-        self.editor.annotationAdded.connect(self._on_annotation_added)
-        self.editor.clearAnnotations.connect(self._on_clear_annotations)
-        self.editor.statusChanged.connect(self._on_status_changed)
-        self.editor.noteEdited.connect(self._on_note_edited)
+        self.step_flow.connect()
         self.settings_panel = SettingsPanel(self.templates)
         self.settings_panel.changed.connect(self._on_settings_changed)
         split = QSplitter(Qt.Horizontal)
@@ -147,105 +175,15 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(split)
         self.statusBar()
 
-    # ---------- steps ----------
-    def _refresh_steps(self, current: str | None = None) -> None:
-        self.steps_panel.set_steps(self.doc.steps, current or self.steps_panel.current_id())
-        self._update_title()
-
+    # ---------- steps (see step_flow.py) ----------
     def add_image(self, img: Image.Image, caption: str = "") -> None:
-        try:
-            step = self.doc.add_image(img, caption)
-        except OSError as e:
-            QMessageBox.critical(self, APP_NAME, f"Couldn't save the screenshot:\n{e}")
-            return
-        self._refresh_steps(step.id)
-        self.save_session()
-        self.statusBar().showMessage(
-            f"Captured step {len(self.doc.steps)}  ({img.width} × {img.height})", 4000
-        )
-        self.editor.caption.setFocus()
-        self.editor.caption.selectAll()  # typing replaces a pre-filled caption
-
-    def _on_captured(self, img: Image.Image, title: str) -> None:
-        """Caption from the window title, unless QSettings "auto_caption" is false."""
-        on = self.qs.value("auto_caption", True, type=bool)
-        self.add_image(img, captioning.suggest_caption(title) if on else "")
+        self.step_flow.add_image(img, caption)
 
     def move_selected(self, delta: int) -> None:
-        sid = self.steps_panel.current_id()
-        if sid and self.doc.move(sid, delta):
-            self._refresh_steps(sid)
-            self.save_session()
+        self.step_flow.move_selected(delta)
 
     def steps_panel_delete(self) -> None:
         self.steps_panel.request_delete()
-
-    def delete_steps(self, ids: list[str]) -> None:
-        if (
-            len(ids) > 1
-            and QMessageBox.question(self, APP_NAME, f"Remove {len(ids)} steps?") != QMessageBox.Yes
-        ):
-            return
-        self.doc.remove(ids)  # image files stay on disk as a backup
-        self._refresh_steps()
-        self.save_session()
-
-    def import_images(self):
-        files, _ = QFileDialog.getOpenFileNames(
-            self, "Import screenshots", str(Path.home()), "Images (*.png *.jpg *.jpeg *.bmp)"
-        )
-        for f in sorted(files):
-            try:
-                with Image.open(f) as im:
-                    self.add_image(im.convert("RGB"), caption=Path(f).stem.replace("_", " "))
-            except Exception as e:
-                QMessageBox.warning(self, APP_NAME, f"Couldn't import {f}:\n{e}")
-
-    def _current_step(self):
-        sid = self.steps_panel.current_id()
-        return self.doc.get(sid) if sid else None
-
-    def _on_current_changed(self, sid: str | None) -> None:
-        self.editor.set_step(self.doc.get(sid) if sid else None)
-
-    def _on_order_changed(self, ids: list[str]) -> None:
-        self.doc.reorder(ids)
-        self.steps_panel.refresh_labels(self.doc.steps)
-        self.save_session()
-
-    def _on_caption_edited(self, text: str) -> None:
-        step = self._current_step()
-        if step:
-            self.doc.set_caption(step.id, text)
-            self.steps_panel.refresh_labels(self.doc.steps)
-            self.schedule_save()
-
-    def _on_status_changed(self, status: str) -> None:
-        if step := self._current_step():
-            self.doc.set_status(step.id, status)
-            self.steps_panel.refresh_labels(self.doc.steps)
-            self.save_session()
-
-    def _on_note_edited(self, key: str, text: str) -> None:
-        if step := self._current_step():
-            self.doc.set_note(step.id, key, text)
-            self.schedule_save()
-
-    def _on_annotation_added(self, annotation) -> None:
-        step = self._current_step()
-        if step:
-            self.doc.add_annotation(step.id, annotation)
-            self.editor.refresh()
-            self.steps_panel.refresh_labels(self.doc.steps)
-            self.save_session()
-
-    def _on_clear_annotations(self) -> None:
-        step = self._current_step()
-        if step and step.annotations:
-            self.doc.clear_annotations(step.id)
-            self.editor.refresh()
-            self.steps_panel.refresh_labels(self.doc.steps)
-            self.save_session()
 
     # ---------- settings ----------
     def _on_watermark_toggled(self, on: bool) -> None:
@@ -257,14 +195,14 @@ class MainWindow(QMainWindow):
         if self.actions["watermark"].isChecked() != s.watermark_on:
             self.actions["watermark"].setChecked(s.watermark_on)
         self.editor.set_watermark(s.watermark_text if s.watermark_on else None)
-        self._update_title()
+        self.update_title()
         self.schedule_save()
 
     def _show_document(self, _doc=None) -> None:
         self.settings_panel.set_settings(self.doc.settings)
         self._on_settings_changed()
         self.sessions.cancel_pending()  # showing a document is not an edit
-        self._refresh_steps()
+        self.step_flow.refresh()
 
     # ---------- sessions (see session_controller.py) ----------
     def new_session(self):
@@ -282,7 +220,7 @@ class MainWindow(QMainWindow):
     def save_session(self):
         self.sessions.save()
 
-    def _update_title(self):
+    def update_title(self):
         n = len(self.doc.steps) if self.doc else 0
         title = self.doc.settings.title if self.doc else ""
         self.setWindowTitle(f"{APP_NAME} — {title or 'Untitled'}  ({n} step{'s' if n != 1 else ''})")
@@ -297,4 +235,5 @@ class MainWindow(QMainWindow):
     def closeEvent(self, e):
         self.save_session()  # also covers a pending (debounced) autosave
         self.capture_flow.stop_hotkeys()
+        self.recorder_flow.shutdown()
         super().closeEvent(e)

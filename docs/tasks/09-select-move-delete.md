@@ -23,10 +23,10 @@
 3. Select tool: click selects, drag moves, Delete/Backspace removes the selected mark (never the step), Esc deselects. Every change goes through `Document` (design rule 2) and autosaves.
 
 ## Acceptance criteria
-- [ ] Every mark kind can be selected, moved and deleted (done for the 6 kinds that exist today; badge/text/redact come with cards 07/08)
+- [ ] Every mark kind can be selected, moved and deleted
 - [x] Deleting a mark never deletes a step
 - [ ] Changes survive reopening the session (Document level tested; needs the window wiring, see changes/09-select-move-delete.md)
-- [x] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py` (or new `tests/test_hit.py`): inside/outside/edge for each kind; top-most wins.
@@ -38,5 +38,5 @@ Work on docs/tasks/09-select-move-delete.md (SnapDoc). Follow CLAUDE.md's sessio
 Read only CLAUDE.md and the files under "Files to read" on that card.
 Do its Steps, change only the files it lists, add the tests it names, then run
 ruff check . && ruff format --check . && mypy && QT_QPA_PLATFORM=offscreen pytest -q
-Tick the card's acceptance criteria, update ROADMAP.md/CHANGELOG.md, and open a PR.
+Tick the card's acceptance criteria, write your notes to changes/09-select-move-delete.md (not CHANGELOG.md, LEARNING.md or the board), and open a PR.
 ```

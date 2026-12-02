@@ -8,6 +8,7 @@ from snapdoc.imaging import (
     OPERATIONS,
     Arrow,
     Box,
+    Crop,
     Ellipse,
     Highlight,
     Line,
@@ -144,3 +145,127 @@ def test_click_marker_round_trips_like_other_marks():
 
     m = ClickMarker(3, 4)
     assert ANNOTATIONS.from_dict(m.to_dict()) == m
+
+
+def _noisy(tmp_path):
+    import random
+
+    random.seed(1)
+    img = Image.new("RGB", (120, 80))
+    img.putdata([tuple(random.randrange(256) for _ in range(3)) for _ in range(120 * 80)])
+    return img
+
+
+def _variance(img, box):
+    vals = list(img.crop(box).convert("L").tobytes())
+    mean = sum(vals) / len(vals)
+    return sum((v - mean) ** 2 for v in vals) / len(vals)
+
+
+@pytest.mark.parametrize("mode", ["pixelate", "blur", "black"])
+def test_redact_destroys_detail_but_not_outside(tmp_path, mode):
+    from snapdoc.imaging.annotations import Redact, draw_all
+
+    src = _noisy(tmp_path)
+    before = src.copy()
+    out = draw_all(src, [Redact(20, 20, 60, 40, mode=mode)])
+    area = (20, 20, 80, 60)
+    assert _variance(out, area) < _variance(before, area) * (0.5 if mode == "pixelate" else 0.1)
+    assert out.crop((90, 0, 120, 80)).tobytes() == before.crop((90, 0, 120, 80)).tobytes()
+    assert src.tobytes() == before.tobytes()  # the source image object is not modified
+
+
+def test_redact_clamps_out_of_bounds(tmp_path):
+    from snapdoc.imaging.annotations import Redact, draw_all
+
+    src = _noisy(tmp_path)
+    out = draw_all(src, [Redact(-30, -30, 60, 60, "black"), Redact(100, 60, 500, 500, "blur")])
+    assert out.size == src.size and out.getpixel((0, 0)) == (0, 0, 0)
+    assert draw_all(src, [Redact(500, 500, 10, 10)]).tobytes() == src.tobytes()
+
+
+def test_redact_in_rendered_step_keeps_original_file(step):
+    from snapdoc.imaging.annotations import Redact
+
+    step.annotations = [Redact(0, 0, 200, 100, "black")]
+    assert render_step(step).getpixel((5, 5)) == (0, 0, 0)
+    with Image.open(step.image_path) as im:
+        assert im.convert("RGB").getpixel((5, 5)) == (255, 255, 255)
+
+
+def test_redact_tool_makes_redaction():
+    from snapdoc.gui.tools import default_tools
+
+    tool = next(t for t in default_tools() if t.id == "redact")
+    tool.press(10, 10)
+    ann = tool.release(60, 50)
+    assert ann is not None and ann.kind == "redact"
+
+
+def test_crop_output_size_equals_crop(step):
+    step.operations = [Crop(10, 20, 50, 30)]
+    assert render_step(step).size == (50, 30)
+
+
+def test_crop_is_clamped_to_the_image(step):
+    step.operations = [Crop(150, 80, 500, 500)]
+    assert render_step(step).size == (50, 20)
+
+
+def test_crop_runs_before_resize_whatever_the_list_order(step):
+    step.operations = [Resize(max_width=25), Crop(0, 0, 100, 100)]
+    assert render_step(step).size == (25, 25)  # crop to 100x100, then shrink to 25 wide
+
+
+def test_crop_keeps_marks_and_leaves_original_alone(step):
+    before = open(step.image_path, "rb").read()
+    step.annotations = [Box(20, 20, 30, 30, color="#FF0000", width=3)]
+    step.operations = [Crop(10, 10, 60, 60)]
+    img = render_step(step)
+    assert img.size == (60, 60)
+    assert img.getpixel((10, 25)) == (255, 0, 0)  # box edge at x=20 is now x=10
+    assert open(step.image_path, "rb").read() == before
+
+
+def test_crop_round_trips_through_save_and_load(step, tmp_path):
+    from snapdoc.session import step_from_dict, step_to_dict
+
+    step.operations = [Crop(1, 2, 3, 4), Resize(max_width=50)]
+    back = step_from_dict(step_to_dict(step), tmp_path)
+    assert back.operations == [Crop(1, 2, 3, 4), Resize(max_width=50)]
+
+
+def test_badge_is_a_filled_circle_with_white_number(tmp_path):
+    from snapdoc.imaging.annotations import Badge
+
+    p = tmp_path / "b.png"
+    Image.new("RGB", (100, 100), "white").save(p)
+    s = Step(str(p), annotations=[Badge(50, 50, 7, color="#FF0000", size=40)])
+    img = render_step(s)
+    assert img.getpixel((50 - 17, 50 - 3)) == (255, 0, 0)  # inside the circle, away from the digit
+    assert img.getpixel((5, 5)) == (255, 255, 255)  # outside stays untouched
+    centre = [img.getpixel((x, y)) for x in range(44, 57) for y in range(42, 59)]
+    assert (255, 255, 255) in centre  # the white digit
+
+
+def test_text_draws_a_box_and_empty_text_draws_nothing(tmp_path):
+    from snapdoc.imaging.annotations import Text
+
+    p = tmp_path / "t.png"
+    Image.new("RGB", (200, 100), "black").save(p)
+    s = Step(str(p), annotations=[Text(10, 10, "Hello", color="#00FF00")])
+    img = render_step(s)
+    assert img.getpixel((11, 11)) != (0, 0, 0)  # semi-opaque background box
+    assert img.getpixel((150, 80)) == (0, 0, 0)
+    s.annotations = [Text(10, 10, "   ")]
+    assert render_step(s).getpixel((11, 11)) == (0, 0, 0)
+
+
+@pytest.mark.parametrize("ann_kind", ["badge", "text"])
+def test_badge_and_text_round_trip(ann_kind):
+    from snapdoc.imaging.annotations import Badge, Text
+
+    ann = Badge(5, 6, 3, color="#112233", size=30) if ann_kind == "badge" else Text(5, 6, "hi", size=18)
+    data = ann.to_dict()
+    assert data["kind"] == ann_kind
+    assert ANNOTATIONS.from_dict(data) == ann

@@ -225,6 +225,63 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   at start-up, before the window shows, so it never flashes the wrong colours.
 - The **Fusion** style gives the same base look on Windows, macOS and Linux, so the stylesheet does too.
 
+## 23. File size: industry standard vs. project guideline
+- **Industry standard:** Pylint (a common Python checker) warns when a file passes **1000 lines**
+  (rule `too-many-lines`). There is no universal number; 1000 is simply the best-known default.
+- **Project guideline (not a standard):** pytest prints a *warning* above **300 lines**, because
+  small files are cheaper for an AI agent to read. A warning nudges; it never blocks.
+- **Best practice: split by job, not by squeezing.** A long file usually does several jobs.
+  `main_window.py` did two (wiring the window *and* editing steps), so step editing moved to
+  `gui/step_flow.py`. Packing lines tighter to pass a check (which we did once) fixes the number,
+  not the problem. That trap has a name: **Goodhart's law** — "when a measure becomes a target,
+  it stops being a good measure."
+
+## 24. Non-destructive redaction (card 08)
+- A redaction is stored as data (`Redact(x, y, w, h, mode)`) and applied only when rendering, so the
+  original screenshot file never changes.
+- **`apply` vs `draw`:** most annotations paint on a transparent layer. Redaction must change the
+  screenshot's own pixels, so an annotation may have an optional `apply(img)` step that `draw_all` runs first.
+- **Pixelate:** shrink the area to 1/12 size, then enlarge with NEAREST, which leaves big blocks.
+  **Blur:** Gaussian blur. **Black:** solid fill.
+- **Clamping:** rectangles are cut to the image bounds, so a redaction at the edge (or outside) can't crash.
+  Unknown modes fall back to pixelate so data is never left visible by mistake.
+
+## 25. Icons drawn in code (card 03)
+- `gui/icons.py` paints each icon with `QPainter` (lines, boxes, polygons) onto a transparent picture:
+  no image files, no new dependency.
+- The icon colour is the theme's `text` token, so it is dark on the light theme and light on the dark
+  theme; `retint()` redraws them after the theme button is pressed.
+- **Data-driven toolbar:** a button's icon is just `ActionSpec.icon="name"`.
+
+## 26. Environment details and privacy by design (card 18)
+- `env_info.py` only gathers facts (no Qt), so it is tested without a window.
+- Only `platform.system()`/`release()` are used, never `platform.node()` (the host name): a report
+  that gets emailed shouldn't leak who or where it came from.
+- **Graceful failure:** if the monitor query fails, that row is left out instead of crashing the export.
+- **Backwards-compatible settings:** `ReportSettings.from_dict` ignores missing keys, so old sessions
+  get the default `True`.
+
+## 27. Merge conflicts and one-file-per-change (card 23)
+Two branches that edit the same lines of one file conflict when merged. If each change writes its own new file, nothing overlaps, and a small script combines the files later. Many teams do this for release notes (for example the "towncrier" tool).
+
+## 28. Remembering a setting (card 13)
+QSettings stores small values on disk, so the app can reuse the last region after a restart. We save the rectangle as text ("x,y,w,h") and turn it back into numbers when needed, ignoring anything that looks wrong.
+
+## 29. The clipboard (card 14)
+The clipboard is a shared holding area the operating system gives every app. Qt reaches it through `QGuiApplication.clipboard()`: `setImage` puts a picture there and `setText` puts text. We first draw the step with its marks (`render_step`), so what you paste matches the report.
+
+## 30. Order of operations (card 15)
+Crop and Resize are both stored as data and applied to a copy of the image. Crop must run first (cut the part you want, then shrink it), so each operation has an `order` number and `apply_all` sorts by it, whatever order they were added in.
+
+## 31. Painting with QPainter (card 04)
+A widget with no picture to show can draw its own icon and text in paintEvent using shapes (rectangles, circles), so no image file is needed.
+
+## 32. One-click tools and asking for input (card 07)
+A `PointTool` turns a single click into a mark. When the mark needs typed text, the tool returns a small "request" (where was the click) instead of the mark, the editor shows a text box, and only when Enter is pressed does the request become a real mark. Esc throws it away, so nothing half-finished is saved.
+
+## 33. Hiding the OS behind a small interface (card 21)
+The mouse hook is real only on Windows, so `recorder.py` describes it as a tiny `ClickSource` (start, stop). The app uses pynput; tests use a fake that just calls the callback, so the click rules can be tested anywhere.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

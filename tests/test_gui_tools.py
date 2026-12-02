@@ -221,3 +221,46 @@ def test_step_editor_box_uses_chosen_colour(window):
     box = next(t for t in ed.tools if t.id == "box")
     box.press(10, 10)
     assert box.release(60, 60) == Box(10, 10, 50, 50, color="#8e24aa", width=7)
+
+
+def test_crop_tool_stores_an_operation_and_reset_removes_it(qtbot, window):
+    window.editor.tool_buttons["crop"].setChecked(True)
+    preview = window.editor.preview
+    r = preview.image_rect()
+    _drag(qtbot, preview, r.topLeft() + QPoint(10, 10), r.center())
+    step = window.doc.steps[0]
+    assert step.annotations == []  # a crop is an operation, not a mark
+    assert [type(op).__name__ for op in step.operations] == ["Crop"]
+    assert window.editor.reset_crop_btn.isEnabled()
+    window.editor.reset_crop_btn.click()
+    assert step.operations == []
+    assert not window.editor.reset_crop_btn.isEnabled()
+
+
+def test_badge_tool_one_click_numbers_1_2_3(qtbot, window):
+    ed = window.editor
+    ed.tool_buttons["badge"].setChecked(True)
+    preview = ed.preview
+    r = preview.image_rect()
+    for dx in (20, 60, 100):
+        qtbot.mouseClick(preview, Qt.LeftButton, pos=r.topLeft() + QPoint(dx, 30))
+    assert [a.number for a in window.doc.steps[0].annotations] == [1, 2, 3]
+
+
+def test_text_tool_enter_commits_esc_cancels_empty_makes_nothing(qtbot, window):
+    ed = window.editor
+    ed.tool_buttons["text"].setChecked(True)
+    preview = ed.preview
+    pos = preview.image_rect().topLeft() + QPoint(40, 40)
+    qtbot.mouseClick(preview, Qt.LeftButton, pos=pos)
+    assert ed.text_popup.isVisible()
+    qtbot.keyClicks(ed.text_popup, "Step one")
+    qtbot.keyClick(ed.text_popup, Qt.Key_Return)
+    [t] = window.doc.steps[0].annotations
+    assert t.text == "Step one" and not ed.text_popup.isVisible()
+    qtbot.mouseClick(preview, Qt.LeftButton, pos=pos)  # Esc cancels
+    qtbot.keyClicks(ed.text_popup, "nope")
+    qtbot.keyClick(ed.text_popup, Qt.Key_Escape)
+    qtbot.mouseClick(preview, Qt.LeftButton, pos=pos)  # empty text creates nothing
+    qtbot.keyClick(ed.text_popup, Qt.Key_Return)
+    assert len(window.doc.steps[0].annotations) == 1

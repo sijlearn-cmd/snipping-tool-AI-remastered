@@ -125,3 +125,17 @@ def test_window_info_never_crashes_on_windows(monkeypatch):
 
     monkeypatch.setattr(window_info, "_windows_active_window", boom)
     assert window_info.active_window("win32") is None
+
+
+def test_rect_text_round_trip():
+    assert capture.rect_from_text(capture.rect_to_text(Rect(-20, 5, 300, 200))) == Rect(-20, 5, 300, 200)
+
+
+@pytest.mark.parametrize("bad", ["", "1,2,3", "a,b,c,d", "0,0,0,5", "0,0,5,-1", None])
+def test_rect_from_text_rejects_bad_values(bad):
+    assert capture.rect_from_text(bad) is None
+
+
+def test_clamp_rect_trims_to_smaller_screen_layout():
+    # The monitor that held the region was unplugged: only 1000x800 remains.
+    assert capture.clamp_rect(Rect(900, 700, 400, 300), Rect(0, 0, 1000, 800)) == Rect(900, 700, 100, 100)

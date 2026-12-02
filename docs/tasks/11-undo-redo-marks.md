@@ -22,7 +22,7 @@
 - [ ] Draw 3 marks → Ctrl+Z twice → 1 mark; Ctrl+Y → 2
 - [ ] A new edit after undo clears redo
 - [ ] Each step keeps its own history
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_history.py`: order, redo cleared, max size, snapshots are copies.
@@ -34,5 +34,5 @@ Work on docs/tasks/11-undo-redo-marks.md (SnapDoc). Follow CLAUDE.md's session r
 Read only CLAUDE.md and the files under "Files to read" on that card.
 Do its Steps, change only the files it lists, add the tests it names, then run
 ruff check . && ruff format --check . && mypy && QT_QPA_PLATFORM=offscreen pytest -q
-Tick the card's acceptance criteria, update ROADMAP.md/CHANGELOG.md, and open a PR.
+Tick the card's acceptance criteria, write your notes to changes/11-undo-redo-marks.md (not CHANGELOG.md, LEARNING.md or the board), and open a PR.
 ```

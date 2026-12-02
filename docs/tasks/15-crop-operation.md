@@ -1,5 +1,7 @@
 # 15 · Non-destructive crop
 
+**Status:** done
+
 **Why:** Remove noise like the taskbar after capturing, without touching the original.
 
 **Size:** S  ·  **Depends on:** —  ·  **Roadmap item:** Faster capture
@@ -14,17 +16,17 @@
 - src/snapdoc/imaging/operations.py (`Crop(x, y, w, h)` registered in OPERATIONS)
 - src/snapdoc/gui/tools.py (Crop tool via `RectTool`, emitting an operation instead of an annotation)
 - src/snapdoc/gui/step_editor.py (show the crop as a dashed frame; "Reset crop")
-- src/snapdoc/gui/main_window.py (apply with `doc.set_operations`)
+- src/snapdoc/gui/step_flow.py (apply with `doc.set_operations`)
 
 ## Steps
 1. Order matters: apply Crop before Resize in `apply_all` (or keep Crop first in the list).
 2. The editor shows the full image with a dashed crop frame (it renders without operations, so mouse mapping stays 1:1); exports are cropped.
 
 ## Acceptance criteria
-- [ ] The export shows only the cropped area, marks included
-- [ ] Reset crop restores the full image
-- [ ] The original PNG is unchanged
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [x] The export shows only the cropped area, marks included
+- [x] Reset crop restores the full image
+- [x] The original PNG is unchanged
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: output size equals the crop; Crop + Resize order; save/load round trip.
@@ -35,5 +37,5 @@ Work on docs/tasks/15-crop-operation.md (SnapDoc). Follow CLAUDE.md's session ru
 Read only CLAUDE.md and the files under "Files to read" on that card.
 Do its Steps, change only the files it lists, add the tests it names, then run
 ruff check . && ruff format --check . && mypy && QT_QPA_PLATFORM=offscreen pytest -q
-Tick the card's acceptance criteria, update ROADMAP.md/CHANGELOG.md, and open a PR.
+Tick the card's acceptance criteria, write your notes to changes/15-crop-operation.md (not CHANGELOG.md, LEARNING.md or the board), and open a PR.
 ```

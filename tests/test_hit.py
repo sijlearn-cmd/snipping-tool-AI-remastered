@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, Qt
 from snapdoc.gui.preview import Preview
 from snapdoc.gui.tools import SelectTool, default_tools
 from snapdoc.imaging import Arrow, Box, Ellipse, Highlight, Line
-from snapdoc.imaging.annotations import ClickMarker
+from snapdoc.imaging.annotations import Badge, ClickMarker, Redact, Text
 from snapdoc.imaging.hit import bounds, hit_test, moved
 
 # (mark, a point on/in it, a point well outside it)
@@ -19,6 +19,9 @@ CASES = [
     (Line(10, 10, 110, 10, width=4), (60, 10), (60, 60)),
     (Arrow(10, 10, 110, 10, width=4), (60, 11), (60, 60)),
     (ClickMarker(50, 50, radius=18), (50, 50), (150, 150)),
+    (Badge(50, 50, 1, size=28), (55, 50), (150, 150)),
+    (Text(100, 100, "Hello"), (105, 108), (300, 300)),
+    (Redact(100, 100, 100, 60), (150, 130), (50, 50)),
 ]
 
 
@@ -51,11 +54,18 @@ def test_moved_returns_a_shifted_copy():
     assert box == Box(1, 2, 3, 4)
     assert moved(Arrow(0, 0, 5, 5), 2, 3) == Arrow(2, 3, 7, 8)
     assert moved(ClickMarker(5, 5), 1, 1) == ClickMarker(6, 6)
+    assert moved(Badge(5, 5, 2), 1, 1) == Badge(6, 6, 2)
+    assert moved(Text(5, 5, "hi"), 1, 2) == Text(6, 7, "hi")
+    assert moved(Redact(5, 5, 9, 9), 1, 1) == Redact(6, 6, 9, 9)
 
 
 def test_bounds():
     assert bounds(Box(1, 2, 3, 4)) == (1, 2, 3, 4)
     assert bounds(Line(10, 20, 4, 8)) == (4, 8, 6, 12)
+    assert bounds(Redact(1, 2, 3, 4)) == (1, 2, 3, 4)
+    assert bounds(Badge(50, 50, 1, size=28)) == (36, 36, 28, 28)
+    x, y, w, h = bounds(Text(10, 20, "Hello"))
+    assert (x, y) == (10, 20) and w > 10 and h > 10
 
 
 def _preview(qtbot, marks):
@@ -69,7 +79,7 @@ def _preview(qtbot, marks):
     p.show()
     p.set_pixmap(pil_to_pixmap(Image.new("RGB", (400, 300), "white")))
     p.actual_size()
-    tool = default_tools()[-1]
+    tool = next(t for t in default_tools() if t.id == "select")
     assert isinstance(tool, SelectTool)
     p.set_tool(tool)
     p.set_marks(marks)

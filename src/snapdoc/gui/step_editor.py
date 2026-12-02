@@ -6,14 +6,17 @@ the main window applies them to the Document.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PIL import ImageDraw
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
-from snapdoc.gui.tools import RectTool, Style, default_tools
+from snapdoc.gui.tools import Style, TextRequest, Tool, default_tools
+from snapdoc.imaging.annotations import next_badge_number
+from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
 from snapdoc.model import STEP_NOTE_KEYS, Step
 
@@ -25,10 +28,39 @@ STATUS_BUTTONS = {
 }
 
 
+def _with_crop_frame(img, crop: Crop):
+    """A copy of img with a dashed frame around the crop area (screenshot pixels)."""
+    img = img.copy()
+    d = ImageDraw.Draw(img)
+    x1, y1, x2, y2 = crop.x, crop.y, crop.x + crop.w - 1, crop.y + crop.h - 1
+    dash = 8
+    for colour, offset in (("#000000", 0), ("#FFFFFF", dash)):  # black and white dashes stay visible
+        for x in range(x1 + offset, x2, dash * 2):
+            for y in (y1, y2):
+                d.line([(x, y), (min(x + dash - 1, x2), y)], fill=colour, width=2)
+        for y in range(y1 + offset, y2, dash * 2):
+            for x in (x1, x2):
+                d.line([(x, y), (x, min(y + dash - 1, y2))], fill=colour, width=2)
+    return img
+
+
+class TextPopup(QLineEdit):
+    """The small box over the preview where a text label is typed: Enter commits, Esc cancels."""
+
+    cancelled = Signal()
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Escape:
+            self.cancelled.emit()
+        else:
+            super().keyPressEvent(e)
+
+
 class StepEditor(QWidget):
     captionEdited = Signal(str)
     annotationAdded = Signal(object)  # Annotation for the current step
     clearAnnotations = Signal()
+    resetCrop = Signal()
     statusChanged = Signal(str)  # "pass" / "fail" / "blocked", or "" to clear
     noteEdited = Signal(str, str)  # note key ("expected" / "actual"), text
 
@@ -42,7 +74,7 @@ class StepEditor(QWidget):
         bar = QHBoxLayout()
         bar.addWidget(QLabel("Mark up:"))
         self.style_ = Style()  # shared by every tool; the colour bar changes it
-        self.tools: list[RectTool] = default_tools(self.style_)
+        self.tools: list[Tool] = default_tools(self.style_, self._next_badge_number)
         self.tool_buttons: dict[str, QPushButton] = {}
         for tool in self.tools:
             b = QPushButton(tool.label)
@@ -55,13 +87,23 @@ class StepEditor(QWidget):
         self.clear_btn.setToolTip("Remove all highlights and boxes from this step")
         self.clear_btn.clicked.connect(self.clearAnnotations.emit)
         bar.addWidget(self.clear_btn)
+        self.reset_crop_btn = QPushButton("Reset crop")
+        self.reset_crop_btn.setToolTip("Show the whole screenshot again in the report")
+        self.reset_crop_btn.clicked.connect(self.resetCrop.emit)
+        bar.addWidget(self.reset_crop_btn)
         bar.addStretch(1)
         lay.addLayout(bar)
         self.colour_bar = ColourBar(self.style_)
         lay.addWidget(self.colour_bar)
 
         self.preview = Preview()
-        self.preview.annotationCreated.connect(self.annotationAdded.emit)
+        self.preview.annotationCreated.connect(self._on_mark)
+        self.text_popup = TextPopup(self.preview)
+        self.text_popup.setPlaceholderText("Type a label, Enter = place, Esc = cancel")
+        self.text_popup.hide()
+        self.text_popup.returnPressed.connect(self._commit_text)
+        self.text_popup.cancelled.connect(self._cancel_text)
+        self._text_request: TextRequest | None = None
         lay.addWidget(self.preview, 1)
         lay.addLayout(self._zoom_bar())
         self.caption = QLineEdit()
@@ -73,6 +115,33 @@ class StepEditor(QWidget):
         self.info.setStyleSheet("color:#777")
         lay.addWidget(self.info)
         self.set_step(None)
+
+    def _next_badge_number(self) -> int:
+        return next_badge_number(self.step.annotations) if self.step else 1
+
+    def _on_mark(self, mark) -> None:
+        """A finished mark goes on to the document; a text click first pops up the text box."""
+        if isinstance(mark, TextRequest):
+            self._text_request = mark
+            at = self.preview.to_widget(mark.x, mark.y, 0, 0).topLeft()
+            self.text_popup.move(at)
+            self.text_popup.resize(240, self.text_popup.sizeHint().height())
+            self.text_popup.clear()
+            self.text_popup.show()
+            self.text_popup.setFocus()
+        else:
+            self.annotationAdded.emit(mark)
+
+    def _commit_text(self) -> None:
+        request, self._text_request = self._text_request, None
+        text = self.text_popup.text()
+        self.text_popup.hide()
+        if request and (mark := request.finish(text)):  # empty text creates nothing
+            self.annotationAdded.emit(mark)
+
+    def _cancel_text(self) -> None:
+        self._text_request = None
+        self.text_popup.hide()
 
     def _zoom_bar(self) -> QHBoxLayout:
         """−  100 %  +   Fit   100%   under the preview, plus their keyboard shortcuts."""
@@ -137,7 +206,7 @@ class StepEditor(QWidget):
         for st, b in self.status_buttons.items():
             b.setChecked(st == status)
 
-    def _select_tool(self, tool: RectTool | None) -> None:
+    def _select_tool(self, tool: Tool | None) -> None:
         for tid, b in self.tool_buttons.items():  # only one tool at a time
             if tool is not None and tid != tool.id and b.isChecked():
                 b.blockSignals(True)
@@ -145,13 +214,21 @@ class StepEditor(QWidget):
                 b.blockSignals(False)
         self.preview.set_tool(tool)
 
-    def active_tool(self) -> RectTool | None:
+    def active_tool(self) -> Tool | None:
         return self.preview.tool
 
     def set_step(self, step: Step | None) -> None:
+        if hasattr(self, "text_popup"):
+            self._cancel_text()  # an unfinished label belongs to the old step
         self.step = step
         enabled = step is not None
-        widgets = (self.caption, self.clear_btn, *self.notes.values(), *self.status_buttons.values())
+        widgets = (
+            self.caption,
+            self.clear_btn,
+            self.reset_crop_btn,
+            *self.notes.values(),
+            *self.status_buttons.values(),
+        )
         for w in (*widgets, *self.tool_buttons.values(), *self.zoom_buttons.values()):
             w.setEnabled(enabled)
         self._show_status(step.extra.get("status", "") if step else "")
@@ -172,10 +249,17 @@ class StepEditor(QWidget):
             return
         # Operations (e.g. resize) are left out here so mouse positions map 1:1 to screenshot pixels.
         img = render_step(self.step, apply_operations=False)
+        crop = next((op for op in self.step.operations if isinstance(op, Crop)), None)
+        if crop is not None:  # show the crop as a dashed frame; the report gets only that area
+            img = _with_crop_frame(img, crop)
         self.preview.set_pixmap(pil_to_pixmap(img))
+        self.reset_crop_btn.setEnabled(crop is not None)
         n = len(self.step.annotations)
         marks = f"   ·   {n} mark{'s' if n != 1 else ''}" if n else ""
-        self.info.setText(f"{img.width} × {img.height} px   ·   captured {self.step.captured_at}{marks}")
+        cropped = f"   ·   cropped to {crop.w} × {crop.h}" if crop else ""
+        self.info.setText(
+            f"{img.width} × {img.height} px{cropped}   ·   captured {self.step.captured_at}{marks}"
+        )
         self.clear_btn.setEnabled(n > 0)
 
     def set_watermark(self, text: str | None) -> None:

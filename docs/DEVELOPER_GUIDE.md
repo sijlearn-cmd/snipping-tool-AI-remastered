@@ -78,7 +78,7 @@ A good test run ends like `120 passed in 9.8s`. Any `failed` means stop and look
 ```
 Why: the logic can be tested without opening a window, and the look can change without
 breaking exports. `tests/test_architecture.py` checks that only `gui/` imports Qt and that no
-file grows past 300 lines.
+file grows past 1000 lines (Pylint's default); above 300 it prints a warning to split the file by job.
 
 ## 5. Working with Claude Code, one card at a time
 
