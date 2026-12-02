@@ -135,3 +135,72 @@ def test_old_settings_default_to_env_info():
     from snapdoc.model import ReportSettings
 
     assert ReportSettings.from_dict({"title": "Old"}).include_env_info is True
+
+
+# --- logo and cover page (card 29) ---------------------------------------------------
+def _logo_settings(settings, logo):
+    settings.logo_path = str(logo)
+    return settings
+
+
+def _header_pictures(doc):
+    return doc.sections[0].header._element.findall(".//" + qn("w:drawing"))
+
+
+def test_logo_in_header(tmp_path, sample_steps, settings, make_png):
+    logo = make_png("logo.png", size=(400, 200))
+    doc = _build(tmp_path, sample_steps, _logo_settings(settings, logo))
+    header = doc.sections[0].header
+    assert len(_header_pictures(doc)) == 1
+    shape = header.paragraphs[0].runs[0].element.findall(".//" + qn("wp:extent"))[0]
+    assert int(shape.get("cy")) == int(0.5 * 914400)  # template logo_height_in
+    assert header.paragraphs[0].text.strip() == "ACME QA"
+    assert header.paragraphs[0].text.startswith("\t")  # picture first, text pushed right by a tab
+    assert len(doc.inline_shapes) == len(sample_steps)  # logo is not a body picture
+
+
+def test_cover_page_has_no_header(tmp_path, sample_steps, settings, make_png):
+    logo = make_png("logo.png", size=(400, 200))
+    settings.cover_page = True
+    doc = _build(tmp_path, sample_steps, _logo_settings(settings, logo))
+    sec = doc.sections[0]
+    assert sec.different_first_page_header_footer
+    assert not sec.first_page_header.paragraphs[0].text
+    assert not sec.first_page_footer.paragraphs[0].text
+    assert not sec.first_page_header._element.findall(".//" + qn("w:drawing"))
+    assert sec.header.paragraphs[0].text.strip() == "ACME QA"  # later pages keep the header
+    # cover logo sits in the body at cover_logo_height_in, before the title
+    first = doc.paragraphs[0]
+    ext = first.runs[0].element.findall(".//" + qn("wp:extent"))[0]
+    assert int(ext.get("cy")) == int(1.2 * 914400)
+    assert doc.paragraphs[1].text == "Checkout flow"
+    starts = [p for p in doc.paragraphs if p.paragraph_format.page_break_before]
+    assert len(starts) == len(sample_steps)  # step 1 still starts a new page (page 2)
+
+
+def test_no_cover_no_logo_unchanged(tmp_path, sample_steps, settings):
+    doc = _build(tmp_path, sample_steps, settings)
+    sec = doc.sections[0]
+    assert not sec.different_first_page_header_footer
+    assert not _header_pictures(doc)
+    assert sec.header.paragraphs[0].text == "ACME QA"
+    assert doc.paragraphs[0].text == "Checkout flow"  # title is the first thing on the page
+
+
+def test_missing_logo_still_exports(tmp_path, sample_steps, settings):
+    settings.cover_page = True
+    bad = tmp_path / "notes.txt"
+    bad.write_text("not an image")
+    for path in (tmp_path / "nope.png", bad):
+        doc = _build(tmp_path, sample_steps, _logo_settings(settings, path))
+        assert not _header_pictures(doc)
+        assert len(doc.inline_shapes) == len(sample_steps)
+
+
+def test_huge_logo_scaled_to_template_height(tmp_path, sample_steps, settings, make_png):
+    logo = make_png("huge.png", size=(4000, 4000))
+    doc = _build(tmp_path, sample_steps, _logo_settings(settings, logo))
+    ext = doc.sections[0].header._element.findall(".//" + qn("wp:extent"))[0]
+    assert int(ext.get("cy")) == int(0.5 * 914400)
+    assert int(ext.get("cx")) == int(0.5 * 914400)
+    assert (tmp_path / "report.docx").stat().st_size < 1_000_000  # logo embedded downscaled
