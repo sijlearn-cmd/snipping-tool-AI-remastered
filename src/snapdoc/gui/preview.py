@@ -13,7 +13,8 @@ from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
-from snapdoc.gui.tools import LineTool, Tool
+from snapdoc.gui.tools import LineTool, SelectTool, Tool
+from snapdoc.imaging.hit import Mark, bounds
 from snapdoc.viewport import Viewport
 
 ZOOM_STEP = 1.25  # one wheel notch or one +/- press
@@ -22,6 +23,8 @@ ZOOM_STEP = 1.25  # one wheel notch or one +/- press
 class Preview(QWidget):
     annotationCreated = Signal(object)  # an Annotation, in screenshot pixels
     zoomChanged = Signal(float)  # new zoom, 1.0 = 100 %
+    annotationMoved = Signal(int, int, int)  # mark index, dx, dy in screenshot pixels (Select tool)
+    annotationDeleted = Signal(int)  # mark index (Select tool + Delete / Backspace)
 
     def __init__(self):
         super().__init__()
@@ -30,6 +33,7 @@ class Preview(QWidget):
         self.tool: Tool | None = None
         self.vp: Viewport | None = None
         self._pan_from: QPointF | None = None  # last mouse position while panning
+        self._marks: list[Mark] = []
         self.setMinimumSize(320, 240)
         self.setMouseTracking(False)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -78,7 +82,18 @@ class Preview(QWidget):
         self.wm = text or None
         self.update()
 
+    def set_marks(self, marks: list[Mark]) -> None:
+        """Tell the Select tool which marks the current step has (it hit-tests against them)."""
+        if isinstance(self.tool, SelectTool):
+            self.tool.marks = marks
+            if self.tool.selected is not None and self.tool.selected >= len(marks):
+                self.tool.selected = None
+        self._marks = marks
+        self.update()
+
     def set_tool(self, tool: Tool | None) -> None:
+        if isinstance(tool, SelectTool):
+            tool.marks, tool.selected = self._marks, None
         self.tool = tool
         self.setCursor(Qt.CrossCursor if tool else Qt.ArrowCursor)
 
@@ -135,6 +150,23 @@ class Preview(QWidget):
             self.update()
             if ann is not None:
                 self.annotationCreated.emit(ann)
+            if isinstance(self.tool, SelectTool) and (move := self.tool.pending_move):
+                self.tool.pending_move = None
+                self.annotationMoved.emit(*move)
+
+    def keyPressEvent(self, e):
+        t = self.tool
+        if isinstance(t, SelectTool) and t.selected is not None:
+            if e.key() in (Qt.Key_Delete, Qt.Key_Backspace):
+                i, t.selected = t.selected, None
+                self.annotationDeleted.emit(i)
+                self.update()
+                return
+            if e.key() == Qt.Key_Escape:
+                t.deselect()
+                self.update()
+                return
+        super().keyPressEvent(e)
 
     def mouseDoubleClickEvent(self, e):
         if self.vp and not self.tool:
@@ -170,7 +202,9 @@ class Preview(QWidget):
         p.drawPixmap(self._image_rectf(), self.pm, QRectF(self.pm.rect()))
         p.setPen(QColor("#c8ccd2"))
         p.drawRect(r.adjusted(0, 0, -1, -1))
-        if self.tool:
+        if isinstance(self.tool, SelectTool):
+            self._paint_selection(p, self.tool)
+        elif self.tool:
             self._paint_drag_outline(p)
         if self.wm:
             p.save()
@@ -197,3 +231,16 @@ class Preview(QWidget):
         elif self.tool and (cur := self.tool.current_rect()):
             r = self.to_widget(cur.x, cur.y, cur.w, cur.h)
             p.drawEllipse(r) if self.tool.outline == "ellipse" else p.drawRect(r)
+
+    def _paint_selection(self, p: QPainter, tool: SelectTool) -> None:
+        """Dashed outline around the selected mark (follows the mouse while it is being dragged)."""
+        if tool.selected is None or tool.selected >= len(tool.marks):
+            return
+        b = bounds(tool.marks[tool.selected])
+        if b is None:
+            return
+        dx, dy = tool.drag_offset()
+        pad = 4
+        r = self.to_widget(b[0] + dx - pad, b[1] + dy - pad, b[2] + 2 * pad, b[3] + 2 * pad)
+        p.setPen(QPen(QColor("#2f80ed"), 2, Qt.DashLine))
+        p.drawRect(r)

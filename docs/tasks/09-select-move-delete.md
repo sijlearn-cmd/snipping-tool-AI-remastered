@@ -23,10 +23,10 @@
 3. Select tool: click selects, drag moves, Delete/Backspace removes the selected mark (never the step), Esc deselects. Every change goes through `Document` (design rule 2) and autosaves.
 
 ## Acceptance criteria
-- [ ] Every mark kind can be selected, moved and deleted
-- [ ] Deleting a mark never deletes a step
-- [ ] Changes survive reopening the session
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] Every mark kind can be selected, moved and deleted (done for the 6 kinds that exist today; badge/text/redact come with cards 07/08)
+- [x] Deleting a mark never deletes a step
+- [ ] Changes survive reopening the session (Document level tested; needs the window wiring, see changes/09-select-move-delete.md)
+- [x] ruff, mypy and pytest pass; no file over 300 lines
 
 ## Tests to add
 - `tests/test_imaging.py` (or new `tests/test_hit.py`): inside/outside/edge for each kind; top-most wins.
