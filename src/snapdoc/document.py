@@ -7,11 +7,14 @@ easy to test, and lets a future undo/redo or a web UI reuse it unchanged.
 
 from __future__ import annotations
 
+from dataclasses import fields, replace
 from pathlib import Path
+from typing import Any, cast
 
 from PIL import Image
 
 from snapdoc import session
+from snapdoc.colours import normalise
 from snapdoc.history import History
 from snapdoc.imaging.annotations import Annotation, next_badge_number
 from snapdoc.imaging.hit import moved
@@ -126,6 +129,30 @@ class Document:
         if isinstance(mark, Annotation):
             self.record_snapshot(step_id)
             marks[index] = moved(mark, dx, dy)
+
+    def restyle_annotation(
+        self, step_id: str, index: int, color: str | None = None, width: int | None = None
+    ) -> bool:
+        """Change the colour and/or line width of one mark; only fields the mark has are touched.
+
+        A Highlight has a colour but no width; a Redact has neither. Returns True if anything changed.
+        """
+        marks = self.get(step_id).annotations
+        mark = marks[index]
+        if not isinstance(mark, Annotation):
+            return False
+        m = cast(Any, mark)  # every mark is a dataclass; the base class doesn't say so
+        have = {f.name for f in fields(m)}
+        changes: dict[str, object] = {}
+        if color is not None and "color" in have:
+            changes["color"] = normalise(color)
+        if width is not None and "width" in have:
+            changes["width"] = max(1, int(width))
+        if not changes or all(getattr(m, k) == v for k, v in changes.items()):
+            return False
+        self.record_snapshot(step_id)
+        marks[index] = replace(m, **changes)
+        return True
 
     def remove_annotation(self, step_id: str, index: int) -> None:
         """Delete one mark. The step itself and its other marks stay."""

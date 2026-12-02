@@ -7,15 +7,15 @@ the main window applies them to the Document.
 from __future__ import annotations
 
 from PIL import ImageDraw
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
-from snapdoc.gui.tools import Style, TextRequest, Tool, default_tools
-from snapdoc.imaging.annotations import next_badge_number
+from snapdoc.gui.tools import SelectTool, Style, TextRequest, Tool, default_tools
+from snapdoc.imaging.annotations import Annotation, Highlight, next_badge_number
 from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
 from snapdoc.model import STEP_NOTE_KEYS, Step
@@ -61,6 +61,7 @@ class StepEditor(QWidget):
     annotationAdded = Signal(object)  # Annotation for the current step
     annotationMoved = Signal(int, int, int)  # mark index, dx, dy in screenshot pixels (Select tool)
     annotationDeleted = Signal(int)  # mark index (Select tool)
+    annotationRestyled = Signal(int, object, object)  # mark index, colour or None, width or None
     clearAnnotations = Signal()
     undoRequested = Signal()
     redoRequested = Signal()
@@ -115,11 +116,16 @@ class StepEditor(QWidget):
         lay.addLayout(bar)
         self.colour_bar = ColourBar(self.style_)
         lay.addWidget(self.colour_bar)
+        cb = self.colour_bar
+        cb.colourPicked.connect(lambda c: self._restyle_selected(color=c))
+        cb.highlightPicked.connect(lambda c: self._restyle_selected(color=c, highlight=True))
+        cb.widthPicked.connect(lambda w: self._restyle_selected(width=w))
 
         self.preview = Preview()
         self.preview.annotationCreated.connect(self._on_mark)
         self.preview.annotationMoved.connect(self.annotationMoved)
         self.preview.annotationDeleted.connect(self.annotationDeleted)
+        self.preview.installEventFilter(self)  # notice selection changes
         self.text_popup = TextPopup(self.preview)
         self.text_popup.setPlaceholderText("Type a label, Enter = place, Esc = cancel")
         self.text_popup.hide()
@@ -235,6 +241,28 @@ class StepEditor(QWidget):
                 b.setChecked(False)
                 b.blockSignals(False)
         self.preview.set_tool(tool)
+        self.sync_colour_bar()
+
+    def selected_mark(self) -> tuple[int, Annotation] | None:
+        t, marks = self.preview.tool, self.step.annotations if self.step else []
+        if isinstance(t, SelectTool) and t.selected is not None and t.selected < len(marks):
+            return (t.selected, marks[t.selected]) if isinstance(marks[t.selected], Annotation) else None
+        return None
+
+    def _restyle_selected(self, color: str | None = None, width: int | None = None, highlight=False) -> None:
+        """Highlight swatches only restyle a Highlight, the other swatches never do."""
+        sel = self.selected_mark()
+        if sel and (color is None or isinstance(sel[1], Highlight) == highlight):
+            self.annotationRestyled.emit(sel[0], color, width)
+
+    def sync_colour_bar(self) -> None:
+        sel = self.selected_mark()
+        self.colour_bar.show_selection(sel[1] if sel else None)
+
+    def eventFilter(self, obj, event):
+        if obj is self.preview and event.type() in (QEvent.MouseButtonRelease, QEvent.KeyRelease):
+            QTimer.singleShot(0, self.sync_colour_bar)  # after the preview has updated its selection
+        return super().eventFilter(obj, event)
 
     def active_tool(self) -> Tool | None:
         return self.preview.tool
@@ -278,6 +306,7 @@ class StepEditor(QWidget):
             img = _with_crop_frame(img, crop)
         self.preview.set_pixmap(pil_to_pixmap(img))
         self.preview.set_marks(self.step.annotations)  # the Select tool hit-tests against these
+        self.sync_colour_bar()
         self.reset_crop_btn.setEnabled(crop is not None)
         n = len(self.step.annotations)
         marks = f"   ·   {n} mark{'s' if n != 1 else ''}" if n else ""

@@ -388,3 +388,56 @@ def test_select_delete_removes_only_that_mark(window):
 def test_editor_gives_marks_to_select_tool(window):
     step = _step_with_marks(window)
     assert window.editor.preview._marks is step.annotations
+
+
+def _select(window, index):
+    """Pick the Select tool and select mark `index` (as a click would)."""
+    if not window.editor.tool_buttons["select"].isChecked():
+        window.editor.tool_buttons["select"].click()
+    window.editor.preview.tool.selected = index
+    window.editor.sync_colour_bar()
+
+
+def test_swatch_restyles_selected_mark_and_saves(window):
+    step = _step_with_marks(window)
+    _select(window, 0)
+    window.editor.colour_bar.set_colour("#1E88E5")
+    assert step.annotations[0].color == "#1e88e5"
+    assert step.annotations[1].color == "#FFEB3B"  # other marks untouched
+    assert _session_json(window)["steps"][0]["annotations"][0]["color"] == "#1e88e5"
+
+
+def test_width_applies_to_selected_mark_only(window):
+    step = _step_with_marks(window)
+    _select(window, 0)
+    window.editor.colour_bar.width_spin.setValue(9)
+    assert step.annotations[0].width == 9
+
+
+def test_highlight_swatch_only_touches_highlights(window):
+    step = _step_with_marks(window)
+    _select(window, 0)  # a Box
+    window.editor.colour_bar.set_highlight_colour("#76FF03")
+    assert step.annotations[0].color == "#E53935"
+    _select(window, 1)  # the Highlight
+    window.editor.colour_bar.set_highlight_colour("#76FF03")
+    assert step.annotations[1].color == "#76ff03"
+
+
+def test_nothing_selected_only_changes_the_next_mark(window):
+    step = _step_with_marks(window)
+    window.editor.colour_bar.set_colour("#1E88E5")
+    assert [m.color for m in step.annotations] == ["#E53935", "#FFEB3B"]
+    assert window.editor.style_.color == "#1e88e5"  # new marks use the bar's colour
+
+
+def test_bar_shows_selected_mark_then_returns_to_style(window):
+    _step_with_marks(window)
+    bar = window.editor.colour_bar
+    _select(window, 0)
+    assert bar.colour_buttons["#e53935"].isChecked() and bar.width_spin.value() == 4
+    _select(window, 1)  # a Highlight has no width
+    assert not bar.width_spin.isEnabled()
+    window.editor.preview.tool.selected = None
+    window.editor.sync_colour_bar()
+    assert bar.width_spin.isEnabled()
