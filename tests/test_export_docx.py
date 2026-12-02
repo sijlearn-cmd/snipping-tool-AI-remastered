@@ -4,6 +4,7 @@ from docx import Document
 from docx.oxml.ns import qn
 
 from snapdoc.export import export_docx
+from snapdoc.model import Step
 
 
 def _build(tmp_path, steps, settings):
@@ -257,3 +258,64 @@ def test_one_per_page_unchanged(tmp_path, make_png, settings):
     settings.steps_per_page = 1
     doc = _build(tmp_path, _many(make_png, 3), settings)
     assert _breaks(doc) == ["Step 1", "Step 2", "Step 3"]
+
+
+# --- table of contents (card 34) ---------------------------------------------------
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _toc_lines(doc):
+    """(text, anchor) for every contents line, read from the pre-filled field result."""
+    out = []
+    for link in doc.element.body.iter(f"{_W}hyperlink"):
+        text = "".join(t.text for t in link.iter(f"{_W}t"))
+        out.append((text, link.get(f"{_W}anchor")))
+    return out
+
+
+def test_contents_lists_every_step(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, sample_steps, settings)
+    assert any(p.text == "Contents" for p in doc.paragraphs)
+    texts = [t for t, _ in _toc_lines(doc)]
+    assert len(texts) == 3
+    for i, text in enumerate(texts, start=1):
+        assert text.startswith(f"Step {i}")
+    assert 'TOC \\o "1-1" \\h \\z' in doc.element.xml
+
+
+def test_contents_entries_link_to_bookmarks(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, sample_steps, settings)
+    bookmarks = {b.get(f"{_W}name") for b in doc.element.body.iter(f"{_W}bookmarkStart")}
+    anchors = [a for _, a in _toc_lines(doc)]
+    assert anchors == ["_Toc_step_1", "_Toc_step_2", "_Toc_step_3"]
+    assert set(anchors) <= bookmarks
+
+
+def test_update_fields_set(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, sample_steps, settings)
+    assert doc.settings.element.find(f"{_W}updateFields").get(f"{_W}val") == "true"
+
+
+def test_contents_escapes_caption(tmp_path, make_png, settings):
+    settings.table_of_contents = True
+    steps = [Step(make_png("a.png"), 'Fish & <Chips> "now"', "2026-01-01 10:00:00")]
+    doc = _build(tmp_path, steps, settings)  # re-opening the file proves the XML is valid
+    assert _toc_lines(doc)[0][0].startswith('Step 1: Fish & <Chips> "now"')
+
+
+def test_no_contents_without_steps(tmp_path, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, [], settings)
+    assert not any(p.text == "Contents" for p in doc.paragraphs)
+    assert "TOC " not in doc.element.xml
+    assert doc.settings.element.find(f"{_W}updateFields") is None
+
+
+def test_contents_off_unchanged(tmp_path, sample_steps, settings):
+    doc = _build(tmp_path, sample_steps, settings)
+    assert not any(p.text == "Contents" for p in doc.paragraphs)
+    assert not list(doc.element.body.iter(f"{_W}bookmarkStart"))
+    assert doc.settings.element.find(f"{_W}updateFields") is None

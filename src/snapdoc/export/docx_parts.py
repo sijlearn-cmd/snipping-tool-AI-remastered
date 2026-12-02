@@ -146,3 +146,131 @@ def add_title_block(
     if s.description:
         doc.add_paragraph()
         doc.add_paragraph(s.description)
+
+
+# --------------------------------------------------------------------------
+# Table of contents: a real TOC field whose cached result is already filled in
+# --------------------------------------------------------------------------
+_W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_FRONT_PAGES = 2  # summary/cover + contents page, before the first step (an estimate; Word refreshes it)
+# Elements that must come after w:updateFields inside settings.xml (schema order).
+_AFTER_UPDATE_FIELDS = ("hdrShapeDefaults", "footnotePr", "endnotePr", "compat", "docVars", "rsids", "mathPr")
+
+
+def toc_bookmark(number: int) -> str:
+    return f"_Toc_step_{number}"
+
+
+def bookmark_heading(heading, number: int) -> None:
+    """Wrap a step heading's text in a bookmark so the contents list can link to it."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    start, end = OxmlElement("w:bookmarkStart"), OxmlElement("w:bookmarkEnd")
+    for el in (start, end):
+        el.set(qn("w:id"), str(number))
+    start.set(qn("w:name"), toc_bookmark(number))
+    p = heading._p
+    first_run = p.find(qn("w:r"))
+    if first_run is not None:
+        first_run.addprevious(start)
+    else:
+        p.append(start)
+    p.append(end)
+
+
+def _fld(kind: str):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    r = OxmlElement("w:r")
+    el = OxmlElement("w:fldChar")
+    el.set(qn("w:fldCharType"), kind)
+    r.append(el)
+    return r
+
+
+def _instr(text: str):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    r = OxmlElement("w:r")
+    el = OxmlElement("w:instrText")
+    el.set(qn("xml:space"), "preserve")
+    el.text = f" {text} "
+    r.append(el)
+    return r
+
+
+def _text_run(text: str, tab: bool = False):
+    from docx.oxml import OxmlElement
+
+    r = OxmlElement("w:r")
+    if tab:
+        r.append(OxmlElement("w:tab"))
+    else:
+        t = OxmlElement("w:t")
+        t.text = text  # lxml escapes &, < and > when the file is written
+        r.append(t)
+    return r
+
+
+def _toc_entry(doc, heading: str, number: int, page: int, content_w: float, first: bool, last: bool):
+    """One pre-filled line: the heading as a link, a dotted tab and the page number (a PAGEREF field)."""
+    from docx.enum.text import WD_TAB_ALIGNMENT, WD_TAB_LEADER
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Inches
+
+    para = doc.add_paragraph()
+    para.paragraph_format.tab_stops.add_tab_stop(
+        Inches(content_w), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
+    )
+    p = para._p
+    if first:  # the whole list is ONE field: it begins in the first line and ends in the last
+        p.append(_fld("begin"))
+        p.append(_instr('TOC \\o "1-1" \\h \\z \\u'))
+        p.append(_fld("separate"))
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("w:anchor"), toc_bookmark(number))
+    link.set(qn("w:history"), "1")
+    link.append(_text_run(heading))
+    link.append(_text_run("", tab=True))
+    for part in (_fld("begin"), _instr(f"PAGEREF {toc_bookmark(number)} \\h"), _fld("separate")):
+        link.append(part)
+    link.append(_text_run(str(page)))
+    link.append(_fld("end"))
+    p.append(link)
+    if last:
+        p.append(_fld("end"))
+
+
+def add_contents(
+    doc, s: ReportSettings, t: ReportTemplate, headings: list[str], pages: list[list[int]], content_w: float
+) -> None:
+    """A "Contents" page listing every step heading. Does nothing when there are no steps."""
+    if not (s.table_of_contents and headings):
+        return
+    title = doc.add_heading("Contents", level=2)  # level 2: the \\o "1-1" field must not list itself
+    title.paragraph_format.page_break_before = True
+    title.runs[0].font.color.rgb = rgb(t.accent)
+    page_of = {idx: _FRONT_PAGES + n + 1 for n, group in enumerate(pages) for idx in group}
+    for i, heading in enumerate(headings):
+        _toc_entry(doc, heading, i + 1, page_of[i], content_w, i == 0, i == len(headings) - 1)
+
+
+def enable_update_fields(doc) -> None:
+    """Ask Word to refresh fields (page numbers in the contents) when it opens the file."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    root = doc.settings.element
+    if root.find(qn("w:updateFields")) is not None:
+        return
+    el = OxmlElement("w:updateFields")
+    el.set(qn("w:val"), "true")
+    for child in root:
+        if child.tag in {qn(f"w:{name}") for name in _AFTER_UPDATE_FIELDS}:
+            child.addprevious(el)
+            return
+    root.append(el)

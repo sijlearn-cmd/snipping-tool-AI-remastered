@@ -16,7 +16,13 @@ from snapdoc.export.common import (
     step_pages,
     step_status,
 )
-from snapdoc.export.docx_parts import add_header, add_title_block
+from snapdoc.export.docx_parts import (
+    add_contents,
+    add_header,
+    add_title_block,
+    bookmark_heading,
+    enable_update_fields,
+)
 from snapdoc.export.docx_parts import rgb as _rgb
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
@@ -70,6 +76,8 @@ def _add_step(doc, number, step, image, t, s, image_box, new_page):
     # "Page break before" on the heading, not an empty paragraph with a break: a full-page
     # screenshot can't push that empty paragraph onto a blank page of its own.
     heading.paragraph_format.page_break_before = new_page
+    if s.table_of_contents:
+        bookmark_heading(heading, number)
     if not new_page:
         heading.paragraph_format.space_before = Inches(t.pair_gap_in)
     status = step_status(step)
@@ -134,11 +142,16 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     # Title block (on its own first page when a cover page is asked for)
     add_title_block(doc, s, t, steps, logo, content_w)
 
+    pages = step_pages(len(steps), s.steps_per_page)
+    add_contents(doc, s, t, [step_heading(i + 1, st) for i, st in enumerate(steps)], pages, content_w)
+    if s.table_of_contents and steps:
+        enable_update_fields(doc)
+
     # Steps: one or two per page (steps_per_page); the first heading of each page breaks the page
     if s.steps_per_page == 2:  # each half page keeps its own 1.6 in for heading + timestamp
         half_h = (content_h - extra - 2 * 1.6 - t.pair_gap_in) / 2
         image_box = (image_box[0], half_h)
-    for page in step_pages(len(steps), s.steps_per_page):
+    for page in pages:
         for pos, idx in enumerate(page):
             _add_step(doc, idx + 1, steps[idx], images[idx], t, s, image_box, new_page=pos == 0)
 

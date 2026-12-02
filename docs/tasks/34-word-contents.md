@@ -2,20 +2,20 @@
 
 **Why:** A lead signing off a 60-step report needs to jump straight to the failed steps.
 
-**Status:** todo  ·  **Role:** backend  ·  **Size:** M  ·  **Depends on:** 28, 32 (same file)  ·  **Roadmap item:** Report templates
+**Status:** done  ·  **Role:** backend  ·  **Size:** M  ·  **Depends on:** 28, 32 (same file)  ·  **Roadmap item:** Report templates
 
 **Story:** As a test lead, I want a contents list of all steps at the front of the Word report, so
 that I can find and open any step quickly.
 
 ## Acceptance criteria
-- [ ] Given `table_of_contents` on and 3 steps, when I export Word, then after the summary (or cover) there is a "Contents" list with the 3 step headings, each linking to its step
-- [ ] Given the report is opened in an app that does not update fields (the owner has no Word), when I view it, then the contents list still shows every step heading (entries are pre-filled, not "Right-click to update")
-- [ ] Given Word is used, when the file opens, then page numbers in the list are updated (`w:updateFields` in settings.xml)
-- [ ] Given a caption with `&`, `<` or quotes, when I export Word, then the contents entry shows it correctly (XML-escaped)
-- [ ] Given `table_of_contents` on and 0 steps, when I export Word, then no contents list is written
-- [ ] Given `table_of_contents` off, when I export Word, then the output is unchanged
-- [ ] Checked by hand once with LibreOffice (`soffice --headless --convert-to pdf`): the contents page lists every step and no blank page appears
-- [ ] ruff, ruff format, mypy, pytest pass; `docx_export.py` stays under 300 lines
+- [x] Given `table_of_contents` on and 3 steps, when I export Word, then after the summary (or cover) there is a "Contents" list with the 3 step headings, each linking to its step
+- [x] Given the report is opened in an app that does not update fields (the owner has no Word), when I view it, then the contents list still shows every step heading (entries are pre-filled, not "Right-click to update")
+- [x] Given Word is used, when the file opens, then page numbers in the list are updated (`w:updateFields` in settings.xml)
+- [x] Given a caption with `&`, `<` or quotes, when I export Word, then the contents entry shows it correctly (XML-escaped)
+- [x] Given `table_of_contents` on and 0 steps, when I export Word, then no contents list is written
+- [x] Given `table_of_contents` off, when I export Word, then the output is unchanged
+- [x] Checked by hand once with LibreOffice (`soffice --headless --convert-to pdf`): the contents page lists every step and no blank page appears
+- [x] ruff, ruff format, mypy, pytest pass; `docx_export.py` stays under 300 lines
 
 ## Files to read
 - CLAUDE.md (Word gotchas)
