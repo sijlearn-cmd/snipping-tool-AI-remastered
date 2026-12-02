@@ -204,3 +204,56 @@ def test_huge_logo_scaled_to_template_height(tmp_path, sample_steps, settings, m
     assert int(ext.get("cy")) == int(0.5 * 914400)
     assert int(ext.get("cx")) == int(0.5 * 914400)
     assert (tmp_path / "report.docx").stat().st_size < 1_000_000  # logo embedded downscaled
+
+
+def _two_per_page(tmp_path, steps, settings):
+    settings.steps_per_page = 2
+    return _build(tmp_path, steps, settings)
+
+
+def _breaks(doc):
+    return [p.text.split(":")[0] for p in doc.paragraphs if p.paragraph_format.page_break_before]
+
+
+def _many(make_png, n, size=(1600, 900)):
+    from snapdoc.model import Step
+
+    return [Step(make_png(f"m{i}.png", size=size), f"Caption {i}", "2026-01-01 10:00:00") for i in range(n)]
+
+
+def test_two_per_page_breaks_every_other_heading(tmp_path, make_png, settings):
+    doc = _two_per_page(tmp_path, _many(make_png, 4), settings)
+    assert _breaks(doc) == ["Step 1", "Step 3"]
+    assert len(doc.inline_shapes) == 4
+
+
+def test_two_per_page_odd_count(tmp_path, make_png, settings):
+    doc = _two_per_page(tmp_path, _many(make_png, 5), settings)
+    assert _breaks(doc) == ["Step 1", "Step 3", "Step 5"]
+    heights = {s.height for s in doc.inline_shapes}
+    assert len(heights) == 1  # step 5 alone is the same half-page size, not stretched
+
+
+def test_two_per_page_tall_image_fits_half(tmp_path, make_png, settings):
+    steps = _many(make_png, 2)
+    steps[0].image_path = make_png("tall.png", size=(400, 4000))
+    doc = _two_per_page(tmp_path, steps, settings)
+    sec = doc.sections[0]
+    usable_h = sec.page_height - sec.top_margin - sec.bottom_margin
+    assert sum(s.height for s in doc.inline_shapes) < usable_h
+
+
+def test_two_per_page_with_notes_fits(tmp_path, make_png, settings):
+    steps = _many(make_png, 2)
+    steps[0].extra.update(status="fail", expected="E " * 100, actual="A " * 100)
+    doc = _two_per_page(tmp_path, steps, settings)
+    shapes = list(doc.inline_shapes)
+    assert shapes[0].height < shapes[1].height  # the step with notes gets a smaller box
+    sec = doc.sections[0]
+    assert sum(s.height for s in shapes) < sec.page_height - sec.top_margin - sec.bottom_margin
+
+
+def test_one_per_page_unchanged(tmp_path, make_png, settings):
+    settings.steps_per_page = 1
+    doc = _build(tmp_path, _many(make_png, 3), settings)
+    assert _breaks(doc) == ["Step 1", "Step 2", "Step 3"]
