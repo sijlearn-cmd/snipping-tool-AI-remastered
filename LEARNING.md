@@ -225,6 +225,17 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   at start-up, before the window shows, so it never flashes the wrong colours.
 - The **Fusion** style gives the same base look on Windows, macOS and Linux, so the stylesheet does too.
 
+## 23. File size: industry standard vs. project guideline
+- **Industry standard:** Pylint (a common Python checker) warns when a file passes **1000 lines**
+  (rule `too-many-lines`). There is no universal number; 1000 is simply the best-known default.
+- **Project guideline (not a standard):** pytest prints a *warning* above **300 lines**, because
+  small files are cheaper for an AI agent to read. A warning nudges; it never blocks.
+- **Best practice: split by job, not by squeezing.** A long file usually does several jobs.
+  `main_window.py` did two (wiring the window *and* editing steps), so step editing moved to
+  `gui/step_flow.py`. Packing lines tighter to pass a check (which we did once) fixes the number,
+  not the problem. That trap has a name: **Goodhart's law** — "when a measure becomes a target,
+  it stops being a good measure."
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

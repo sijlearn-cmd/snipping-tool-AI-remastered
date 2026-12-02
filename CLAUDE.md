@@ -23,6 +23,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
 | Step list / preview + markup tools / settings form | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/settings_panel.py` |
 | Capture + hotkeys / new-open-autosave / export dialog | `gui/capture_flow.py`, `gui/session_controller.py`, `gui/export_flow.py` |
+| Step edits (add/import/move/delete, caption, status, notes, marks) | `gui/step_flow.py` |
 | Preview zoom/pan maths (no Qt) | `src/snapdoc/viewport.py` |
 | Region overlay | `gui/region_selector.py` |
 | App entry, logging, `--self-test` | `src/snapdoc/gui/app.py`, `src/snapdoc/selftest.py` |
@@ -33,7 +34,8 @@ Planning docs: `ROADMAP.md` (what/why), `docs/tasks/` (one card per session), `d
 (competitor research), `docs/DEVELOPER_GUIDE.md` / `docs/USER_GUIDE.md` (beginners / testers).
 
 Design rules: only `gui/` imports Qt; the GUI changes data only through `Document`; edits and
-templates are data (registries in `imaging/`, `export/templates.py`); files stay under 300 lines.
+templates are data (registries in `imaging/`, `export/templates.py`); one job per file — split by job, not
+by squeezing (test fails >1000 lines = Pylint default; warns >300 = project guideline, not a standard).
 All four are enforced or explained in `docs/ARCHITECTURE.md` / `tests/test_architecture.py`.
 
 Commands (after `pip install -e ".[dev]"`):
@@ -49,7 +51,7 @@ Gotchas:
 - GUI tests: a modal `QMessageBox` hangs the run; monkeypatch it or avoid the code path.
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
 - Capture caption pre-fill: `captioning.suggest_caption` (no Qt); QSettings `auto_caption` (default on) turns it off.
-  `CaptureFlow.captured` emits `(image, window_title)`. `gui/main_window.py` is at the 300-line limit.
+  `CaptureFlow.captured` emits `(image, window_title)`. Step edits live in `gui/step_flow.py`.
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
   set them only via `Document.set_status` / `set_note`. Exporters read them via `export/common.py`
   (`step_status`, `step_notes`, `status_summary`); status colours are template fields.

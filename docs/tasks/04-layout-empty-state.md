@@ -24,7 +24,7 @@
 - [ ] Settings collapse/expand and the state is remembered
 - [ ] Empty state shows with zero steps and disappears after the first capture
 - [ ] No change to saved settings or exports
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_gui.py`: SettingsPanel collapses and expands; the preview reports empty state when no pixmap is set.
