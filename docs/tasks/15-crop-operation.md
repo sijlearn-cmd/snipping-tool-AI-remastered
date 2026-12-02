@@ -14,7 +14,7 @@
 - src/snapdoc/imaging/operations.py (`Crop(x, y, w, h)` registered in OPERATIONS)
 - src/snapdoc/gui/tools.py (Crop tool via `RectTool`, emitting an operation instead of an annotation)
 - src/snapdoc/gui/step_editor.py (show the crop as a dashed frame; "Reset crop")
-- src/snapdoc/gui/main_window.py (apply with `doc.set_operations`)
+- src/snapdoc/gui/step_flow.py (apply with `doc.set_operations`)
 
 ## Steps
 1. Order matters: apply Crop before Resize in `apply_all` (or keep Crop first in the list).
@@ -24,7 +24,7 @@
 - [ ] The export shows only the cropped area, marks included
 - [ ] Reset crop restores the full image
 - [ ] The original PNG is unchanged
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: output size equals the crop; Crop + Resize order; save/load round trip.

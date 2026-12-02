@@ -4,6 +4,11 @@ All notable changes to SnapDoc. Format: [Keep a Changelog](https://keepachangelo
 versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
 ## [Unreleased]
+### Changed
+- **File size rule:** files are split by job. The test now fails only above 1000 lines (Pylint's
+  default) and warns above 300 (project guideline). Step editing moved out of `main_window.py`
+  into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
+
 ### Added
 - **Click-location marker:** a green ring-and-dot mark (`ClickMarker`) and
   `geometry.screen_to_image` to place a desktop click on a screenshot, including monitors left of

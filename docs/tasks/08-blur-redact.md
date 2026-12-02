@@ -23,7 +23,7 @@
 - [ ] Text under a redaction is unreadable in docx and pdf
 - [ ] The original PNG is unchanged
 - [ ] A redaction at the image edge doesn't crash
-- [ ] ruff, mypy and pytest pass; no file over 300 lines
+- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_imaging.py`: pixel variance in the area drops sharply; the source image object is not modified; out-of-bounds rectangles are clamped.
