@@ -13,6 +13,12 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from snapdoc import APP_NAME, session
 from snapdoc.document import Document
+from snapdoc.model import ReportSettings
+
+# Report fields remembered between app runs (QSettings keys are "report_defaults/<field>").
+# Never the title, watermark or step data: those belong to one report.
+REMEMBERED_FIELDS = ("tester", "environment", "header_text", "footer_text")
+DEFAULTS_PREFIX = "report_defaults/"
 
 SAVE_DELAY_MS = 400  # wait this long after typing stops before autosaving
 
@@ -41,9 +47,21 @@ class SessionController(QObject):
 
     def new(self) -> None:
         self.flush()
-        self.doc = Document.new(self.base_dir, carry_over=self.doc.settings if self.doc else None)
+        carry = self.doc.settings if self.doc else self.remembered_settings()
+        self.doc = Document.new(self.base_dir, carry_over=carry)
         self.save()
         self.opened.emit(self.doc)
+
+    def remembered_settings(self) -> ReportSettings:
+        """Tester, environment, header and footer saved by an earlier app run."""
+        s = ReportSettings()
+        for name in REMEMBERED_FIELDS:
+            setattr(s, name, str(self.qs.value(DEFAULTS_PREFIX + name, "")))
+        return s
+
+    def _remember(self, s: ReportSettings) -> None:
+        for name in REMEMBERED_FIELDS:
+            self.qs.setValue(DEFAULTS_PREFIX + name, getattr(s, name))
 
     def confirm_new(self) -> None:
         if self.doc and self.doc.steps:
@@ -105,3 +123,4 @@ class SessionController(QObject):
             self.status.emit(f"Autosave failed: {e}")
             return
         self.qs.setValue("last_session", str(self.doc.folder))
+        self._remember(self.doc.settings)

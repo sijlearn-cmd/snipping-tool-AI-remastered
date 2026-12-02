@@ -441,3 +441,33 @@ def test_bar_shows_selected_mark_then_returns_to_style(window):
     window.editor.preview.tool.selected = None
     window.editor.sync_colour_bar()
     assert bar.width_spin.isEnabled()
+
+
+def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs):
+    from snapdoc.gui import main_window as mw
+
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    w.settings_panel.f_tester.setText("Ann")
+    w.settings_panel.f_env.setText("Chrome 131")
+    w.settings_panel.f_header.setText("Acme QA")
+    w.settings_panel.f_footer.setText("Confidential")
+    w.settings_panel.f_title.setText("Run 1")
+    w.settings_panel.set_watermark_on(True)
+    w.settings_panel.f_wm_text.setText("SECRET")
+    w.sessions.save()
+    assert qsettings.value("report_defaults/tester") == "Ann"
+    for key in ("title", "watermark_text", "watermark_on"):
+        assert qsettings.value(f"report_defaults/{key}") is None
+
+    qsettings.remove("last_session")  # "restart" with no session to reopen
+    again = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(again)
+    s = again.doc.settings
+    assert (s.tester, s.environment, s.header_text, s.footer_text) == (
+        "Ann",
+        "Chrome 131",
+        "Acme QA",
+        "Confidential",
+    )
+    assert s.title != "Run 1" and s.watermark_text != "SECRET" and not s.watermark_on

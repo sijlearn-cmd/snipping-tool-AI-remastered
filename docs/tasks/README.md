@@ -34,6 +34,9 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [22 HTML and Markdown export](22-html-markdown-export.md) | M | — | Export to HTML and JSON |
 | [x] done | [23 One change-note file per card](23-change-note-files.md) | S | — | — (process) |
 | [x] done | [24 Wire Select tool into the window](24-wire-select-tool.md) | S | 09 | Annotate |
+| [ ] todo | [25 Remember tester, environment, header, footer](25-remember-report-settings.md) | S | — | Report settings |
+| [ ] todo | [26 Duplicate a step; replace its image](26-duplicate-replace-step.md) | S | — | Faster capture |
+| [ ] todo | [27 Auto-fit button](27-auto-fit-button.md) | S | — | Faster capture |
 
 Why this order: annotation and step status finish the roadmap's Phase 1 (core evidence) first.
 UI polish and the capture extras come next; recorder mode comes last because it builds on 12, 19 and 20.
