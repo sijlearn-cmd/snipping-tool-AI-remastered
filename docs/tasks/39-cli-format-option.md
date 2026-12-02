@@ -9,13 +9,13 @@
 (or html, md), so that I get the same formats the app offers without opening it.
 
 ## Acceptance criteria
-- [ ] Given a folder of screenshots, when `snapdoc-report <folder> --format json` runs, then `<title>.json` and `images/` are written and the exit code is 0
-- [ ] Given `--format html` or `--format md`, when it runs, then that format is written (every key of `export.EXPORTERS` is a valid choice, read from it, not a second list)
-- [ ] Given an old command with `--pdf` and no `--format`, when it runs, then a PDF is written as before (no breaking change); with neither, Word as before
-- [ ] Given `--pdf --format json`, when it runs, then argparse exits with an error saying to use one of them
-- [ ] Given `--format xml`, when it runs, then argparse exits with code 2 and lists the valid formats
-- [ ] Given `-o out.json` with `--format json`, when it runs, then the file goes to that path; the default name uses the format's extension (`.md` for md)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given a folder of screenshots, when `snapdoc-report <folder> --format json` runs, then `<title>.json` and `images/` are written and the exit code is 0
+- [x] Given `--format html` or `--format md`, when it runs, then that format is written (every key of `export.EXPORTERS` is a valid choice, read from it, not a second list)
+- [x] Given an old command with `--pdf` and no `--format`, when it runs, then a PDF is written as before (no breaking change); with neither, Word as before
+- [x] Given `--pdf --format json`, when it runs, then argparse exits with an error saying to use one of them
+- [x] Given `--format xml`, when it runs, then argparse exits with code 2 and lists the valid formats
+- [x] Given `-o out.json` with `--format json`, when it runs, then the file goes to that path; the default name uses the format's extension (`.md` for md)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md
