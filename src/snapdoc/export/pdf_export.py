@@ -10,6 +10,8 @@ from snapdoc.export.common import (
     DEFAULT_TITLE,
     fit_image,
     info_rows,
+    logo_file,
+    logo_size_in,
     prepared_images,
     resolve_template,
     status_color,
@@ -54,6 +56,11 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     page_w, page_h = (v * inch for v in t.page_size_in())
     margin = t.margin_side_in * inch
     margin_top = t.margin_top_in * inch
+    logo = logo_file(s, t)
+    logo_px: tuple[int, int] = (0, 0)
+    if logo:
+        with Image.open(logo) as lim:
+            logo_px = lim.size
 
     class NumberedCanvas(rl_canvas.Canvas):
         """Two-pass canvas so we can print 'Page X of Y'."""
@@ -75,6 +82,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             super().save()
 
         def _decorate(self, total):
+            on_cover = s.cover_page and self._pageNumber == 1  # type: ignore[attr-defined]
             # Translucent watermark (drawn over the page, so keep it light)
             if s.watermark_on and s.watermark_text.strip():
                 self.saveState()
@@ -84,13 +92,26 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
                 self.rotate(45)
                 self.drawCentredString(0, -28, s.watermark_text.strip())
                 self.restoreState()
+            if on_cover:
+                return  # the cover has no header, footer or page number
             self.saveState()
             self.setFont(t.font_pdf, 8.5)
             self.setFillColor(colors.HexColor(t.muted))
             header_y = page_h - margin_top * 0.6
-            self.drawRightString(page_w - margin, header_y, s.header_text or s.title)
+            header = s.header_text or s.title
+            self.drawRightString(page_w - margin, header_y, header)
+            line_y = header_y - 0.07 * inch
             self.setStrokeColor(colors.HexColor(t.table_border))
-            self.line(margin, header_y - 0.07 * inch, page_w - margin, header_y - 0.07 * inch)
+            self.line(margin, line_y, page_w - margin, line_y)
+            if logo:
+                text_w = self.stringWidth(header, t.font_pdf, 8.5)
+                room_in = (page_w - 2 * margin - text_w) / inch - 0.2  # never run into the header text
+                height_in = min(t.logo_height_in, (page_h - line_y) / inch - 0.05)  # stay on the page
+                lw, lh = logo_size_in(logo_px, height_in, max(room_in, 0.1))
+                self.drawImage(
+                    str(logo), margin, line_y + 0.04 * inch, lw * inch, lh * inch,
+                    preserveAspectRatio=True, mask="auto",
+                )  # fmt: skip
             parts = []
             if s.footer_text:
                 parts.append(s.footer_text)
@@ -125,7 +146,13 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     content_w_in, content_h_in = t.content_size_in()
     image_box = (content_w_in, content_h_in - 1.1)  # leave room for the step heading and timestamp
 
-    story: list[Flowable] = [Paragraph(escape(s.title or DEFAULT_TITLE), title_st)]
+    story: list[Flowable] = []
+    if logo and s.cover_page:
+        lw, lh = logo_size_in(logo_px, t.cover_logo_height_in, avail_w / inch)
+        cover_logo = RLImage(str(logo), width=lw * inch, height=lh * inch)
+        cover_logo.hAlign = "LEFT"
+        story += [cover_logo, Spacer(1, 18)]
+    story.append(Paragraph(escape(s.title or DEFAULT_TITLE), title_st))
     rows = info_rows(s, steps)
     info_table = Table(
         [[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(v), body)] for k, v in rows],
