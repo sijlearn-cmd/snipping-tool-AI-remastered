@@ -42,7 +42,7 @@ parallel PRs that change different code never conflict.
 ## Ready-to-paste prompt
 ```
 Work on docs/tasks/23-change-note-files.md (SnapDoc). Follow CLAUDE.md's session rules.
-Read only CLAUDE.md and the files under "Files to read" on that card.
+Read CLAUDE.md, load the playbook skill (it adds no files to change), and read only the repo files under "Files to read" on that card.
 Do its Steps, change only the files it lists, add the tests it names, then run
 ruff check . && ruff format --check . && mypy && QT_QPA_PLATFORM=offscreen pytest -q
 Tick the card's acceptance criteria and open a PR.

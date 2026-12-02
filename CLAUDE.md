@@ -79,8 +79,9 @@ Gotchas:
 - Orchestrator may merge: yes, card PRs one at a time, only when every check is green (including the Windows build) and there are no conflicts; otherwise stop and ask
 
 ## Session rules (follow in every session)
-- One task per session. **If the task is a card in `docs/tasks/`, work from that one card and read
-  only CLAUDE.md plus the files listed under its "Files to read"; change only its "Files to change".**
+- One task per session. **If the task is a card in `docs/tasks/`, work from that one card. Load the
+  playbook skill, then read CLAUDE.md and only the repo files listed under its "Files to read" (the playbook is
+  not a repo file, so it never counts against that list); change only its "Files to change".**
   If more is needed, stop and suggest a new card. Otherwise: one roadmap item or one bug; read
   ROADMAP.md first and take the item I name, or the top unchecked one (or the next card in
   `docs/tasks/README.md`) if I don't name one.
@@ -94,6 +95,9 @@ Gotchas:
   `changes/README.md`): its CHANGELOG line and any new concept for LEARNING.md. Do not edit CHANGELOG.md,
   LEARNING.md, ROADMAP.md or the board: the manager session ticks them after merging and runs
   `python scripts/fold_changes.py` after a round. Add anything new about the project to this file (briefly).
+- After opening your PR, `send_message` the PR link to `@parent`, then stop (a finished session does not wake
+  its parent by itself). Card sessions skip the Learning Log; put new concepts in `changes/<card>.md`.
+  The orchestrator adds them to the owner's "My AI Learning Log" at the end of the round.
 - Merging: the owner allows a manager session to merge card PRs one at a time (merge train) when every
   check is green, including the Windows build, and there are no conflicts; it stops and asks on anything else.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me
