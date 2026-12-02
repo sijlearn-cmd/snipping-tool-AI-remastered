@@ -64,6 +64,19 @@ Why this order: 28 adds the shared fields and helpers once, so no later card tou
 31 (HTML) and 36 (settings panel) touch their own files and can run any time after 28.
 Parallel waves: **28** alone → **29, 30, 31, 36** together → **32, 33** together → **34, 35** together.
 
+### Round 5: JSON export (cards 37-39)
+Design: [ADR 0002](../adr/0002-json-report-format.md) (schema version 1, images/ folder, marks as a count).
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] todo | [37 JSON export (exporter only)](37-json-export.md) | S | — | Export to HTML and JSON |
+| [ ] todo | [38 Export JSON button and save dialog](38-json-export-button.md) | S | 37 | Export to HTML and JSON |
+| [ ] todo | [39 CLI: `--format` option](39-cli-format-option.md) | S | 37 | Export to HTML and JSON |
+
+Why this order: 37 adds the exporter and registers it in `EXPORTERS`; 38 (GUI + User Guide) and 39
+(CLI + README) only wire it up and share no file, so they run in parallel after 37.
+Parallel waves: **37** alone → **38, 39** together.
+
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.
 - **Redaction:** 05 → 08.
@@ -71,6 +84,7 @@ Parallel waves: **28** alone → **29, 30, 31, 36** together → **32, 33** toge
 - **UI:** 02 → 03 and 02 → 04. 01 is independent.
 - **Recorder:** 12 → 19; 19 + 20 → 21.
 - **Report templates:** 28 → 29 → 32 → 34 (Word); 28 → 30 → 33 → 35 (PDF); 28 → 31; 28 → 36.
+- **JSON export:** 37 → 38 (GUI); 37 → 39 (CLI).
 
 ## Already done by PR #1 (0.3.0), so there are no cards for these
 - pytest suite (120 tests incl. offscreen GUI), ruff, mypy, CI: *was "add pytest + characterization tests"*
