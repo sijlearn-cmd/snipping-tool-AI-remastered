@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from snapdoc.geometry import Rect
-from snapdoc.imaging.annotations import Annotation, Arrow, Box, Ellipse, Highlight, Line
+from snapdoc.imaging.annotations import Annotation, Arrow, Box, Ellipse, Highlight, Line, Redact
 
 MIN_DRAG_PX = 4  # smaller drags are treated as accidental clicks
 
@@ -136,6 +136,14 @@ def default_tools(style: Style | None = None) -> list[Tool]:
             "Drag to circle something",
             lambda r, s: Ellipse(r.x, r.y, r.w, r.h, color=s.color, width=s.width),
             outline="ellipse",
+            style=st,
+        ),
+        RectTool(
+            "redact",
+            "Redact",
+            "Hide sensitive data; the original PNG stays in the session folder, "
+            "reports contain only the hidden version.",
+            lambda r, s: Redact(r.x, r.y, r.w, r.h),
             style=st,
         ),
         LineTool(

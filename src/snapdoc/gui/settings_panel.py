@@ -46,6 +46,7 @@ class SettingsPanel(QGroupBox):
         self.f_wm_text = QLineEdit()
         self.f_ts = QCheckBox("Show capture time on each step")
         self.f_pn = QCheckBox("Page numbers in footer")
+        self.f_env_info = QCheckBox("Include OS, screens and SnapDoc version")
         f.addRow("Title", self.f_title)
         f.addRow("Test case ID", self.f_case)
         f.addRow("Tester", self.f_tester)
@@ -58,6 +59,7 @@ class SettingsPanel(QGroupBox):
         f.addRow("Watermark text", self.f_wm_text)
         f.addRow("", self.f_ts)
         f.addRow("", self.f_pn)
+        f.addRow("", self.f_env_info)
         for w in (
             self.f_title,
             self.f_case,
@@ -70,7 +72,7 @@ class SettingsPanel(QGroupBox):
             w.textChanged.connect(self._on_edit)
         self.f_desc.textChanged.connect(self._on_edit)
         self.f_template.currentIndexChanged.connect(self._on_edit)
-        for w in (self.f_wm_on, self.f_ts, self.f_pn):
+        for w in (self.f_wm_on, self.f_ts, self.f_pn, self.f_env_info):
             w.toggled.connect(self._on_edit)
 
     def _on_edit(self, *_):
@@ -93,6 +95,7 @@ class SettingsPanel(QGroupBox):
         s.watermark_text = self.f_wm_text.text()
         s.show_timestamps = self.f_ts.isChecked()
         s.page_numbers = self.f_pn.isChecked()
+        s.include_env_info = self.f_env_info.isChecked()
 
     def set_settings(self, s: ReportSettings) -> None:
         """Show these settings; later edits are written into the same object."""
@@ -111,6 +114,7 @@ class SettingsPanel(QGroupBox):
         self.f_wm_text.setText(s.watermark_text)
         self.f_ts.setChecked(s.show_timestamps)
         self.f_pn.setChecked(s.page_numbers)
+        self.f_env_info.setChecked(s.include_env_info)
         self._loading = False
 
     def set_watermark_on(self, on: bool) -> None:
