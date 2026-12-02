@@ -55,14 +55,11 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - [x] **Duplicate a step; replace a step's image** (S)
   *Why:* fix a bad capture without losing the caption, notes and position.
 
-## Phase 3 - Integrations
+## Phase 3 - More export formats
 - [ ] **Export to HTML and JSON as well as Word/PDF** (M)
   *Task cards:* Card [22](docs/tasks/22-html-markdown-export.md) (HTML + Markdown: done); JSON: cards [37](docs/tasks/37-json-export.md) (exporter), [38](docs/tasks/38-json-export-button.md) (button), [39](docs/tasks/39-cli-format-option.md) (CLI `--format`). Design: [ADR 0002](docs/adr/0002-json-report-format.md).
   *Done so far:* HTML (one self-contained file) and Markdown (+ images/ folder) export. JSON still to do.
   *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
-- [ ] **Playwright hook** (M)
-  Build the same report from automated-test screenshots (extend `report_from_folder.py` /
-  `snapdoc.cli`). *Why:* one evidence format for manual and automated testing.
 
 ## Phase 4 - Compliance and extras
 - [ ] **Audit info** (M)
@@ -75,8 +72,9 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   because screenshots may contain sensitive data.
 
 ## Ideas / not now
-- **Out of scope (owner, 2026-12-02):** built-in Jira / Azure DevOps upload. SnapDoc is a capture-and-report
-  tool; teams attach the exported file themselves, or read the JSON export with their own scripts.
+- **Out of scope (owner, 2026-12-02):** built-in Jira / Azure DevOps upload, and a Playwright hook (reports
+  from automated-test screenshots). SnapDoc is a capture-and-report tool; teams attach the exported file
+  themselves, or read the JSON export with their own scripts. The existing `snapdoc-report` folder CLI stays.
 - Word watermark is hidden behind full-width screenshots (Word draws body images over header
   shapes). Option: a "watermark" image operation applied at export. (S)
 - Template editor inside the app (today: JSON files). (M)

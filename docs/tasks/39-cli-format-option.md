@@ -1,12 +1,12 @@
 # 39 · CLI: `--format` option (docx, pdf, html, md, json)
 
-**Why:** JSON is for automation, and automation runs the command line, not the app. Today
-`snapdoc-report` only knows Word or `--pdf`.
+**Why:** The existing `snapdoc-report` command (folder of screenshots → report) only knows Word or
+`--pdf`. It should offer every format the app exports. This is format parity, not a test-automation hook.
 
 **Status:** todo  ·  **Role:** backend  ·  **Size:** S  ·  **Depends on:** 37  ·  **Roadmap item:** Export to HTML and JSON
 
-**Story:** As a test-automation engineer, I want `snapdoc-report <folder> --format json`,
-so that a CI job can turn its screenshots into a machine-readable report.
+**Story:** As a tester with a folder of screenshots, I want `snapdoc-report <folder> --format json`
+(or html, md), so that I get the same formats the app offers without opening it.
 
 ## Acceptance criteria
 - [ ] Given a folder of screenshots, when `snapdoc-report <folder> --format json` runs, then `<title>.json` and `images/` are written and the exit code is 0

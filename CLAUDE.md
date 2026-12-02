@@ -6,7 +6,7 @@ step by step, caption and reorder them, and export a Word (.docx) or PDF evidenc
 header, footer, page numbers and an optional watermark. The owner runs it on their own Windows PC;
 cloud sessions edit, test and push only.
 Scope: a capture-and-report tool with industry-standard features. No built-in integrations (Jira,
-Azure DevOps); exports, including JSON, are how other tools connect to it.
+Azure DevOps, Playwright hook); exports, including JSON, are how other tools connect to it.
 
 Where things live (open only the file the task needs). Recipes for common changes, with their
 exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before opening code.
