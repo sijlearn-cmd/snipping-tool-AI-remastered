@@ -28,7 +28,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - [ ] **Report templates: logo, cover page, 2 screenshots per page, table of contents** (M)
   *Why:* teams need reports that match company branding and fewer pages for long runs.
   *Done so far:* template system, A4/Letter, portrait/landscape, margins, colours, JSON user templates (0.3.0).
-- [ ] **Remember tester, environment, header and footer between sessions** (S)
+- [x] **Remember tester, environment, header and footer between sessions** (S)
   *Why:* testers retype the same details every run (today only new sessions in the same app run
   keep them).
 
@@ -51,7 +51,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Why:* cleaner shots without the rest of the desktop; long pages in one image.
 - [ ] **"Auto-fit" button: shrink big screenshots to a set width** (S)
   The `Resize` operation exists (0.3.0); only the button is missing. *Why:* smaller files to email.
-- [ ] **Duplicate a step; replace a step's image** (S)
+- [x] **Duplicate a step; replace a step's image** (S)
   *Why:* fix a bad capture without losing the caption, notes and position.
 
 ## Phase 3 - Integrations
