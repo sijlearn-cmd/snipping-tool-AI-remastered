@@ -8,12 +8,12 @@
 choose the report layout without editing JSON files.
 
 ## Acceptance criteria
-- [ ] Given the settings panel, when it opens, then it shows "Cover page", "Table of contents", "Screenshots per page" (1 or 2) and "Logo" (Choose… / Clear) under the Template row
-- [ ] Given I tick "Cover page" and pick "2" per page, when settings are read, then `ReportSettings.cover_page` is True and `steps_per_page` is 2, and the session autosaves them
-- [ ] Given I choose a PNG or JPEG logo, when I confirm, then `logo_path` is set and the file name is shown; "Clear" empties it
-- [ ] Given I choose a file that is not a readable image (`common.logo_file` returns None), when I confirm, then `logo_path` is not set and a short inline warning label appears (no modal dialog)
-- [ ] Given a session with these fields set, when it is opened, then the controls show the saved values (`set_settings`)
-- [ ] ruff, ruff format, mypy, pytest pass; `settings_panel.py` stays under 300 lines
+- [x] Given the settings panel, when it opens, then it shows "Cover page", "Table of contents", "Screenshots per page" (1 or 2) and "Logo" (Choose… / Clear) under the Template row
+- [x] Given I tick "Cover page" and pick "2" per page, when settings are read, then `ReportSettings.cover_page` is True and `steps_per_page` is 2, and the session autosaves them
+- [x] Given I choose a PNG or JPEG logo, when I confirm, then `logo_path` is set and the file name is shown; "Clear" empties it
+- [x] Given I choose a file that is not a readable image (`common.logo_file` returns None), when I confirm, then `logo_path` is not set and a short inline warning label appears (no modal dialog)
+- [x] Given a session with these fields set, when it is opened, then the controls show the saved values (`set_settings`)
+- [x] ruff, ruff format, mypy, pytest pass; `settings_panel.py` stays under 300 lines
 
 ## Files to read
 - CLAUDE.md, docs/adr/0001-report-layout-and-logo.md

@@ -7,25 +7,33 @@ and one line each in _read() and set_settings().
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QFileDialog,
     QFormLayout,
     QGroupBox,
+    QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QPushButton,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from snapdoc import APP_NAME
+from snapdoc.export.common import logo_file
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings
 
 COLLAPSED_KEY = "ui/settings_collapsed"  # QSettings key: is the panel folded to a strip?
 STRIP_WIDTH = 40  # px wide when collapsed
+LOGO_FILTER = "Images (*.png *.jpg *.jpeg)"
 
 
 class SettingsPanel(QGroupBox):
@@ -35,6 +43,7 @@ class SettingsPanel(QGroupBox):
         super().__init__("Report settings")
         self.qs = qs or QSettings(APP_NAME, APP_NAME)
         self.settings = ReportSettings()
+        self._templates = templates
         self._loading = False
         self._build(templates)
         self.set_collapsed(str(self.qs.value(COLLAPSED_KEY, "false")).lower() == "true", save=False)
@@ -93,7 +102,17 @@ class SettingsPanel(QGroupBox):
         f.addRow("Description", self.f_desc)
         f.addRow("Header", self.f_header)
         f.addRow("Footer", self.f_footer)
+        self.f_cover = QCheckBox("Cover page")
+        self.f_toc = QCheckBox("Table of contents")
+        self.f_per_page = QComboBox()
+        self.f_per_page.setToolTip("Screenshots on each page of the Word / PDF report")
+        self.f_per_page.addItem("1", 1)
+        self.f_per_page.addItem("2", 2)
         f.addRow("Template", self.f_template)
+        f.addRow("", self.f_cover)
+        f.addRow("", self.f_toc)
+        f.addRow("Screenshots per page", self.f_per_page)
+        f.addRow("Logo", self._build_logo_row())
         f.addRow("", self.f_wm_on)
         f.addRow("Watermark text", self.f_wm_text)
         f.addRow("", self.f_ts)
@@ -111,8 +130,60 @@ class SettingsPanel(QGroupBox):
             w.textChanged.connect(self._on_edit)
         self.f_desc.textChanged.connect(self._on_edit)
         self.f_template.currentIndexChanged.connect(self._on_edit)
-        for w in (self.f_wm_on, self.f_ts, self.f_pn, self.f_env_info):
+        self.f_per_page.currentIndexChanged.connect(self._on_edit)
+        for w in (self.f_wm_on, self.f_ts, self.f_pn, self.f_env_info, self.f_cover, self.f_toc):
             w.toggled.connect(self._on_edit)
+
+    def _build_logo_row(self) -> QWidget:
+        row = QWidget()
+        h = QHBoxLayout(row)
+        h.setContentsMargins(0, 0, 0, 0)
+        self.f_logo_name = QLabel("No logo")
+        self.f_logo_choose = QPushButton("Choose…")
+        self.f_logo_clear = QPushButton("Clear")
+        self.f_logo_choose.clicked.connect(self.choose_logo)
+        self.f_logo_clear.clicked.connect(self.clear_logo)
+        h.addWidget(self.f_logo_name, 1)
+        h.addWidget(self.f_logo_choose)
+        h.addWidget(self.f_logo_clear)
+        self.f_logo_warning = QLabel("")
+        self.f_logo_warning.setStyleSheet("color: #c0392b;")  # same red reads in light and dark
+        self.f_logo_warning.setWordWrap(True)
+        self.f_logo_warning.hide()
+        box = QWidget()
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(row)
+        v.addWidget(self.f_logo_warning)
+        return box
+
+    def choose_logo(self) -> None:
+        """Pick a PNG/JPEG logo for this report; an unreadable file only shows a warning."""
+        path, _ = QFileDialog.getOpenFileName(self, "Choose logo", "", LOGO_FILTER)
+        if not path:
+            return
+        probe = ReportSettings(logo_path=path)
+        template = next(iter(self._templates.values()))
+        if logo_file(probe, template) is None:
+            self.f_logo_warning.setText(f"Can't use {Path(path).name}: not a readable image.")
+            self.f_logo_warning.show()
+            return
+        self.f_logo_warning.hide()
+        self.settings.logo_path = path
+        self._show_logo()
+        self.changed.emit()
+
+    def clear_logo(self) -> None:
+        self.settings.logo_path = ""
+        self.f_logo_warning.hide()
+        self._show_logo()
+        self.changed.emit()
+
+    def _show_logo(self) -> None:
+        p = self.settings.logo_path
+        self.f_logo_name.setText(Path(p).name if p else "No logo")
+        self.f_logo_name.setToolTip(p)
+        self.f_logo_clear.setEnabled(bool(p))
 
     def _on_edit(self, *_):
         if self._loading:
@@ -135,6 +206,9 @@ class SettingsPanel(QGroupBox):
         s.show_timestamps = self.f_ts.isChecked()
         s.page_numbers = self.f_pn.isChecked()
         s.include_env_info = self.f_env_info.isChecked()
+        s.cover_page = self.f_cover.isChecked()
+        s.table_of_contents = self.f_toc.isChecked()
+        s.steps_per_page = self.f_per_page.currentData() or 1
 
     def set_settings(self, s: ReportSettings) -> None:
         """Show these settings; later edits are written into the same object."""
@@ -154,6 +228,11 @@ class SettingsPanel(QGroupBox):
         self.f_ts.setChecked(s.show_timestamps)
         self.f_pn.setChecked(s.page_numbers)
         self.f_env_info.setChecked(s.include_env_info)
+        self.f_cover.setChecked(s.cover_page)
+        self.f_toc.setChecked(s.table_of_contents)
+        self.f_per_page.setCurrentIndex(max(0, self.f_per_page.findData(s.steps_per_page)))
+        self.f_logo_warning.hide()
+        self._show_logo()
         self._loading = False
 
     def set_watermark_on(self, on: bool) -> None:
