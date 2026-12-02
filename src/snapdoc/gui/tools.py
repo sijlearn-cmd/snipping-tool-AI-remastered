@@ -28,6 +28,7 @@ from snapdoc.imaging.annotations import (
     Redact,
     Text,
 )
+from snapdoc.imaging.hit import Mark, hit_test
 from snapdoc.imaging.operations import Crop, Operation
 
 MIN_DRAG_PX = 4  # smaller drags are treated as accidental clicks
@@ -121,6 +122,57 @@ class LineTool:
 
 
 @dataclass
+class SelectTool:
+    """Click a mark to select it, drag it to move it. The preview deletes it (Delete / Backspace).
+
+    The preview keeps `marks` up to date with the current step's annotations. Moving never
+    edits them here: `release` records the shift in `pending_move` and the preview reports it
+    (the GUI changes data only through Document).
+    """
+
+    id: str = "select"
+    label: str = "Select"
+    tip: str = "Click a mark to select it, drag to move it, Delete removes it"
+    outline: str = "rect"
+    tolerance: float = 6  # how close a click must be to an outline, in screenshot pixels
+    marks: list[Mark] = field(default_factory=list)
+    selected: int | None = None
+    pending_move: tuple[int, int, int] | None = None  # (index, dx, dy) from the last release
+    _start: tuple[float, float] | None = field(default=None, init=False)
+    _end: tuple[float, float] | None = field(default=None, init=False)
+
+    def press(self, x: float, y: float) -> None:
+        self._start = self._end = (x, y)
+        self.pending_move = None
+        self.selected = hit_test(self.marks, x, y, self.tolerance)  # empty space deselects
+
+    def move(self, x: float, y: float, snap: bool = False) -> None:
+        if self._start:
+            self._end = (x, y)
+
+    def drag_offset(self) -> tuple[int, int]:
+        """How far the selected mark has been dragged so far (0, 0 if not dragging one)."""
+        if self.selected is None or not (self._start and self._end):
+            return 0, 0
+        return round(self._end[0] - self._start[0]), round(self._end[1] - self._start[1])
+
+    def current_rect(self) -> Rect | None:
+        return None  # the preview draws the selection outline itself
+
+    def release(self, x: float, y: float, snap: bool = False) -> Annotation | None:
+        self.move(x, y)
+        dx, dy = self.drag_offset()
+        if self.selected is not None and math.hypot(dx, dy) >= MIN_DRAG_PX:
+            self.pending_move = (self.selected, dx, dy)
+        self._start = self._end = None
+        return None
+
+    def deselect(self) -> None:
+        self.selected = None
+        self._start = self._end = None
+
+
+@dataclass
 class TextRequest:
     """Returned by a PointTool that needs typed text: where the click was. The editor asks for the text."""
 
@@ -165,7 +217,7 @@ class PointTool:
         return TextRequest(self, *point) if self.ask_text else self.make(*point, self.style, "")
 
 
-Tool = RectTool | LineTool | PointTool
+Tool = RectTool | LineTool | PointTool | SelectTool
 
 
 def default_tools(style: Style | None = None, next_number: Callable[[], int] | None = None) -> list[Tool]:
@@ -224,6 +276,7 @@ def default_tools(style: Style | None = None, next_number: Callable[[], int] | N
             lambda x1, y1, x2, y2, s: Arrow(x1, y1, x2, y2, color=s.color, width=s.width),
             style=st,
         ),
+        SelectTool(),
         PointTool(
             "badge",
             "Badge",

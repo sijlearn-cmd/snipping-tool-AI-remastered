@@ -13,6 +13,7 @@ from PIL import Image
 
 from snapdoc import session
 from snapdoc.imaging.annotations import Annotation, next_badge_number
+from snapdoc.imaging.hit import moved
 from snapdoc.imaging.operations import Operation
 from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
 
@@ -92,6 +93,17 @@ class Document:
 
     def add_annotation(self, step_id: str, annotation: Annotation) -> None:
         self.get(step_id).annotations.append(annotation)
+
+    def move_annotation(self, step_id: str, index: int, dx: int, dy: int) -> None:
+        """Shift one mark by (dx, dy) screenshot pixels. Unknown kinds are left alone."""
+        marks = self.get(step_id).annotations
+        mark = marks[index]
+        if isinstance(mark, Annotation):
+            marks[index] = moved(mark, dx, dy)
+
+    def remove_annotation(self, step_id: str, index: int) -> None:
+        """Delete one mark. The step itself and its other marks stay."""
+        del self.get(step_id).annotations[index]
 
     def next_badge_number(self, step_id: str) -> int:
         """The number the next step badge on this step should show (1, 2, 3...; saved with the marks)."""

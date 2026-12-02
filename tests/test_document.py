@@ -100,6 +100,19 @@ def test_status_and_notes_survive_save_and_reopen(doc):
     assert again.steps[0].extra == {}  # untouched steps have no status
 
 
+def test_move_and_remove_annotation(doc):
+    sid = doc.steps[0].id
+    doc.add_annotation(sid, Box(1, 2, 3, 4))
+    doc.add_annotation(sid, Box(10, 10, 5, 5))
+    doc.move_annotation(sid, 0, 5, -1)
+    assert doc.steps[0].annotations == [Box(6, 1, 3, 4), Box(10, 10, 5, 5)]
+    doc.remove_annotation(sid, 0)
+    assert doc.steps[0].annotations == [Box(10, 10, 5, 5)]
+    assert len(doc.steps) == 3  # deleting a mark never deletes a step
+    doc.save()
+    assert Document.open(doc.folder).steps[0].annotations == [Box(10, 10, 5, 5)]
+
+
 def test_next_badge_number_counts_per_step_and_survives_reopen(doc):
     from snapdoc.imaging.annotations import Badge
 

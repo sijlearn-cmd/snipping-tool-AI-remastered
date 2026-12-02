@@ -24,8 +24,8 @@
 
 ## Acceptance criteria
 - [ ] Every mark kind can be selected, moved and deleted
-- [ ] Deleting a mark never deletes a step
-- [ ] Changes survive reopening the session
+- [x] Deleting a mark never deletes a step
+- [ ] Changes survive reopening the session (Document level tested; needs the window wiring, see changes/09-select-move-delete.md)
 - [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
