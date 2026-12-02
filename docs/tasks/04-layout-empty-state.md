@@ -2,7 +2,7 @@
 
 **Why:** Makes the app feel finished and tells a new user what to do first.
 
-**Size:** S  ·  **Depends on:** card 02  ·  **Roadmap item:** Modern UI
+**Status:** done  ·  **Size:** S  ·  **Depends on:** card 02  ·  **Roadmap item:** Modern UI
 
 ## Files to read
 - CLAUDE.md
@@ -21,10 +21,10 @@
 3. Preview with no step: a large camera icon, then "Press F9 to capture the full screen, F10 for a region", then "or Import Images…".
 
 ## Acceptance criteria
-- [ ] Settings collapse/expand and the state is remembered
-- [ ] Empty state shows with zero steps and disappears after the first capture
-- [ ] No change to saved settings or exports
-- [ ] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
+- [x] Settings collapse/expand and the state is remembered
+- [x] Empty state shows with zero steps and disappears after the first capture
+- [x] No change to saved settings or exports
+- [x] ruff, mypy and pytest pass; no file over 1000 lines, and any file this card pushes past 300 is split by job
 
 ## Tests to add
 - `tests/test_gui.py`: SettingsPanel collapses and expands; the preview reports empty state when no pixmap is set.

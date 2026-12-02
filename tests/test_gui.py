@@ -308,3 +308,47 @@ def test_remembered_region_survives_restart(qtbot, tmp_path, qsettings, fake_cap
     w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(w)
     assert w.actions["capture_repeat"].isEnabled()
+
+
+def test_settings_panel_collapses_and_remembers(qtbot, qsettings):
+    from snapdoc.export.templates import available
+    from snapdoc.gui.settings_panel import SettingsPanel
+
+    panel = SettingsPanel(available(), qs=qsettings)
+    qtbot.addWidget(panel)
+    panel.show()
+    assert not panel.is_collapsed() and panel.body.isVisible()
+    panel.chevron.click()
+    assert panel.is_collapsed() and not panel.body.isVisible()
+    assert panel.maximumWidth() < 100
+    again = SettingsPanel(available(), qs=qsettings)  # "next launch"
+    qtbot.addWidget(again)
+    assert again.is_collapsed()
+    again.chevron.click()
+    assert not again.is_collapsed()
+    assert str(qsettings.value("ui/settings_collapsed")).lower() == "false"
+
+
+def test_preview_reports_empty_state(qtbot):
+    from PySide6.QtGui import QPixmap
+
+    from snapdoc.gui.preview import Preview
+
+    pv = Preview()
+    qtbot.addWidget(pv)
+    pv.resize(600, 400)
+    assert pv.is_empty()
+    pv.grab()  # painting the empty state must not crash
+    pm = QPixmap(50, 50)
+    pm.fill()
+    pv.set_pixmap(pm)
+    assert not pv.is_empty()
+    pv.set_pixmap(None)
+    assert pv.is_empty()
+
+
+def test_empty_state_clears_after_first_capture(qtbot, window):
+    assert window.editor.preview.is_empty()
+    window.capture_flow.start("full")
+    qtbot.waitUntil(lambda: window.steps_panel.list.count() == 1, timeout=3000)
+    assert not window.editor.preview.is_empty()
