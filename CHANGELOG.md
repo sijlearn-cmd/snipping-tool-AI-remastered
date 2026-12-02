@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Auto-fit button:** pick a width (default 1280) and every screenshot wider than that is shrunk in the report. Narrower ones are left alone, and the saved screenshot files never change.
 - **Remember report details:** tester, environment, header and footer are now remembered between app runs, so New session pre-fills them. Title and watermark are never remembered.
 - **Duplicate / replace a step:** a Duplicate button copies the selected step (caption, notes, marks) right below it; Replace swaps its screenshot from a file and keeps caption, status and notes (marks are cleared if the new image has a different size).
 - **Select, move and delete one mark:** a new Select tool picks a single mark, drags it to a new place, and Delete removes just that mark (never the step). Works for every mark kind.

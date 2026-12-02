@@ -302,6 +302,9 @@ The session controller already saves after every edit, so it also copies the few
 ## 39. Copy, don't share (card 26)
 A duplicated step needs its own copies of lists and dictionaries (`copy.deepcopy`). If the copy pointed at the same marks list, editing the copy would silently change the original.
 
+## 40. Non-destructive edits (card 27)
+Auto-fit only adds a `Resize` operation to each step; the original PNG stays on disk. Exporters apply operations when they build a report, so you can change the width later or remove the operation and get the full-size image back.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

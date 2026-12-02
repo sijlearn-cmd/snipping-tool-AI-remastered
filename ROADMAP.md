@@ -49,7 +49,7 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - [ ] **Active-window capture and scrolling capture** (M/L)
   *Task cards:* Card [12](docs/tasks/12-active-window-capture.md) (active window: done, F11 on Windows; scrolling capture: no card yet).
   *Why:* cleaner shots without the rest of the desktop; long pages in one image.
-- [ ] **"Auto-fit" button: shrink big screenshots to a set width** (S)
+- [x] **"Auto-fit" button: shrink big screenshots to a set width** (S)
   The `Resize` operation exists (0.3.0); only the button is missing. *Why:* smaller files to email.
 - [x] **Duplicate a step; replace a step's image** (S)
   *Why:* fix a bad capture without losing the caption, notes and position.

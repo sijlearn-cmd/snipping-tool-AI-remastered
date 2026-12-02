@@ -36,7 +36,7 @@ paste its prompt into a new session. Tick it here (and the roadmap item) when it
 | [x] done | [24 Wire Select tool into the window](24-wire-select-tool.md) | S | 09 | Annotate |
 | [x] done | [25 Remember tester, environment, header, footer](25-remember-report-settings.md) | S | — | Report settings |
 | [x] done | [26 Duplicate a step; replace its image](26-duplicate-replace-step.md) | S | — | Faster capture |
-| [ ] todo | [27 Auto-fit button](27-auto-fit-button.md) | S | — | Faster capture |
+| [x] done | [27 Auto-fit button](27-auto-fit-button.md) | S | — | Faster capture |
 
 Why this order: annotation and step status finish the roadmap's Phase 1 (core evidence) first.
 UI polish and the capture extras come next; recorder mode comes last because it builds on 12, 19 and 20.
