@@ -4,6 +4,7 @@ from docx import Document
 from docx.oxml.ns import qn
 
 from snapdoc.export import export_docx
+from snapdoc.model import Step
 
 
 def _build(tmp_path, steps, settings):
@@ -135,3 +136,186 @@ def test_old_settings_default_to_env_info():
     from snapdoc.model import ReportSettings
 
     assert ReportSettings.from_dict({"title": "Old"}).include_env_info is True
+
+
+# --- logo and cover page (card 29) ---------------------------------------------------
+def _logo_settings(settings, logo):
+    settings.logo_path = str(logo)
+    return settings
+
+
+def _header_pictures(doc):
+    return doc.sections[0].header._element.findall(".//" + qn("w:drawing"))
+
+
+def test_logo_in_header(tmp_path, sample_steps, settings, make_png):
+    logo = make_png("logo.png", size=(400, 200))
+    doc = _build(tmp_path, sample_steps, _logo_settings(settings, logo))
+    header = doc.sections[0].header
+    assert len(_header_pictures(doc)) == 1
+    shape = header.paragraphs[0].runs[0].element.findall(".//" + qn("wp:extent"))[0]
+    assert int(shape.get("cy")) == int(0.5 * 914400)  # template logo_height_in
+    assert header.paragraphs[0].text.strip() == "ACME QA"
+    assert header.paragraphs[0].text.startswith("\t")  # picture first, text pushed right by a tab
+    assert len(doc.inline_shapes) == len(sample_steps)  # logo is not a body picture
+
+
+def test_cover_page_has_no_header(tmp_path, sample_steps, settings, make_png):
+    logo = make_png("logo.png", size=(400, 200))
+    settings.cover_page = True
+    doc = _build(tmp_path, sample_steps, _logo_settings(settings, logo))
+    sec = doc.sections[0]
+    assert sec.different_first_page_header_footer
+    assert not sec.first_page_header.paragraphs[0].text
+    assert not sec.first_page_footer.paragraphs[0].text
+    assert not sec.first_page_header._element.findall(".//" + qn("w:drawing"))
+    assert sec.header.paragraphs[0].text.strip() == "ACME QA"  # later pages keep the header
+    # cover logo sits in the body at cover_logo_height_in, before the title
+    first = doc.paragraphs[0]
+    ext = first.runs[0].element.findall(".//" + qn("wp:extent"))[0]
+    assert int(ext.get("cy")) == int(1.2 * 914400)
+    assert doc.paragraphs[1].text == "Checkout flow"
+    starts = [p for p in doc.paragraphs if p.paragraph_format.page_break_before]
+    assert len(starts) == len(sample_steps)  # step 1 still starts a new page (page 2)
+
+
+def test_no_cover_no_logo_unchanged(tmp_path, sample_steps, settings):
+    doc = _build(tmp_path, sample_steps, settings)
+    sec = doc.sections[0]
+    assert not sec.different_first_page_header_footer
+    assert not _header_pictures(doc)
+    assert sec.header.paragraphs[0].text == "ACME QA"
+    assert doc.paragraphs[0].text == "Checkout flow"  # title is the first thing on the page
+
+
+def test_missing_logo_still_exports(tmp_path, sample_steps, settings):
+    settings.cover_page = True
+    bad = tmp_path / "notes.txt"
+    bad.write_text("not an image")
+    for path in (tmp_path / "nope.png", bad):
+        doc = _build(tmp_path, sample_steps, _logo_settings(settings, path))
+        assert not _header_pictures(doc)
+        assert len(doc.inline_shapes) == len(sample_steps)
+
+
+def test_huge_logo_scaled_to_template_height(tmp_path, sample_steps, settings, make_png):
+    logo = make_png("huge.png", size=(4000, 4000))
+    doc = _build(tmp_path, sample_steps, _logo_settings(settings, logo))
+    ext = doc.sections[0].header._element.findall(".//" + qn("wp:extent"))[0]
+    assert int(ext.get("cy")) == int(0.5 * 914400)
+    assert int(ext.get("cx")) == int(0.5 * 914400)
+    assert (tmp_path / "report.docx").stat().st_size < 1_000_000  # logo embedded downscaled
+
+
+def _two_per_page(tmp_path, steps, settings):
+    settings.steps_per_page = 2
+    return _build(tmp_path, steps, settings)
+
+
+def _breaks(doc):
+    return [p.text.split(":")[0] for p in doc.paragraphs if p.paragraph_format.page_break_before]
+
+
+def _many(make_png, n, size=(1600, 900)):
+    from snapdoc.model import Step
+
+    return [Step(make_png(f"m{i}.png", size=size), f"Caption {i}", "2026-01-01 10:00:00") for i in range(n)]
+
+
+def test_two_per_page_breaks_every_other_heading(tmp_path, make_png, settings):
+    doc = _two_per_page(tmp_path, _many(make_png, 4), settings)
+    assert _breaks(doc) == ["Step 1", "Step 3"]
+    assert len(doc.inline_shapes) == 4
+
+
+def test_two_per_page_odd_count(tmp_path, make_png, settings):
+    doc = _two_per_page(tmp_path, _many(make_png, 5), settings)
+    assert _breaks(doc) == ["Step 1", "Step 3", "Step 5"]
+    heights = {s.height for s in doc.inline_shapes}
+    assert len(heights) == 1  # step 5 alone is the same half-page size, not stretched
+
+
+def test_two_per_page_tall_image_fits_half(tmp_path, make_png, settings):
+    steps = _many(make_png, 2)
+    steps[0].image_path = make_png("tall.png", size=(400, 4000))
+    doc = _two_per_page(tmp_path, steps, settings)
+    sec = doc.sections[0]
+    usable_h = sec.page_height - sec.top_margin - sec.bottom_margin
+    assert sum(s.height for s in doc.inline_shapes) < usable_h
+
+
+def test_two_per_page_with_notes_fits(tmp_path, make_png, settings):
+    steps = _many(make_png, 2)
+    steps[0].extra.update(status="fail", expected="E " * 100, actual="A " * 100)
+    doc = _two_per_page(tmp_path, steps, settings)
+    shapes = list(doc.inline_shapes)
+    assert shapes[0].height < shapes[1].height  # the step with notes gets a smaller box
+    sec = doc.sections[0]
+    assert sum(s.height for s in shapes) < sec.page_height - sec.top_margin - sec.bottom_margin
+
+
+def test_one_per_page_unchanged(tmp_path, make_png, settings):
+    settings.steps_per_page = 1
+    doc = _build(tmp_path, _many(make_png, 3), settings)
+    assert _breaks(doc) == ["Step 1", "Step 2", "Step 3"]
+
+
+# --- table of contents (card 34) ---------------------------------------------------
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _toc_lines(doc):
+    """(text, anchor) for every contents line, read from the pre-filled field result."""
+    out = []
+    for link in doc.element.body.iter(f"{_W}hyperlink"):
+        text = "".join(t.text for t in link.iter(f"{_W}t"))
+        out.append((text, link.get(f"{_W}anchor")))
+    return out
+
+
+def test_contents_lists_every_step(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, sample_steps, settings)
+    assert any(p.text == "Contents" for p in doc.paragraphs)
+    texts = [t for t, _ in _toc_lines(doc)]
+    assert len(texts) == 3
+    for i, text in enumerate(texts, start=1):
+        assert text.startswith(f"Step {i}")
+    assert 'TOC \\o "1-1" \\h \\z' in doc.element.xml
+
+
+def test_contents_entries_link_to_bookmarks(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, sample_steps, settings)
+    bookmarks = {b.get(f"{_W}name") for b in doc.element.body.iter(f"{_W}bookmarkStart")}
+    anchors = [a for _, a in _toc_lines(doc)]
+    assert anchors == ["_Toc_step_1", "_Toc_step_2", "_Toc_step_3"]
+    assert set(anchors) <= bookmarks
+
+
+def test_update_fields_set(tmp_path, sample_steps, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, sample_steps, settings)
+    assert doc.settings.element.find(f"{_W}updateFields").get(f"{_W}val") == "true"
+
+
+def test_contents_escapes_caption(tmp_path, make_png, settings):
+    settings.table_of_contents = True
+    steps = [Step(make_png("a.png"), 'Fish & <Chips> "now"', "2026-01-01 10:00:00")]
+    doc = _build(tmp_path, steps, settings)  # re-opening the file proves the XML is valid
+    assert _toc_lines(doc)[0][0].startswith('Step 1: Fish & <Chips> "now"')
+
+
+def test_no_contents_without_steps(tmp_path, settings):
+    settings.table_of_contents = True
+    doc = _build(tmp_path, [], settings)
+    assert not any(p.text == "Contents" for p in doc.paragraphs)
+    assert "TOC " not in doc.element.xml
+    assert doc.settings.element.find(f"{_W}updateFields") is None
+
+
+def test_contents_off_unchanged(tmp_path, sample_steps, settings):
+    doc = _build(tmp_path, sample_steps, settings)
+    assert not any(p.text == "Contents" for p in doc.paragraphs)
+    assert not list(doc.element.body.iter(f"{_W}bookmarkStart"))
+    assert doc.settings.element.find(f"{_W}updateFields") is None

@@ -1,8 +1,12 @@
 """PDF export: open the generated file with pypdf and check its contents."""
 
+import re
+
+import pytest
 from pypdf import PdfReader
 
 from snapdoc.export import export, export_pdf
+from snapdoc.model import Step
 
 
 def _build(tmp_path, steps, settings):
@@ -107,3 +111,189 @@ def test_no_status_report_unchanged(tmp_path, sample_steps, settings):
     pdf = _build(tmp_path, sample_steps, settings)
     text = " ".join(p.extract_text() for p in pdf.pages)
     assert "Result" not in text and "PASS" not in text and "Expected:" not in text
+
+
+def _logo(tmp_path, size=(200, 100), name="logo.png"):
+    from PIL import Image
+
+    path = tmp_path / name
+    Image.new("RGB", size, (200, 30, 30)).save(path)
+    return str(path)
+
+
+def _image_count(page):
+    return len(page.images)
+
+
+def test_logo_drawn_on_each_page(tmp_path, sample_steps, settings):
+    settings.logo_path = _logo(tmp_path)
+    pdf = _build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 1 + len(sample_steps)
+    assert _image_count(pdf.pages[0]) == 1  # logo only
+    for page in pdf.pages[1:]:
+        assert _image_count(page) == 2  # logo + screenshot
+
+
+def test_cover_page_has_no_footer_text(tmp_path, sample_steps, settings):
+    settings.logo_path = _logo(tmp_path)
+    settings.cover_page = True
+    pdf = _build(tmp_path, sample_steps, settings)
+    cover = pdf.pages[0].extract_text()
+    assert "Checkout flow" in cover
+    assert "ACME QA" not in cover and "Internal use" not in cover and "Page 1 of" not in cover
+    assert _image_count(pdf.pages[0]) == 1
+    assert "Step 1: Open the login page" in pdf.pages[1].extract_text()
+    assert "Page 2 of" in pdf.pages[1].extract_text()  # the cover counts as page 1
+
+
+def test_no_cover_no_logo_page_count_unchanged(tmp_path, sample_steps, settings):
+    settings.cover_page = False
+    pdf = _build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 1 + len(sample_steps)
+    assert _image_count(pdf.pages[0]) == 0
+
+
+def test_missing_logo_still_exports(tmp_path, sample_steps, settings):
+    settings.logo_path = str(tmp_path / "nope.png")
+    assert len(_build(tmp_path, sample_steps, settings).pages) == 1 + len(sample_steps)
+    bad = tmp_path / "bad.png"
+    bad.write_text("not an image")
+    settings.logo_path = str(bad)
+    settings.cover_page = True
+    pdf = _build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 1 + len(sample_steps)
+    assert _image_count(pdf.pages[0]) == 0
+
+
+def test_wide_logo_capped(tmp_path, sample_steps, settings):
+    settings.logo_path = _logo(tmp_path, size=(3000, 100))
+    pdf = _build(tmp_path, sample_steps, settings)
+    page = pdf.pages[1]
+    assert _image_count(page) == 2
+    drawn = []
+
+    def grab(op, args, cm, tm):
+        if op == b"Do":
+            drawn.append(tuple(cm))
+
+    page.extract_text(visitor_operand_before=grab)
+    width_pt, _, _, height_pt = drawn[-1][:4]  # the header logo is drawn last, after the page content
+    assert width_pt < 6.5 * 72 - 20  # capped: leaves room for the header text on the right
+    assert width_pt / height_pt == pytest.approx(30, rel=0.05)  # shape kept
+
+
+def _steps(make_png, n, size=(1600, 900)):
+    return [Step(make_png(f"p{i}.png", size=size), f"Do {i + 1}", "2026-01-01 10:00:00") for i in range(n)]
+
+
+def test_two_per_page_page_count(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    pdf = _build(tmp_path, _steps(make_png, 4), settings)
+    assert len(pdf.pages) == 1 + 2
+    text = pdf.pages[1].extract_text()
+    assert "Step 1: Do 1" in text and "Step 2: Do 2" in text
+
+
+def test_two_per_page_odd_count(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    pdf = _build(tmp_path, _steps(make_png, 5), settings)
+    assert len(pdf.pages) == 1 + 3
+    last = pdf.pages[3].extract_text()
+    assert "Step 5: Do 5" in last and "Step 4" not in last
+
+
+def test_two_per_page_tall_image_fits(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    steps = _steps(make_png, 2, size=(400, 4000))
+    pdf = _build(tmp_path, steps, settings)
+    assert len(pdf.pages) == 1 + 1
+
+
+def test_two_per_page_with_notes_fits(tmp_path, make_png, settings):
+    settings.steps_per_page = 2
+    steps = _steps(make_png, 2, size=(400, 4000))
+    for st in steps:
+        st.extra.update(status="fail", expected="Form shows", actual="Error shown")
+    pdf = _build(tmp_path, steps, settings)
+    assert len(pdf.pages) == 1 + 1
+
+
+def test_one_per_page_unchanged(tmp_path, make_png, settings):
+    settings.steps_per_page = 1
+    pdf = _build(tmp_path, _steps(make_png, 4), settings)
+    assert len(pdf.pages) == 1 + 4
+
+
+def _toc_build(tmp_path, steps, settings):
+    settings.table_of_contents = True
+    return _build(tmp_path, steps, settings)
+
+
+def _titles(items):
+    out = []
+    for it in items:
+        out += [it.title] if not isinstance(it, list) else _titles(it)
+    return out
+
+
+def _toc_page(text, heading):
+    """The page number of a contents entry. pypdf extracts each right-aligned number just
+    before its heading text (newer pypdf adds no space or newline between them), so we read the
+    digits that come right before the heading."""
+    m = re.search(r"(\d+)\s*" + re.escape(heading), text)
+    assert m, heading
+    return int(m.group(1))
+
+
+def test_contents_page_lists_steps_with_pages(tmp_path, sample_steps, settings):
+    pdf = _toc_build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 2 + len(sample_steps)  # cover + contents + steps
+    text = pdf.pages[1].extract_text()
+    assert "Contents" in text
+    for n in (1, 2, 3):
+        step_page = n + 2  # steps start on page 3
+        assert f"Step {n}" in pdf.pages[step_page - 1].extract_text()
+        assert _toc_page(text, f"Step {n}") == step_page
+    assert "Page 2 of 5" in text
+
+
+def test_outline_has_one_bookmark_per_step(tmp_path, sample_steps, settings):
+    pdf = _toc_build(tmp_path, sample_steps, settings)
+    marks = pdf.outline
+    assert len(marks) == len(sample_steps)
+    for n, mark in enumerate(marks, 1):
+        assert mark.title.startswith(f"Step {n}")
+        assert pdf.get_destination_page_number(mark) == n + 1  # zero-based page index
+
+
+def test_long_contents_page_numbers_correct(tmp_path, sample_steps, settings):
+    steps = [Step(sample_steps[0].image_path, caption=f"Check number {i}") for i in range(1, 61)]
+    pdf = _toc_build(tmp_path, steps, settings)
+    total = len(pdf.pages)
+    assert total == 63  # cover + 2 contents pages + 60 steps
+    text = pdf.pages[1].extract_text() + pdf.pages[2].extract_text()
+    assert _toc_page(text, "Step 60: Check number 60") == total
+    assert _toc_page(text, "Step 1: Check number 1") == 4
+    assert "Step 60" in pdf.pages[62].extract_text()
+    assert f"Page {total} of {total}" in pdf.pages[-1].extract_text()
+
+
+def test_contents_escapes_caption(tmp_path, sample_steps, settings):
+    sample_steps[0].caption = "Fish & <chips>"
+    pdf = _toc_build(tmp_path, sample_steps, settings)
+    assert "Step 1: Fish & <chips>" in pdf.pages[1].extract_text()
+    assert "Fish & <chips>" in _titles(pdf.outline)[0]
+
+
+def test_no_contents_without_steps(tmp_path, settings):
+    pdf = _toc_build(tmp_path, [], settings)
+    assert len(pdf.pages) == 1
+    assert "Contents" not in pdf.pages[0].extract_text()
+
+
+def test_contents_off_unchanged(tmp_path, sample_steps, settings):
+    settings.table_of_contents = False
+    pdf = _build(tmp_path, sample_steps, settings)
+    assert len(pdf.pages) == 1 + len(sample_steps)
+    assert "Contents" not in pdf.pages[1].extract_text()
+    assert f"Page {len(pdf.pages)} of {len(pdf.pages)}" in pdf.pages[-1].extract_text()

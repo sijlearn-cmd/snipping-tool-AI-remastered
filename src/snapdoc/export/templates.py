@@ -40,6 +40,10 @@ class ReportTemplate:
     font_docx: str = "Calibri"
     font_pdf: str = "Helvetica"
     max_upscale: float = 1.5  # small screenshots are enlarged at most this much (keeps them sharp)
+    logo: str = ""  # path to a logo image; relative paths in a user JSON resolve against its folder
+    logo_height_in: float = 0.5  # logo in the page header
+    cover_logo_height_in: float = 1.2  # logo on the cover page
+    pair_gap_in: float = 0.25  # gap between two screenshots on one page
 
     def page_size_in(self) -> tuple[float, float]:
         w, h = PAGE_SIZES_IN.get(self.page_size, PAGE_SIZES_IN["letter"])
@@ -91,6 +95,8 @@ def load_user_templates(folder: Path | None) -> dict[str, ReportTemplate]:
     for p in sorted(Path(folder).glob("*.json")):
         try:
             t = from_dict(json.loads(p.read_text(encoding="utf-8")))
+            if t.logo and not Path(t.logo).is_absolute():
+                t = replace(t, logo=str((p.parent / t.logo).resolve()))
             found[t.id] = t
         except (OSError, ValueError, TypeError) as e:
             log.warning("Skipping template %s: %s", p.name, e)

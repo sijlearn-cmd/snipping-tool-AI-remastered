@@ -5,17 +5,25 @@ from __future__ import annotations
 from PIL import Image
 
 from snapdoc.export.common import (
-    DEFAULT_TITLE,
     fit_image,
-    info_rows,
+    logo_file,
     prepared_images,
     resolve_template,
     status_color,
     status_lines_height_in,
     step_heading,
     step_notes,
+    step_pages,
     step_status,
 )
+from snapdoc.export.docx_parts import (
+    add_contents,
+    add_header,
+    add_title_block,
+    bookmark_heading,
+    enable_update_fields,
+)
+from snapdoc.export.docx_parts import rgb as _rgb
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
 
@@ -50,50 +58,6 @@ def _add_page_number_field(paragraph):
     field_run("NUMPAGES")
 
 
-_WATERMARK_XML = """
-<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-     xmlns:v="urn:schemas-microsoft-com:vml"
-     xmlns:o="urn:schemas-microsoft-com:office:office">
-  <w:pPr><w:pStyle w:val="Header"/></w:pPr>
-  <w:r>
-    <w:pict>
-      <v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800"
-                   path="m@7,l@8,m@5,21600l@6,21600e">
-        <v:formulas>
-          <v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/>
-          <v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/>
-          <v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/>
-          <v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/>
-          <v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/>
-        </v:formulas>
-        <v:path textpathok="t" o:connecttype="custom"
-                o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800"
-                o:connectangles="270,180,90,0"/>
-        <v:textpath on="t" fitshape="t"/>
-        <o:lock v:ext="edit" text="t" shapetype="t"/>
-      </v:shapetype>
-      <v:shape id="PowerPlusWaterMarkObject1" o:spid="_x0000_s2049" type="#_x0000_t136"
-               style="position:absolute;margin-left:0;margin-top:0;width:468pt;height:117pt;rotation:315;z-index:-251654144;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin"
-               o:allowincell="f" fillcolor="#c0c0c0" stroked="f">
-        <v:fill opacity=".4"/>
-        <v:textpath style="font-family:&quot;Calibri&quot;;font-size:1pt" string="{text}"/>
-      </v:shape>
-    </w:pict>
-  </w:r>
-</w:p>
-"""
-
-
-def _xml_escape(text: str) -> str:
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
-
-
-def _rgb(hex_color: str):
-    from docx.shared import RGBColor
-
-    return RGBColor.from_string(hex_color.lstrip("#").upper())
-
-
 def export_docx(
     steps: list[Step], s: ReportSettings, out_path: str, template: ReportTemplate | None = None
 ) -> str:
@@ -103,12 +67,43 @@ def export_docx(
         return _build(steps, images, s, t, out_path)
 
 
+def _add_step(doc, number, step, image, t, s, image_box, new_page):
+    """Heading, status, notes, timestamp and picture for one step."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Inches, Pt
+
+    heading = doc.add_heading(step_heading(number, step), level=1)
+    # "Page break before" on the heading, not an empty paragraph with a break: a full-page
+    # screenshot can't push that empty paragraph onto a blank page of its own.
+    heading.paragraph_format.page_break_before = new_page
+    if s.table_of_contents:
+        bookmark_heading(heading, number)
+    if not new_page:
+        heading.paragraph_format.space_before = Inches(t.pair_gap_in)
+    status = step_status(step)
+    if status:
+        run = doc.add_paragraph().add_run(status.upper())
+        run.bold = True
+        run.font.color.rgb = _rgb(status_color(t, status))
+    for label, text in step_notes(step):
+        p = doc.add_paragraph()
+        p.add_run(f"{label}: ").bold = True
+        p.add_run(text)
+    if s.show_timestamps and step.captured_at:
+        p = doc.add_paragraph(f"Captured {step.captured_at}")
+        p.runs[0].font.size = Pt(9)
+        p.runs[0].font.color.rgb = _rgb(t.muted)
+    with Image.open(image) as im:
+        box = (image_box[0], image_box[1] - status_lines_height_in(step))
+        w_in, h_in = fit_image(im.size, box, t.max_upscale)
+    doc.add_picture(image, width=Inches(w_in), height=Inches(h_in))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
 def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTemplate, out_path: str) -> str:
     from docx import Document
     from docx.enum.section import WD_ORIENT
-    from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH
-    from docx.oxml import parse_xml
     from docx.shared import Inches, Pt
 
     doc = Document()
@@ -127,17 +122,9 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     for style in ("Title", "Heading 1"):
         doc.styles[style].font.color.rgb = _rgb(t.accent)
 
-    # Header
-    hp = sec.header.paragraphs[0]
-    hp.text = s.header_text or s.title
-    hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    for r in hp.runs:
-        r.font.size = Pt(9)
-        r.font.color.rgb = _rgb(t.muted)
-    if s.watermark_on and s.watermark_text.strip():
-        sec.header._element.append(
-            parse_xml(_WATERMARK_XML.replace("{text}", _xml_escape(s.watermark_text.strip())))
-        )
+    logo = logo_file(s, t)
+    extra = add_header(sec, s, t, logo, content_w)
+    image_box = (image_box[0], image_box[1] - extra)  # a tall logo eats into the top margin
 
     # Footer
     fp = sec.footer.paragraphs[0]
@@ -152,51 +139,21 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
         r.font.size = Pt(9)
         r.font.color.rgb = _rgb(t.muted)
 
-    # Title block
-    doc.add_heading(s.title or DEFAULT_TITLE, level=0)
-    table = doc.add_table(rows=0, cols=2)
-    table.style = "Table Grid"
-    table.alignment = WD_TABLE_ALIGNMENT.LEFT
-    table.autofit = False
-    for k, v in info_rows(s, steps):
-        cells = table.add_row().cells
-        cells[0].text, cells[1].text = k, v
-        cells[0].paragraphs[0].runs[0].bold = True
-        cells[0].width, cells[1].width = Inches(1.6), Inches(content_w - 1.6)
-        shd = parse_xml(
-            '<w:shd xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
-            f'w:val="clear" w:color="auto" w:fill="{t.table_fill.lstrip("#")}"/>'
-        )
-        cells[0]._tc.get_or_add_tcPr().append(shd)
-    table.columns[0].width, table.columns[1].width = Inches(1.6), Inches(content_w - 1.6)
-    if s.description:
-        doc.add_paragraph()
-        doc.add_paragraph(s.description)
+    # Title block (on its own first page when a cover page is asked for)
+    add_title_block(doc, s, t, steps, logo, content_w)
 
-    # Steps: one per page so screenshots stay big and readable
-    for i, (step, image) in enumerate(zip(steps, images, strict=True), 1):
-        heading = doc.add_heading(step_heading(i, step), level=1)
-        # "Page break before" on the heading, not an empty paragraph with a break: a full-page
-        # screenshot can't push that empty paragraph onto a blank page of its own.
-        heading.paragraph_format.page_break_before = True
-        status = step_status(step)
-        if status:
-            run = doc.add_paragraph().add_run(status.upper())
-            run.bold = True
-            run.font.color.rgb = _rgb(status_color(t, status))
-        for label, text in step_notes(step):
-            p = doc.add_paragraph()
-            p.add_run(f"{label}: ").bold = True
-            p.add_run(text)
-        if s.show_timestamps and step.captured_at:
-            p = doc.add_paragraph(f"Captured {step.captured_at}")
-            p.runs[0].font.size = Pt(9)
-            p.runs[0].font.color.rgb = _rgb(t.muted)
-        with Image.open(image) as im:
-            box = (image_box[0], image_box[1] - status_lines_height_in(step))
-            w_in, h_in = fit_image(im.size, box, t.max_upscale)
-        doc.add_picture(image, width=Inches(w_in), height=Inches(h_in))
-        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    pages = step_pages(len(steps), s.steps_per_page)
+    add_contents(doc, s, t, [step_heading(i + 1, st) for i, st in enumerate(steps)], pages, content_w)
+    if s.table_of_contents and steps:
+        enable_update_fields(doc)
+
+    # Steps: one or two per page (steps_per_page); the first heading of each page breaks the page
+    if s.steps_per_page == 2:  # each half page keeps its own 1.6 in for heading + timestamp
+        half_h = (content_h - extra - 2 * 1.6 - t.pair_gap_in) / 2
+        image_box = (image_box[0], half_h)
+    for page in pages:
+        for pos, idx in enumerate(page):
+            _add_step(doc, idx + 1, steps[idx], images[idx], t, s, image_box, new_page=pos == 0)
 
     doc.core_properties.title = s.title
     doc.core_properties.author = s.tester

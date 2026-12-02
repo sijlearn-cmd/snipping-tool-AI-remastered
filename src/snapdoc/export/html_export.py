@@ -12,7 +12,16 @@ import base64
 from html import escape
 from pathlib import Path
 
-from snapdoc.export.common import DEFAULT_TITLE, info_rows, prepared_images, resolve_template, step_heading
+from PIL import Image
+
+from snapdoc.export.common import (
+    DEFAULT_TITLE,
+    info_rows,
+    logo_file,
+    prepared_images,
+    resolve_template,
+    step_heading,
+)
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
 
@@ -26,6 +35,8 @@ th, td {{ border: 1px solid {border}; padding: 6px 10px; text-align: left; }}
 th {{ background: {fill}; }}
 section.step {{ margin-top: 32px; border-top: 1px solid {border}; padding-top: 8px; }}
 section.step img {{ max-width: 100%; height: auto; border: 1px solid {border}; }}
+img.logo {{ height: {logo_h}in; width: auto; display: block; margin-bottom: 8px; }}
+nav.contents ol {{ padding-left: 1.4em; }}
 header, footer {{ color: {muted}; font-size: 0.85em; padding: 6px 0; }}
 .watermark {{ position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   pointer-events: none; font-size: 120px; font-weight: bold; color: rgba(128,128,128,0.12);
@@ -38,6 +49,14 @@ def _img_tag(path: str, alt: str) -> str:
     return f'<img src="data:image/png;base64,{data}" alt="{escape(alt)}">'
 
 
+def _logo_tag(path: Path, height_in: float) -> str:
+    """The logo as an embedded <img>, with the MIME type read from the file itself."""
+    with Image.open(path) as img:
+        mime = Image.MIME.get(img.format or "", "image/png")
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f'<img class="logo" src="data:{mime};base64,{data}" alt="Logo" style="height:{height_in}in">'
+
+
 def export_html(
     steps: list[Step], settings: ReportSettings, out_path: str, template: ReportTemplate | None = None
 ) -> str:
@@ -46,7 +65,12 @@ def export_html(
     t = resolve_template(s, template)
     title = s.title or DEFAULT_TITLE
     css = _CSS.format(
-        font=t.font_docx, accent=t.accent, muted=t.muted, border=t.table_border, fill=t.table_fill
+        font=t.font_docx,
+        accent=t.accent,
+        muted=t.muted,
+        border=t.table_border,
+        fill=t.table_fill,
+        logo_h=t.logo_height_in,
     )
     parts = [
         "<!DOCTYPE html>",
@@ -57,6 +81,9 @@ def export_html(
     if s.watermark_on and s.watermark_text.strip():
         parts.append(f'<div class="watermark" aria-hidden="true">{escape(s.watermark_text.strip())}</div>')
     parts.append("<main>")
+    logo = logo_file(s, t)
+    if logo is not None:
+        parts.append(_logo_tag(logo, t.logo_height_in))
     if s.header_text:
         parts.append(f"<header>{escape(s.header_text)}</header>")
     parts.append(f"<h1>{escape(title)}</h1><table>")
@@ -64,10 +91,15 @@ def export_html(
     parts.append("</table>")
     if s.description:
         parts.append(f"<p>{escape(s.description).replace(chr(10), '<br>')}</p>")
+    if s.table_of_contents and steps:
+        items = "".join(
+            f'<li><a href="#step-{i}">{escape(step_heading(i, st))}</a></li>' for i, st in enumerate(steps, 1)
+        )
+        parts.append(f'<nav class="contents"><h2>Contents</h2><ol>{items}</ol></nav>')
     with prepared_images(steps) as images:
         for i, (step, img) in enumerate(zip(steps, images, strict=True), 1):
             heading = step_heading(i, step)
-            parts.append(f'<section class="step"><h2>{escape(heading)}</h2>')
+            parts.append(f'<section class="step" id="step-{i}"><h2>{escape(heading)}</h2>')
             if s.show_timestamps and step.captured_at:
                 parts.append(f'<p class="meta">Captured {escape(step.captured_at)}</p>')
             parts.append(_img_tag(img, heading) + "</section>")

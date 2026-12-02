@@ -10,14 +10,18 @@ from snapdoc.export.common import (
     DEFAULT_TITLE,
     fit_image,
     info_rows,
+    logo_file,
+    logo_size_in,
     prepared_images,
     resolve_template,
     status_color,
     status_lines_height_in,
     step_heading,
     step_notes,
+    step_pages,
     step_status,
 )
+from snapdoc.export.pdf_parts import STEP_STYLE, contents_doc_class, contents_flowables, write_step_marks
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
 
@@ -42,6 +46,7 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     from reportlab.pdfgen import canvas as rl_canvas
     from reportlab.platypus import (
         Flowable,
+        KeepTogether,
         PageBreak,
         Paragraph,
         SimpleDocTemplate,
@@ -54,6 +59,11 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     page_w, page_h = (v * inch for v in t.page_size_in())
     margin = t.margin_side_in * inch
     margin_top = t.margin_top_in * inch
+    logo = logo_file(s, t)
+    logo_px: tuple[int, int] = (0, 0)
+    if logo:
+        with Image.open(logo) as lim:
+            logo_px = lim.size
 
     class NumberedCanvas(rl_canvas.Canvas):
         """Two-pass canvas so we can print 'Page X of Y'."""
@@ -75,6 +85,8 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             super().save()
 
         def _decorate(self, total):
+            write_step_marks(self)
+            on_cover = s.cover_page and self._pageNumber == 1  # type: ignore[attr-defined]
             # Translucent watermark (drawn over the page, so keep it light)
             if s.watermark_on and s.watermark_text.strip():
                 self.saveState()
@@ -84,13 +96,26 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
                 self.rotate(45)
                 self.drawCentredString(0, -28, s.watermark_text.strip())
                 self.restoreState()
+            if on_cover:
+                return  # the cover has no header, footer or page number
             self.saveState()
             self.setFont(t.font_pdf, 8.5)
             self.setFillColor(colors.HexColor(t.muted))
             header_y = page_h - margin_top * 0.6
-            self.drawRightString(page_w - margin, header_y, s.header_text or s.title)
+            header = s.header_text or s.title
+            self.drawRightString(page_w - margin, header_y, header)
+            line_y = header_y - 0.07 * inch
             self.setStrokeColor(colors.HexColor(t.table_border))
-            self.line(margin, header_y - 0.07 * inch, page_w - margin, header_y - 0.07 * inch)
+            self.line(margin, line_y, page_w - margin, line_y)
+            if logo:
+                text_w = self.stringWidth(header, t.font_pdf, 8.5)
+                room_in = (page_w - 2 * margin - text_w) / inch - 0.2  # never run into the header text
+                height_in = min(t.logo_height_in, (page_h - line_y) / inch - 0.05)  # stay on the page
+                lw, lh = logo_size_in(logo_px, height_in, max(room_in, 0.1))
+                self.drawImage(
+                    str(logo), margin, line_y + 0.04 * inch, lw * inch, lh * inch,
+                    preserveAspectRatio=True, mask="auto",
+                )  # fmt: skip
             parts = []
             if s.footer_text:
                 parts.append(s.footer_text)
@@ -106,12 +131,13 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
         "T", parent=styles["Title"], alignment=0, fontSize=24, spaceAfter=14, fontName=bold, textColor=accent
     )
     h_st = ParagraphStyle(
-        "H", parent=styles["Heading2"], fontSize=14, spaceAfter=4, fontName=bold, textColor=accent
+        STEP_STYLE, parent=styles["Heading2"], fontSize=14, spaceAfter=4, fontName=bold, textColor=accent
     )
     small = ParagraphStyle("S", parent=styles["Normal"], fontSize=8.5, textColor=colors.HexColor(t.muted))
     body = ParagraphStyle("B", parent=styles["Normal"], fontName=t.font_pdf)
 
-    doc = SimpleDocTemplate(
+    toc_on = s.table_of_contents and bool(steps)
+    doc = (contents_doc_class() if toc_on else SimpleDocTemplate)(
         out_path,
         pagesize=(page_w, page_h),
         leftMargin=margin,
@@ -125,7 +151,13 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     content_w_in, content_h_in = t.content_size_in()
     image_box = (content_w_in, content_h_in - 1.1)  # leave room for the step heading and timestamp
 
-    story: list[Flowable] = [Paragraph(escape(s.title or DEFAULT_TITLE), title_st)]
+    story: list[Flowable] = []
+    if logo and s.cover_page:
+        lw, lh = logo_size_in(logo_px, t.cover_logo_height_in, avail_w / inch)
+        cover_logo = RLImage(str(logo), width=lw * inch, height=lh * inch)
+        cover_logo.hAlign = "LEFT"
+        story += [cover_logo, Spacer(1, 18)]
+    story.append(Paragraph(escape(s.title or DEFAULT_TITLE), title_st))
     rows = info_rows(s, steps)
     info_table = Table(
         [[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(v), body)] for k, v in rows],
@@ -146,24 +178,43 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     if s.description:
         story += [Spacer(1, 14), Paragraph(escape(s.description).replace("\n", "<br/>"), body)]
 
-    for i, (step, image) in enumerate(zip(steps, images, strict=True), 1):
-        story.append(PageBreak())
-        story.append(Paragraph(escape(step_heading(i, step)), h_st))
+    if toc_on:
+        story += contents_flowables(bold, t.accent, t.muted)
+
+    per_page = 2 if s.steps_per_page == 2 else 1
+    # Two per page: each step gets half the height (minus the gap); one per page: the whole page.
+    box_h = (image_box[1] - 1.1 - t.pair_gap_in) / 2 if per_page == 2 else image_box[1]
+
+    def step_block(i: int) -> Flowable:
+        step = steps[i]
+        parts: list[Flowable] = [Paragraph(escape(step_heading(i + 1, step)), h_st)]
         status = step_status(step)
         if status:
             color = status_color(t, status)
-            story.append(Paragraph(f'<font color="{color}"><b>{status.upper()}</b></font>', body))
+            parts.append(Paragraph(f'<font color="{color}"><b>{status.upper()}</b></font>', body))
         for label, text in step_notes(step):
-            story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(text)}", body))
+            parts.append(Paragraph(f"<b>{escape(label)}:</b> {escape(text)}", body))
         if s.show_timestamps and step.captured_at:
-            story.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
-        story.append(Spacer(1, 8))
-        with Image.open(image) as im:
-            box = (image_box[0], image_box[1] - status_lines_height_in(step))
-            w_in, h_in = fit_image(im.size, box, t.max_upscale)
-        img = RLImage(image, width=w_in * inch, height=h_in * inch)  # full-res pixels embedded
+            parts.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
+        parts.append(Spacer(1, 8))
+        with Image.open(images[i]) as im:
+            w_in, h_in = fit_image(
+                im.size, (image_box[0], box_h - status_lines_height_in(step)), t.max_upscale
+            )
+        img = RLImage(images[i], width=w_in * inch, height=h_in * inch)  # full-res pixels embedded
         img.hAlign = "CENTER"
-        story.append(img)
+        parts.append(img)
+        return KeepTogether(parts)  # a heading is never split from its image
 
-    doc.build(story, canvasmaker=NumberedCanvas)
+    for group in step_pages(len(steps), per_page):
+        story.append(PageBreak())
+        for n, i in enumerate(group):
+            if n:
+                story.append(Spacer(1, t.pair_gap_in * inch))
+            story.append(step_block(i))
+
+    if toc_on:
+        doc.multiBuild(story, canvasmaker=NumberedCanvas)  # extra passes fill in the real page numbers
+    else:
+        doc.build(story, canvasmaker=NumberedCanvas)
     return out_path
