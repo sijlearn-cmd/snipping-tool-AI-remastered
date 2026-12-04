@@ -344,6 +344,43 @@ argparse's `add_mutually_exclusive_group()` makes two flags refuse to run togeth
 ## 53. Anti-aliasing by supersampling (card 40)
 A computer screen is a grid of square pixels, so a slanted line drawn with "this pixel is on or off" looks like a staircase. Anti-aliasing fixes that by letting edge pixels be in-between shades. Supersampling is one simple way: draw the marks on a canvas 4 times bigger, then shrink it back, so each final pixel is the average of a 4x4 block. A block half covered by the line becomes half red. Horizontal and vertical edges that sit exactly on pixel borders stay sharp, because each block is fully in or fully out. Big images use a smaller factor so the enlarged canvas never gets too large for memory.
 
+## 54. Design tokens and contrast (card 40)
+A design token is a named value (a colour, a corner size, a text size) kept in one place, so widgets ask for "danger" or "radius_control" instead of writing a hex code. `colours.contrast_ratio` measures how readable one colour is on another (WCAG: at least 4.5 : 1 for text), and `theme.set_role(label, "caption")` picks a text style by name.
+
+## 55. Drawing icons on a grid (card 41)
+Icons are designed on a small 20 x 20 grid with a 2 px margin and scaled up (x 3.2) onto the 64 px canvas, so every glyph has the same size, stroke and breathing room. A tiny helper `g(x, y)` does the scaling, and tests check that no two icons look alike and none touches the edge.
+
+## 56. Signals keep panels dumb (card 42)
+`StepListPanel` only shows steps and emits signals such as `moveRequested(-1)`; it never edits the document. `main_window.py` connects each signal to a `step_flow` method, and `Document` does the real change. That is why the same action can come from a toolbar button, a header button or a right-click menu without copying logic.
+
+## 57. Toolbar as data with groups (card 43)
+An `ActionSpec` says which `group` a button is in; a separator appears where the group changes, `align_right` adds a stretchy spacer, and `menu` turns a button into a drop-down of other spec ids. Radio items (only one checked) come from a `QActionGroup`.
+
+## 58. Split buttons and remembered choices (card 44)
+A split button has a main part that runs the usual action and an arrow that opens a menu of alternatives. The app saves the last format in QSettings (`export/last_format`) only after a file was really written, so a cancelled dialog never changes your default. An unknown saved value falls back to Word.
+
+## 59. Shortcuts that only work on focus (card 45)
+A single-letter shortcut is risky: typing "arrow" in a caption must not switch tools. WCAG 2.1.4 allows single-key shortcuts that are active only on focus. The bar registers `QShortcut`s on the editor panel (so they work only while focus is inside it) and also checks that the focused widget is not a text field. Esc is left to the preview first, because it deselects a mark before it puts the tool down.
+
+## 60. Plain data outside the GUI (card 46)
+Names, palettes and width presets are constants and tiny functions in a module that never imports Qt, so they can be tested without a window; the GUI just reads them.
+
+## 61. Popups and custom painting (card 47)
+A Qt popup (`Qt.Popup`) closes itself on an outside click or Esc, so a small pick-a-colour panel needs no extra code. When QSS cannot draw a shape (a ring with a gap around a round swatch), a widget can paint itself in `paintEvent` using the theme's colour tokens.
+
+## 62. Reading colours at paint time (card 48)
+A widget's paintEvent runs again after every update(), so reading theme.current_tokens() inside it (not in __init__) means a theme switch shows up on the next repaint with no extra wiring.
+
+## 63. Guarding a design rule with a test (card 49)
+A test can read source code as a tree (`ast`) and check string literals while ignoring docstrings and comments. It keeps the "colours live only in theme.py" rule from drifting back.
+
+### Notes for card 50 (docs)
+- CLAUDE.md "Gotchas": `tests/test_architecture.py` fails on any `#abc` / `#aabbcc` string literal in `gui/` outside `theme.py`, apart from `COLOUR_ALLOW_LIST` (`step_editor.py` crop dashes, `tools.py` Style defaults); use `theme.set_role` or a theme token.
+- Extra file changed beyond the card's first list: `gui/colour_popover.py` (fallback `"#000000"` became `PALETTE[0]`).
+
+## 64. Docs in one card (card 50)
+Feature cards leave a "docs lines" note instead of editing shared docs, so parallel PRs never conflict. One later card folds those notes into the guides in a single pass.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
