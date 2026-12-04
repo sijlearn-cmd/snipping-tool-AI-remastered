@@ -77,3 +77,20 @@ def test_selected_also_reports_desktop_rectangle(qtbot):
     with qtbot.waitSignal(sel.selected) as sig:
         _drag(qtbot, sel, QPoint(50, 40), QPoint(150, 140))
     assert (sig.args[1].x, sig.args[1].y, sig.args[1].w, sig.args[1].h) == (2020, 80, 200, 200)
+
+
+def test_selection_rectangle_uses_accent(qtbot, qapp):
+    from PySide6.QtGui import QColor
+
+    from snapdoc.gui import theme
+
+    theme.apply_theme(qapp, "dark")
+    try:
+        sel = RegionSelector(Image.new("RGB", (400, 300), "white"), QRect(0, 0, 400, 300))
+        qtbot.addWidget(sel)
+        sel.show()
+        sel.sel = QRect(50, 50, 100, 80)
+        img = sel.grab().toImage()
+        assert QColor(img.pixel(50, 90)).name() == theme.current_tokens()["accent"]
+    finally:
+        theme.apply_theme(qapp, "light")

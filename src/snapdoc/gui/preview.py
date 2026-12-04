@@ -10,9 +10,10 @@ no tool) pans, double-click toggles Fit / 100 %.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
+from snapdoc.gui import theme
 from snapdoc.gui.tools import LineTool, SelectTool, Tool
 from snapdoc.imaging.hit import Mark, bounds
 from snapdoc.viewport import Viewport
@@ -189,18 +190,19 @@ class Preview(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        p.fillRect(self.rect(), QColor("#eef0f3"))
+        tk = theme.current_tokens()  # read at paint time: the theme can change while the window is open
+        p.fillRect(self.rect(), QColor(tk["canvas"]))
         if self.is_empty():
-            self._paint_empty_state(p)
+            self._paint_empty_state(p, tk)
             return
         r = self.image_rect()
         p.drawPixmap(self._image_rectf(), self.pm, QRectF(self.pm.rect()))
-        p.setPen(QColor("#c8ccd2"))
+        p.setPen(QColor(tk["border"]))
         p.drawRect(r.adjusted(0, 0, -1, -1))
         if isinstance(self.tool, SelectTool):
-            self._paint_selection(p, self.tool)
+            self._paint_selection(p, self.tool, tk)
         elif self.tool:
-            self._paint_drag_outline(p)
+            self._paint_drag_outline(p, tk)
         if self.wm:
             p.save()
             p.translate(r.center())
@@ -219,9 +221,9 @@ class Preview(QWidget):
         """True while there is no screenshot to show (the friendly empty state is painted)."""
         return not self.pm or self.pm.isNull()
 
-    def _paint_empty_state(self, p: QPainter) -> None:
+    def _paint_empty_state(self, p: QPainter, tk: dict[str, str]) -> None:
         """A large camera icon with the first steps for a new user."""
-        grey = QColor("#777")
+        grey = QColor(tk["muted"])
         c = self.rect().center()
         cx, cy = c.x(), c.y() - 50
         p.setPen(QPen(grey, 4))
@@ -229,19 +231,26 @@ class Preview(QWidget):
         p.drawRoundedRect(QRect(cx - 45, cy - 25, 90, 62), 10, 10)  # camera body
         p.drawRoundedRect(QRect(cx - 20, cy - 38, 40, 13), 4, 4)  # top bump
         p.drawEllipse(QPoint(cx, cy + 6), 18, 18)  # lens
+        size, weight = theme.TYPE_SCALE["subtitle"]
         f = p.font()
-        f.setPointSize(f.pointSize() + 3)
+        f.setPixelSize(size)
+        f.setWeight(QFont.Weight(weight))
         p.setFont(f)
         p.setPen(grey)
+        p.drawText(QRect(0, cy + 55, self.width(), 30), Qt.AlignHCenter | Qt.AlignTop, "No screenshot yet")
+        size, weight = theme.TYPE_SCALE["body"]
+        f.setPixelSize(size)
+        f.setWeight(QFont.Weight(weight))
+        p.setFont(f)
         p.drawText(
-            QRect(0, cy + 55, self.width(), 90),
+            QRect(0, cy + 90, self.width(), 90),
             Qt.AlignHCenter | Qt.AlignTop,
             "Press F9 to capture the full screen, F10 for a region\n\nor Import Images\u2026",
         )
 
-    def _paint_drag_outline(self, p: QPainter) -> None:
-        """Dashed blue outline of the mark being dragged (rectangle, ellipse or line)."""
-        p.setPen(QPen(QColor("#2f80ed"), 2, Qt.DashLine))
+    def _paint_drag_outline(self, p: QPainter, tk: dict[str, str]) -> None:
+        """Dashed accent-colour outline of the mark being dragged (rectangle, ellipse or line)."""
+        p.setPen(QPen(QColor(tk["accent"]), 2, Qt.DashLine))
         if isinstance(self.tool, LineTool):
             if line := self.tool.current_line():
                 assert self.vp is not None
@@ -251,7 +260,7 @@ class Preview(QWidget):
             r = self.to_widget(cur.x, cur.y, cur.w, cur.h)
             p.drawEllipse(r) if self.tool.outline == "ellipse" else p.drawRect(r)
 
-    def _paint_selection(self, p: QPainter, tool: SelectTool) -> None:
+    def _paint_selection(self, p: QPainter, tool: SelectTool, tk: dict[str, str]) -> None:
         """Dashed outline around the selected mark (follows the mouse while it is being dragged)."""
         if tool.selected is None or tool.selected >= len(tool.marks):
             return
@@ -261,5 +270,5 @@ class Preview(QWidget):
         dx, dy = tool.drag_offset()
         pad = 4
         r = self.to_widget(b[0] + dx - pad, b[1] + dy - pad, b[2] + 2 * pad, b[3] + 2 * pad)
-        p.setPen(QPen(QColor("#2f80ed"), 2, Qt.DashLine))
+        p.setPen(QPen(QColor(tk["accent"]), 2, Qt.DashLine))
         p.drawRect(r)

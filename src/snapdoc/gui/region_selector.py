@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QWidget
 
 from snapdoc import capture
 from snapdoc.geometry import Rect, ScreenInfo, logical_to_physical, match_monitors
+from snapdoc.gui import theme
 from snapdoc.gui.qt_utils import pil_to_pixmap, qimage_to_pil
 
 MIN_SIZE = 5  # logical px; smaller drags are treated as accidental clicks
@@ -58,7 +59,7 @@ class RegionSelector(QWidget):
             r = self.sel.normalized()
             src = self.image_rect(r)
             p.drawPixmap(r, self.pm, QRect(src.x, src.y, src.w, src.h))
-            p.setPen(QPen(QColor("#2f80ed"), 2))
+            p.setPen(QPen(QColor(theme.current_tokens()["accent"]), 2))
             p.drawRect(r)
             label = f"{src.w} × {src.h}"  # real pixel size, not logical
             box = QRect(r.left(), max(0, r.top() - 24), 110, 22)
