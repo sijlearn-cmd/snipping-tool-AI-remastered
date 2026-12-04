@@ -25,6 +25,7 @@ from typing import ClassVar
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from snapdoc.imaging.registry import Registry, Serializable, Unknown
+from snapdoc.imaging.smooth import scaled, supersample_factor
 
 
 class Annotation(Serializable):
@@ -280,8 +281,11 @@ def draw_all(img: Image.Image, annotations: list[Annotation | Unknown]) -> Image
         base = img.copy()
     for a in known:
         base = a.apply(base)  # pixel changes (redaction) first, so marks drawn later stay visible
-    layer_img = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    k = supersample_factor(img.size)
+    layer_img = Image.new("RGBA", (img.width * k, img.height * k), (0, 0, 0, 0))
     layer = ImageDraw.Draw(layer_img)
     for a in known:
-        a.draw(layer)
+        (scaled(a, k) if k > 1 else a).draw(layer)
+    if k > 1:  # shrink with premultiplied alpha, so transparent black doesn't darken the edges
+        layer_img = layer_img.convert("RGBa").reduce(k).convert("RGBA")
     return Image.alpha_composite(base.convert("RGBA"), layer_img).convert("RGB")
