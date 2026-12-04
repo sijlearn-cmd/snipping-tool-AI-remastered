@@ -314,11 +314,19 @@ def test_copy_caption_puts_text_on_clipboard(window):
     assert QGuiApplication.clipboard().text() == "Click Save"
 
 
-def test_context_menu_has_copy_and_delete(window):
+def test_context_menu_has_copy_and_step_commands(window):
     window.step_flow.add_image(Image.new("RGB", (60, 40)), caption="x")
     panel = window.steps_panel
     menu = panel._build_menu(panel.list.visualItemRect(panel.list.item(0)).center())
-    assert [a.text() for a in menu.actions() if a.text()] == ["Copy image", "Copy caption", "Delete"]
+    assert [a.text() for a in menu.actions() if a.text()] == [
+        "Copy image",
+        "Copy caption",
+        "Duplicate",
+        "Replace image…",
+        "Move up",
+        "Move down",
+        "Delete",
+    ]
 
 
 def test_repeat_is_disabled_until_a_region_exists(window):
