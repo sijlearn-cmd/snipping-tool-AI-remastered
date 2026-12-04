@@ -1,7 +1,8 @@
-"""Light / dark / system colour theme for the app window (GUI only — exports never change).
+"""Light / dark / system design tokens for the app window (GUI only — exports never change).
 
-A theme is just a dict of colour *tokens* (window, panel, text, ...). One Qt stylesheet (QSS,
-Qt's version of CSS) is filled in from that dict, so adding a theme means adding one dict.
+A theme is a dict of colour *tokens* (window, panel, text, ...); radius, spacing and type size are
+token tables too. One Qt stylesheet (QSS, Qt's version of CSS) is filled in from them, so adding a
+theme means adding one dict. Values and their Fluent 2 names are in docs/UI_SPEC.md section 6.
 The choice is saved in QSettings and applied at start-up (gui/app.py).
 """
 
@@ -10,55 +11,118 @@ from __future__ import annotations
 from string import Template
 
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QFont, QGuiApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 THEMES = ("light", "dark", "system")  # the order the toolbar button cycles through
 SETTINGS_KEY = "theme"
 
+# Each token's comment names its Fluent 2 alias (@fluentui/tokens), see docs/UI_SPEC.md section 6.1.
 LIGHT = {
-    "window": "#f5f6f8",
-    "panel": "#ffffff",
-    "text": "#1f2328",
-    "muted": "#5f6670",
-    "accent": "#2f6fdb",
-    "border": "#d0d4da",
+    "window": "#f5f5f5",  # neutralBackground3
+    "panel": "#ffffff",  # neutralBackground1
+    "canvas": "#ebebeb",  # neutralBackground5
+    "hover": "#ebebeb",  # subtleBackgroundSelected
+    "pressed": "#e0e0e0",  # subtleBackgroundPressed
+    "text": "#242424",  # neutralForeground1
+    "muted": "#616161",  # neutralForeground3
+    "text_disabled": "#bdbdbd",  # neutralForegroundDisabled
+    "border": "#d1d1d1",  # neutralStroke1
+    "divider": "#e0e0e0",  # neutralStroke2
+    "border_strong": "#616161",  # neutralStrokeAccessible
+    "accent": "#0f6cbd",  # brandForeground1
+    "accent_fill": "#0f6cbd",  # brandBackground
+    "accent_fill_hover": "#115ea3",  # brandBackgroundHover
+    "accent_fill_pressed": "#0c3b5e",  # brandBackgroundPressed
+    "accent_subtle": "#ebf3fc",  # brandBackground2
+    "on_accent": "#ffffff",  # neutralForegroundOnBrand
+    "focus": "#000000",  # strokeFocus2
+    "success": "#0e700e",  # green shade10
+    "danger": "#bc2f32",  # red shade10
+    "warning": "#c43501",  # darkOrange shade10
+    "danger_subtle": "#fdf6f6",  # red tint60
 }
 DARK = {
-    "window": "#1e1f22",
-    "panel": "#2b2d31",
-    "text": "#e6e7e9",
-    "muted": "#a0a4ab",
-    "accent": "#5b9cff",
-    "border": "#44474d",
+    "window": "#1f1f1f",  # neutralBackground2
+    "panel": "#292929",  # neutralBackground1
+    "canvas": "#141414",  # neutralBackground3
+    "hover": "#383838",  # subtleBackgroundHover
+    "pressed": "#2e2e2e",  # subtleBackgroundPressed
+    "text": "#ffffff",  # neutralForeground1
+    "muted": "#adadad",  # neutralForeground3
+    "text_disabled": "#5c5c5c",  # neutralForegroundDisabled
+    "border": "#666666",  # neutralStroke1
+    "divider": "#525252",  # neutralStroke2
+    "border_strong": "#adadad",  # neutralStrokeAccessible
+    "accent": "#479ef5",  # brandForeground1
+    "accent_fill": "#115ea3",  # brandBackground
+    "accent_fill_hover": "#0f6cbd",  # brandBackgroundHover
+    "accent_fill_pressed": "#0c3b5e",  # brandBackgroundPressed
+    "accent_subtle": "#082338",  # brandBackground2
+    "on_accent": "#ffffff",  # neutralForegroundOnBrand
+    "focus": "#ffffff",  # strokeFocus2
+    "success": "#54b054",  # green tint30
+    "danger": "#e37d80",  # red tint30
+    "warning": "#e9835e",  # darkOrange tint30
+    "danger_subtle": "#3f1011",  # red shade40
 }
+
+RADIUS = {"control": 4, "overlay": 8}  # px: Windows 11 ControlCornerRadius / OverlayCornerRadius
+SPACING = {"xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24}  # px, 4 px grid
+TYPE_SCALE = {  # role -> (pixel size, font weight)
+    "caption": (12, 400),
+    "body": (14, 400),
+    "body_strong": (14, 600),
+    "subtitle": (20, 600),
+}
+FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"]
+ROLES = ("caption", "body_strong", "subtitle", "danger")  # values for a widget's `role` property
 
 # $name placeholders (not {name}) because QSS itself uses { } for its blocks.
 QSS = Template("""
 QWidget { background: $window; color: $text; }
-QToolTip { background: $panel; color: $text; border: 1px solid $border; }
+QWidget:disabled { color: $text_disabled; }
+QToolTip { background: $panel; color: $text; border: 1px solid $border;
+    border-radius: ${radius_control}px; }
 QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QComboBox, QListWidget, QListView,
-QAbstractItemView, QScrollArea, QGraphicsView, QGroupBox, QMenu {
-    background: $panel; color: $text; border: 1px solid $border; border-radius: 4px;
+QAbstractItemView, QScrollArea, QGraphicsView {
+    background: $panel; color: $text; border: 1px solid $border; border-radius: ${radius_control}px;
 }
-QGroupBox { margin-top: 1.2em; padding: 12px; border-radius: 8px; }  /* panel look: 12 px padding, 8 px corners */
-QGroupBox::title { subcontrol-origin: margin; left: 12px; color: $muted; }
-QAbstractItemView::item:selected, QMenu::item:selected { background: $accent; color: #ffffff; }
+QMenu, QGroupBox { background: $panel; color: $text; border: 1px solid $border;
+    border-radius: ${radius_overlay}px; }
+QGroupBox { margin-top: 1.2em; padding: ${space_m}px; }
+QGroupBox::title { subcontrol-origin: margin; left: ${space_m}px; color: $muted; }
+QAbstractItemView::item:selected, QMenu::item:selected { background: $accent_fill; color: $on_accent; }
+QAbstractItemView::item:hover:!selected { background: $hover; }
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {
-    border: 1px solid $accent;
+    border-bottom: 2px solid $accent;
 }
 QPushButton, QToolButton { background: $panel; color: $text; border: 1px solid $border;
-    border-radius: 4px; padding: 3px 8px; }
-QPushButton:hover, QToolButton:hover { border-color: $accent; }
-QPushButton:checked, QToolButton:checked { background: $accent; color: #ffffff; }
-QToolBar { background: $window; border: none; border-bottom: 1px solid $border; spacing: 4px; }
+    border-radius: ${radius_control}px; padding: 3px ${space_s}px; }
+QPushButton:hover, QToolButton:hover { background: $hover; }
+QPushButton:pressed, QToolButton:pressed { background: $pressed; }
+QPushButton:checked, QToolButton:checked { background: $accent_subtle; color: $accent;
+    border-color: $accent; }
+QPushButton[status="pass"]:checked { background: $panel; color: $success; border: 1px solid $success; }
+QPushButton[status="fail"]:checked { background: $panel; color: $danger; border: 1px solid $danger; }
+QPushButton[status="blocked"]:checked { background: $panel; color: $warning; border: 1px solid $warning; }
+QPushButton:disabled, QToolButton:disabled { background: $panel; color: $text_disabled;
+    border-color: $divider; }
+QPushButton:focus, QToolButton:focus { border: 2px solid $focus; }
+QToolBar { background: $window; border: none; border-bottom: 1px solid $divider; spacing: ${space_xs}px; }
 QStatusBar, QStatusBar QLabel { color: $muted; }
-QSplitter::handle { background: $border; }
+QSplitter::handle { background: $divider; }
 QCheckBox, QRadioButton, QLabel { background: transparent; }
-QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid $muted; border-radius: 3px;
+QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid $border_strong; border-radius: 3px;
     background: $panel; }
-QCheckBox::indicator:checked { background: $accent; border-color: $accent; }
+QCheckBox::indicator:checked { background: $accent_fill; border-color: $accent_fill; }
+QLabel[role="caption"] { font-size: 12px; font-weight: 400; color: $muted; }
+QLabel[role="body_strong"] { font-size: 14px; font-weight: 600; }
+QLabel[role="subtitle"] { font-size: 20px; font-weight: 600; }
+QLabel[role="danger"] { color: $danger; }
 """)
+
+_current: dict[str, str] = LIGHT
 
 
 def _system_is_dark() -> bool:
@@ -73,11 +137,34 @@ def tokens(name: str) -> dict[str, str]:
 
 
 def stylesheet(name: str) -> str:
-    return QSS.substitute(tokens(name))
+    values = {f"radius_{k}": str(v) for k, v in RADIUS.items()}
+    values.update({f"space_{k}": str(v) for k, v in SPACING.items()})
+    return QSS.substitute({**tokens(name), **values})
+
+
+def current_tokens() -> dict[str, str]:
+    """The colour tokens of the theme applied last (later cards read their colours from here)."""
+    return _current
+
+
+def set_role(widget: QWidget, role: str) -> None:
+    """Give a widget a text role (caption, body_strong, ...) and re-apply the style sheet at once."""
+    if role not in ROLES:
+        raise ValueError(f"unknown role {role!r}; expected one of {ROLES}")
+    widget.setProperty("role", role)
+    style = widget.style()
+    style.unpolish(widget)
+    style.polish(widget)
 
 
 def apply_theme(app: QApplication, name: str) -> None:
+    global _current
     app.setStyle("Fusion")  # the same base look on every OS, so the stylesheet looks the same too
+    font = QFont()
+    font.setFamilies(FONT_FAMILIES)
+    font.setPixelSize(TYPE_SCALE["body"][0])
+    app.setFont(font)
+    _current = tokens(name)
     app.setStyleSheet(stylesheet(name))
 
 

@@ -71,3 +71,25 @@ class RecentColours:
 
     def __len__(self) -> int:
         return len(self._items)
+
+
+def _linear(channel: int) -> float:
+    c = channel / 255
+    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _luminance(color: str) -> float:
+    c = normalise(color)
+    r, g, b = (_linear(int(c[i : i + 2], 16)) for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG 2.x contrast ratio (1.0 to 21.0) between two #rrggbb colours; order doesn't matter.
+
+    Uses the "relative luminance" formula from https://www.w3.org/TR/WCAG21/#dfn-relative-luminance.
+    Raises ValueError for anything that isn't #rrggbb.
+    """
+    la, lb = _luminance(a), _luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
