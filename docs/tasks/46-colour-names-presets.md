@@ -4,7 +4,7 @@
 called and which widths to offer. Keeping that as plain data outside `gui/` makes it testable without Qt
 (design rule: only `gui/` imports Qt).
 
-**Status:** todo  ·  **Role:** backend  ·  **Size:** S  ·  **Depends on:** 40 (same file)  ·  **Roadmap item:** UI revamp
+**Status:** done  ·  **Role:** backend  ·  **Size:** S  ·  **Depends on:** 40 (same file)  ·  **Roadmap item:** UI revamp
 
 **Story:** As a colour-blind tester, I want every colour swatch to say its name, so that I know which
 colour I'm picking without relying on how it looks.
@@ -12,13 +12,13 @@ colour I'm picking without relying on how it looks.
 Design: [UI_SPEC §8](../UI_SPEC.md#8-spec-e-colour-and-width-picker) (palette table and rules).
 
 ## Acceptance criteria
-- [ ] Given `PALETTE` and `HIGHLIGHT_PALETTE`, then their hex values and order are unchanged, and `COLOUR_NAMES` names every entry exactly as UI_SPEC §8's table ("Red" … "White", "Highlight yellow" … "Highlight blue")
-- [ ] Given `colour_name("#E53935")`, then it returns "Red"; a colour not in a palette returns its upper-case hex ("#123ABC"); an invalid colour raises `ValueError`
-- [ ] Given `palette_for(tool_id)`, then "highlight" gives `HIGHLIGHT_PALETTE`; "box", "ellipse", "line", "arrow", "badge", "text" give `PALETTE`; "select", "redact", "crop" and unknown ids give `()`
-- [ ] Given `uses_width(tool_id)`, then it is True only for "box", "ellipse", "line", "arrow"
-- [ ] Given `WIDTH_PRESETS`, then it is `(("Thin", 2), ("Medium", 4), ("Thick", 6), ("Extra thick", 10))`; `width_label(4)` is "Medium" and `width_label(7)` is "7 px"
-- [ ] Given `snapdoc.colours`, then it still imports nothing from Qt (`tests/test_architecture.py` passes)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given `PALETTE` and `HIGHLIGHT_PALETTE`, then their hex values and order are unchanged, and `COLOUR_NAMES` names every entry exactly as UI_SPEC §8's table ("Red" … "White", "Highlight yellow" … "Highlight blue")
+- [x] Given `colour_name("#E53935")`, then it returns "Red"; a colour not in a palette returns its upper-case hex ("#123ABC"); an invalid colour raises `ValueError`
+- [x] Given `palette_for(tool_id)`, then "highlight" gives `HIGHLIGHT_PALETTE`; "box", "ellipse", "line", "arrow", "badge", "text" give `PALETTE`; "select", "redact", "crop" and unknown ids give `()`
+- [x] Given `uses_width(tool_id)`, then it is True only for "box", "ellipse", "line", "arrow"
+- [x] Given `WIDTH_PRESETS`, then it is `(("Thin", 2), ("Medium", 4), ("Thick", 6), ("Extra thick", 10))`; `width_label(4)` is "Medium" and `width_label(7)` is "7 px"
+- [x] Given `snapdoc.colours`, then it still imports nothing from Qt (`tests/test_architecture.py` passes)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_SPEC.md (§8 only)
