@@ -101,7 +101,14 @@ file. 42 gives the step commands a new home *before* 43 removes them from the to
 missing. 46 adds the colour data before 47 builds the pop-over on it. 49's guard test comes last because it
 only passes once every card has removed its hard-coded colours. Cards 40-49 leave the docs to 50, so parallel
 PRs never conflict in USER_GUIDE.md or CLAUDE.md.
+Note: bug card 40 (smooth marks, done) uses the same number as revamp card 40 (design tokens); use the file
+name to tell them apart (`40-smooth-marks.md` vs `40-design-tokens.md`).
 Parallel waves (no shared files inside a wave): **40, 41** → **42, 45, 46, 48** → **43, 47** → **44, 49** → **50**.
+
+### Bugs
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [x] done | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
 
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.

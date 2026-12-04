@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Smooth marks:** lines, arrows, ellipses, click markers and badges now have anti-aliased (smooth) edges in the preview, clipboard and every export; boxes and highlights stay crisp.
 - **JSON export:** export a report as a `.json` file plus an `images/` folder, for scripts and other tools to read (format: ADR 0002, schema version 1). Marks are counted, never written out, and no host name, user name or file paths are included.
 - **Export JSON button:** a "JSON" button after Markdown in the toolbar saves the run as a `.json` file plus an `images/` folder, for scripts and test-management tools. The User Guide now lists all five export formats.
 - **snapdoc-report --format:** the folder-to-report command now accepts `--format docx|pdf|html|md|json` (every exporter); `--pdf` still works and cannot be combined with `--format`.

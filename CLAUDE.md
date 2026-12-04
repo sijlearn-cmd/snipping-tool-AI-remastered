@@ -73,6 +73,7 @@ Gotchas:
   inline. Small inline greys (`#777`/`#888` in step_editor/step_list) read fine in both themes.
 - Redact marks change the screenshot's pixels, so annotations may define `apply(img)`; `draw_all` runs those first.
   Toolbar icons need `ActionSpec.icon`; `env_info` never reads the host name (privacy).
+- Marks are anti-aliased by supersampling in `draw_all` (`imaging/smooth.py`): numeric size/position fields must be in `GEOMETRY_FIELDS` or the test fails.
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
 
 ## Playbook settings

@@ -122,7 +122,11 @@ def test_arrow_head_points_where_drag_ended(step, start, end):
     img = render_step(step)
     ex, ey = end
     dx, dy = (start[0] > ex) - (start[0] < ex), (start[1] > ey) - (start[1] < ey)  # step back towards start
-    assert img.getpixel((ex + dx, ey + dy)) == (255, 0, 0)  # tip coloured
+    assert img.getpixel((ex + 3 * dx, ey + 3 * dy)) == (
+        255,
+        0,
+        0,
+    )  # near the tip coloured (the very point is smoothed)
     assert img.getpixel((ex - 3 * dx, ey - 3 * dy)) == (255, 255, 255)  # nothing past the tip
     # the head is wider than the shaft
     hx, hy = ex + 12 * dx, ey + 12 * dy
