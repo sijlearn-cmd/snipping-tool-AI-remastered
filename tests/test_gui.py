@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtWidgets import QFileDialog, QMessageBox, QToolBar, QWidget
 
 from snapdoc import capture, session
 from snapdoc.geometry import MonitorInfo
@@ -122,10 +122,11 @@ def test_drag_reorder_updates_document(window):
 
 
 def test_watermark_toggle_syncs_form(window):
-    window.actions["watermark"].setChecked(True)
-    assert window.settings_panel.f_wm_on.isChecked() and window.doc.settings.watermark_on
+    window.settings_panel.f_wm_on.setChecked(True)  # the toolbar switch is gone; the form is the only one
+    assert window.doc.settings.watermark_on
     assert window.editor.preview.wm == window.doc.settings.watermark_text
-    assert window.actions["watermark"].text() == "Watermark: ON"
+    window.settings_panel.f_wm_on.setChecked(False)
+    assert window.editor.preview.wm is None
 
 
 def test_template_choice_is_saved(qtbot, window):
@@ -166,7 +167,7 @@ def test_json_format_registered():
     assert ids.index("export_json") == ids.index("export_md") + 1
     spec = mw.MAIN_TOOLBAR[ids.index("export_json")]
     assert spec.text == "JSON" and spec.icon == "json"
-    assert spec.tip == "Export .json plus images folder"
+    assert spec.tip == "JSON: export .json plus an images folder"
 
 
 def test_export_json_writes_file(monkeypatch, tmp_path, window):
@@ -265,17 +266,137 @@ def test_apply_theme_sets_stylesheet(qapp):
     qapp.setStyleSheet("")
 
 
-def test_theme_button_cycles_and_is_remembered(qapp, window, qsettings):
+def test_more_menu_theme_items(qapp, window, qsettings):
     from snapdoc.gui import theme
 
     qsettings.setValue("theme", "light")
-    window.actions["theme"].trigger()
-    assert window.actions["theme"].text() == "Theme: Dark"
+    more = window.actions["more"].menu()
+    assert [a.text() for a in more.actions() if not a.isSeparator()] == [
+        "New session",
+        "Open session…",
+        "Theme",
+    ]
+    items = {a.text(): a for a in window.theme_menu.actions()}
+    assert list(items) == ["Light", "Dark", "System"]
+    assert all(a.isCheckable() for a in items.values())
+    window.theme_menu.actions()[0].setChecked(True)
+    items["Dark"].trigger()
     assert theme.saved_theme(qsettings) == "dark"
+    assert items["Dark"].isChecked() and not items["Light"].isChecked()
     assert theme.DARK["window"] in qapp.styleSheet()
-    window.actions["theme"].trigger()
+    assert theme.current_tokens() == theme.DARK
+    items["System"].trigger()
     assert theme.saved_theme(qsettings) == "system"
     qapp.setStyleSheet("")
+
+
+def test_theme_checked_item_follows_saved_choice(qtbot, tmp_path, qsettings):
+    qsettings.setValue("theme", "dark")
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    assert [a.isChecked() for a in w.theme_menu.actions()] == [False, True, False]
+
+
+def test_toolbar_fits_1024_px(qapp, window):
+    from PySide6.QtWidgets import QToolBar
+
+    from snapdoc.gui import theme
+
+    theme.apply_theme(qapp, "light")  # padding comes from the style sheet
+    try:
+        window.resize(1024, 700)
+        window.show()
+        qapp.processEvents()
+        bar = window.findChild(QToolBar)
+        ext = bar.findChild(QWidget, "qt_toolbar_ext_button")
+        assert ext is None or not ext.isVisible()
+    finally:
+        qapp.setStyleSheet("")
+
+
+def test_toolbar_order_and_labels(window):
+    from PySide6.QtWidgets import QToolBar, QToolButton
+
+    bar = window.findChild(QToolBar)
+    names = []
+    for a in bar.actions():
+        w = bar.widgetForAction(a)
+        if a.isSeparator():
+            names.append("|")
+        elif w is not None and w.objectName() == "toolbar_spacer":
+            names.append("<>")
+        else:
+            names.append(a.objectName())
+    assert names == [
+        "capture_region", "capture_full", "capture_window", "capture_repeat", "record",
+        "capture_options", "|", "import", "<>",
+        "export_docx", "export_pdf", "export_html", "export_md", "export_json", "|", "more",
+    ]  # fmt: skip
+    for a in bar.actions():
+        button = bar.widgetForAction(a)
+        if isinstance(button, QToolButton):
+            icon_only = a.objectName() == "more"
+            style = button.toolButtonStyle()
+            assert (style == Qt.ToolButtonStyle.ToolButtonIconOnly) == icon_only, a.objectName()
+    assert bar.iconSize().width() == 20
+
+
+def test_capture_options_label_and_values(window):
+    opts = window.actions["capture_options"]
+    assert opts.text() == "No delay"
+    window.delay.setValue(3)
+    assert opts.text() == "Delay 3 s"
+    window.delay.setValue(0)
+    assert opts.text() == "No delay"
+    menu_widgets = [a.defaultWidget() for a in opts.menu().actions() if hasattr(a, "defaultWidget")]
+    assert window.delay in menu_widgets and window.monitor in menu_widgets
+    assert (window.delay.minimum(), window.delay.maximum()) == (0, 10)
+    assert window.monitor.itemText(0) == "All screens"
+    window.delay.setValue(4)
+    assert window.capture_flow.delay_s() == 4  # a capture reads the same widgets
+    assert window.capture_flow.monitor() == window.monitor.currentData()
+
+
+def test_record_button_shows_recording_state(window, monkeypatch):
+    monkeypatch.setattr(window.recorder_flow, "start", lambda: None)  # no real mouse hook here
+    monkeypatch.setattr(window.recorder_flow, "stop", lambda: None)
+    rec = window.actions["record"]
+    button = window.findChild(QToolBar).widgetForAction(rec)
+    assert rec.text() == "Record" and button.property("recording") in (None, "false")
+    rec.setChecked(True)
+    assert rec.text() == "Recording" and button.property("recording") == "true"
+    rec.setChecked(False)
+    assert rec.text() == "Record" and button.property("recording") == "false"
+
+
+def test_removed_buttons_are_gone(window):
+    for gone in (
+        "move_up",
+        "move_down",
+        "delete",
+        "duplicate",
+        "replace_image",
+        "auto_fit",
+        "watermark",
+        "theme",
+    ):
+        assert gone not in window.actions, gone
+
+
+def test_toolbar_tooltips_focus_and_unique_icons(window):
+    from PySide6.QtWidgets import QToolBar, QToolButton
+
+    bar = window.findChild(QToolBar)
+    for a in bar.actions():
+        button = bar.widgetForAction(a)
+        if isinstance(button, QToolButton):
+            assert button.focusPolicy() == Qt.FocusPolicy.TabFocus, a.objectName()
+            assert ": " in a.toolTip(), a.objectName()
+    for spec in mw.MAIN_TOOLBAR:
+        if spec.shortcut:
+            assert f"({spec.shortcut})" in spec.tip
+    icons_used = [s.icon for s in mw.MAIN_TOOLBAR]
+    assert len(set(icons_used)) == len(icons_used)
 
 
 def test_every_toolbar_button_has_an_icon(window):
@@ -497,13 +618,13 @@ def test_duplicate_and_replace_actions(window, tmp_path, monkeypatch):
 
     window.step_flow.add_image(Image.new("RGB", (50, 50)), caption="first")
     window.steps_panel.list.setCurrentRow(0)
-    window.actions["duplicate"].trigger()
+    window.steps_panel.duplicateRequested.emit()
     assert [s.caption for s in window.doc.steps] == ["first", "first"]
     assert window.step_flow.current_step().id == window.doc.steps[1].id
     png = tmp_path / "new.png"
     Image.new("RGB", (20, 20), "red").save(png)
     monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(png), ""))
-    window.actions["replace_image"].trigger()
+    window.steps_panel.replaceRequested.emit()
     assert Image.open(window.doc.steps[1].image_path).size == (20, 20)
     assert window.doc.steps[1].caption == "first"
 
@@ -527,7 +648,7 @@ def test_auto_fit_sets_resize_only_on_wide_steps(window, monkeypatch):
         return 1280, True
 
     monkeypatch.setattr(QInputDialog, "getInt", fake_get_int)
-    window.actions["auto_fit"].trigger()
+    window.steps_panel.autoFitRequested.emit()
     assert seen["default"] == 1280
     assert wide.operations == [Resize(max_width=1280)]
     assert narrow.operations == []
@@ -546,7 +667,7 @@ def test_auto_fit_cancel_changes_nothing(window, monkeypatch):
 
     window.step_flow.add_image(Image.new("RGB", (2000, 100)))
     monkeypatch.setattr(QInputDialog, "getInt", lambda *a, **k: (640, False))
-    window.actions["auto_fit"].trigger()
+    window.steps_panel.autoFitRequested.emit()
     assert window.doc.steps[0].operations == []
 
 

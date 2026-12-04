@@ -3,7 +3,7 @@
 **Why:** The main toolbar has 24 items (~1,900 px), so at 1280 px wide Export, New, Open and Theme fall into
 Qt's hidden "»" menu. Competitors show far fewer top-level commands and keep rare ones one click away (UI_SPEC §2-3).
 
-**Status:** todo  ·  **Role:** frontend  ·  **Size:** M  ·  **Depends on:** 40, 41, 42  ·  **Roadmap item:** UI revamp
+**Status:** done  ·  **Role:** frontend  ·  **Size:** M  ·  **Depends on:** 40, 41, 42  ·  **Roadmap item:** UI revamp
 
 **Story:** As a tester, I want a short, grouped toolbar with the capture commands first, so that I find
 what I need without scanning two dozen buttons.
@@ -11,17 +11,17 @@ what I need without scanning two dozen buttons.
 Design: [UI_SPEC §4](../UI_SPEC.md#4-spec-a-command-bar-main-toolbar) and [ADR 0003](../adr/0003-ui-design-system.md); picture: [mockup](../design/ui-revamp-light.png) (top bar).
 
 ## Acceptance criteria
-- [ ] Given the main window resized to 1024 px wide, when shown, then no toolbar action is hidden (the toolbar's extension button `qt_toolbar_ext_button` is not visible)
-- [ ] Given the toolbar, then from the left it reads: Region, Full screen, Window, Repeat, Record, capture options │ Import, then a spacer, then the export buttons and ⋯ at the right edge; text sits beside 20 px icons; only ⋯ is icon-only
-- [ ] Given ⋯ is clicked, then a menu shows New session, Open session…, ─, Theme ▸ with Light / Dark / System as radio items (the current one checked); picking one applies it at once, re-tints the icons and is remembered in QSettings `theme`
-- [ ] Given the capture-options button, then its text is "No delay" or "Delay N s"; its menu holds the delay spin box (0-10 s) and the screen list (All screens, Screen 1…, default as today); a capture uses the chosen values
-- [ ] Given the toolbar, then it has no Up, Down, Delete, Duplicate, Replace, Auto-fit, Watermark or Theme button; the watermark switch in the settings panel still turns the preview watermark on and off
-- [ ] Given Record is turned on (click or F8), then the button is checked, reads "Recording" and has the `danger_subtle` look (property `recording="true"`); off, it reads "Record"
-- [ ] Given every toolbar button, then its tooltip reads "Name: what it does (Key)" where a key exists, its focus policy is `Qt.TabFocus`, and no two buttons share an icon
-- [ ] Given F8, F9, F10, Shift+F10, F11, then they work as before
-- [ ] Given `build_toolbar` called without an icon colour, then icons use `theme.current_tokens()["text"]`, not `#888888`
-- [ ] Given the tests that used `actions["theme"]`, `["watermark"]`, `["duplicate"]`, `["auto_fit"]`, `["replace_image"]`, then they now drive the new places (⋯ menu, settings panel, step-list header from card 42) and pass
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the main window resized to 1024 px wide, when shown, then no toolbar action is hidden (the toolbar's extension button `qt_toolbar_ext_button` is not visible)
+- [x] Given the toolbar, then from the left it reads: Region, Full screen, Window, Repeat, Record, capture options │ Import, then a spacer, then the export buttons and ⋯ at the right edge; text sits beside 20 px icons; only ⋯ is icon-only
+- [x] Given ⋯ is clicked, then a menu shows New session, Open session…, ─, Theme ▸ with Light / Dark / System as radio items (the current one checked); picking one applies it at once, re-tints the icons and is remembered in QSettings `theme`
+- [x] Given the capture-options button, then its text is "No delay" or "Delay N s"; its menu holds the delay spin box (0-10 s) and the screen list (All screens, Screen 1…, default as today); a capture uses the chosen values
+- [x] Given the toolbar, then it has no Up, Down, Delete, Duplicate, Replace, Auto-fit, Watermark or Theme button; the watermark switch in the settings panel still turns the preview watermark on and off
+- [x] Given Record is turned on (click or F8), then the button is checked, reads "Recording" and has the `danger_subtle` look (property `recording="true"`); off, it reads "Record"
+- [x] Given every toolbar button, then its tooltip reads "Name: what it does (Key)" where a key exists, its focus policy is `Qt.TabFocus`, and no two buttons share an icon
+- [x] Given F8, F9, F10, Shift+F10, F11, then they work as before
+- [x] Given `build_toolbar` called without an icon colour, then icons use `theme.current_tokens()["text"]`, not `#888888`
+- [x] Given the tests that used `actions["theme"]`, `["watermark"]`, `["duplicate"]`, `["auto_fit"]`, `["replace_image"]`, then they now drive the new places (⋯ menu, settings panel, step-list header from card 42) and pass
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/adr/0003-ui-design-system.md, docs/UI_SPEC.md (§4 only)

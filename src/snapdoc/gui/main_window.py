@@ -20,12 +20,13 @@ from pathlib import Path
 
 from PIL import Image
 from PySide6.QtCore import QSettings, QSize, Qt
-from PySide6.QtWidgets import QComboBox, QMainWindow, QSpinBox, QSplitter, QToolBar
+from PySide6.QtGui import QActionGroup
+from PySide6.QtWidgets import QApplication, QComboBox, QMainWindow, QSpinBox, QSplitter, QToolBar
 
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
-from snapdoc.gui import theme
+from snapdoc.gui import icons, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import run_export
@@ -37,45 +38,87 @@ from snapdoc.gui.step_flow import StepFlow
 from snapdoc.gui.step_list import StepListPanel
 
 MAIN_TOOLBAR = [
-    ActionSpec("capture_full", "Full Screen", "Capture the whole screen (F9)", icon="capture-full"),
-    ActionSpec("capture_region", "Region", "Capture part of the screen (F10)", icon="capture-region"),
+    ActionSpec(
+        "capture_region",
+        "Region",
+        "Region: capture part of the screen (F10)",
+        icon="capture-region",
+        group="capture",
+    ),
+    ActionSpec(
+        "capture_full",
+        "Full screen",
+        "Full screen: capture the whole screen (F9)",
+        icon="capture-full",
+        group="capture",
+    ),
+    ActionSpec(
+        "capture_window",
+        "Window",
+        "Window: capture the front window (F11, Windows)",
+        icon="capture-window",
+        group="capture",
+    ),
     ActionSpec(
         "capture_repeat",
         "Repeat",
-        "Capture the same area as the last region again (Shift+F10)",
+        "Repeat: capture the same area as the last region again (Shift+F10)",
         icon="repeat",
+        group="capture",
     ),
-    ActionSpec("capture_window", "Window", "Capture the front window (F11, Windows)", icon="capture-window"),
     ActionSpec(
         "record",
         "Record",
-        "Capture every click as a step (F8 to start/stop)",
+        "Record: capture every click as a step (F8 to start or stop)",
         icon="record",
         checkable=True,
-    ),
-    ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
-    ActionSpec("duplicate", "Duplicate", "Copy the selected step just below it", icon="duplicate"),
-    ActionSpec(
-        "replace_image", "Replace", "Replace the selected step's screenshot from a file", icon="replace"
+        group="capture",
     ),
     ActionSpec(
-        "auto_fit",
-        "Auto-fit",
-        "Shrink every screenshot wider than a chosen width (originals are kept)",
-        icon="auto-fit",
+        "capture_options",
+        "No delay",
+        "Capture options: delay before a capture and which screen Full screen uses",
+        icon="capture-options",
+        group="capture",
+        menu=("delay", "monitor"),
     ),
-    ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
-    ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),
-    ActionSpec("delete", "Delete", "Remove selected step(s) (Del)", icon="delete"),
-    ActionSpec("watermark", "Watermark: OFF", icon="watermark", checkable=True, separator_before=True),
-    ActionSpec("export_docx", "Word", "Export a Word report", icon="word", separator_before=True),
-    ActionSpec("export_pdf", "PDF", "Export a PDF report", icon="pdf"),
-    ActionSpec("export_html", "HTML", "Export one web page", icon="html"),
-    ActionSpec("export_md", "Markdown", "Export .md plus images folder", icon="markdown"),
-    ActionSpec("export_json", "JSON", "Export .json plus images folder", icon="json"),
-    ActionSpec("new_session", "New", "Start a new session", icon="new", separator_before=True),
-    ActionSpec("open_session", "Open", "Open a saved session", icon="open"),
-    ActionSpec("theme", "Theme", "Switch Light / Dark / System", icon="theme", separator_before=True),
+    ActionSpec("import", "Import", "Import: add existing screenshots", icon="import", group="add"),
+    ActionSpec(
+        "export_docx", "Word", "Word: export a Word report", icon="word", group="export", align_right=True
+    ),
+    ActionSpec("export_pdf", "PDF", "PDF: export a PDF report", icon="pdf", group="export", align_right=True),
+    ActionSpec(
+        "export_html", "HTML", "HTML: export one web page", icon="html", group="export", align_right=True
+    ),
+    ActionSpec(
+        "export_md",
+        "Markdown",
+        "Markdown: export .md plus an images folder",
+        icon="markdown",
+        group="export",
+        align_right=True,
+    ),
+    ActionSpec(
+        "export_json",
+        "JSON",
+        "JSON: export .json plus an images folder",
+        icon="json",
+        group="export",
+        align_right=True,
+    ),
+    ActionSpec(
+        "more",
+        "More",
+        "More: new or open a session, change the theme",
+        icon="more",
+        group="more",
+        align_right=True,
+        text_beside=False,
+        menu=("new_session", "open_session", "-"),
+    ),
+    # the next two live in the "more" menu, not on the bar
+    ActionSpec("new_session", "New session", "New session: start a new session", icon="new"),
+    ActionSpec("open_session", "Open session…", "Open session: open a saved session", icon="open"),
 ]
 
 
@@ -123,13 +166,6 @@ class MainWindow(QMainWindow):
             "capture_window": lambda: self.capture_flow.start("window"),
             "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
             "import": lambda: self.step_flow.import_images(),
-            "duplicate": lambda: self.step_flow.duplicate_selected(),
-            "replace_image": lambda: self.step_flow.replace_selected_image(),
-            "auto_fit": lambda: self.step_flow.auto_fit(),
-            "move_up": lambda: self.move_selected(-1),
-            "move_down": lambda: self.move_selected(1),
-            "delete": self.steps_panel_delete,
-            "watermark": self._on_watermark_toggled,
             "export_docx": lambda: self.export("docx"),
             "export_pdf": lambda: self.export("pdf"),
             "export_html": lambda: self.export("html"),
@@ -137,7 +173,6 @@ class MainWindow(QMainWindow):
             "export_json": lambda: self.export("json"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
-            "theme": self._cycle_theme,
         }
 
     def _build_capture_controls(self):
@@ -146,6 +181,7 @@ class MainWindow(QMainWindow):
         self.delay.setSuffix(" s")
         self.delay.setPrefix("Delay ")
         self.delay.setToolTip("Wait before capturing (e.g. to open a menu)")
+        self.delay.valueChanged.connect(self._update_delay_label)
         self.monitor = QComboBox()
         self.monitor.addItem("All screens", 0)
         for i in range(1, capture.monitor_count() + 1):
@@ -157,25 +193,70 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self):
         tb = QToolBar("Main")
         tb.setMovable(False)
-        tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        tb.setIconSize(QSize(28, 28))
+        tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        tb.setIconSize(QSize(20, 20))
         self.addToolBar(tb)
         self.actions = build_toolbar(
-            tb, self, MAIN_TOOLBAR, self._handlers(), {"capture_window": self.delay}, self._icon_color()
+            tb,
+            self,
+            MAIN_TOOLBAR,
+            self._handlers(),
+            {"delay": self.delay, "monitor": self.monitor},
+            self._icon_color(),
         )
-        tb.insertWidget(self.actions["import"], self.monitor)
+        self._build_theme_menu()
         repeat = self.actions["capture_repeat"]
         repeat.setEnabled(self.capture_flow.last_region() is not None)
         self.capture_flow.region_remembered.connect(lambda: repeat.setEnabled(True))
-        self.actions["theme"].setText(theme.label(theme.saved_theme(self.qs)))
+        self.record_button = tb.widgetForAction(self.actions["record"])
+        self.record_button.setProperty("recording", "false")
+        self.actions["record"].toggled.connect(self._on_record_toggled)
         self.recorder_flow.toggled.connect(self.actions["record"].setChecked)  # F8 and refusals
+        self._style_record_button()
+
+    def _build_theme_menu(self) -> None:
+        """Theme > Light / Dark / System radio items, built from theme.THEMES, inside the More menu."""
+        self.theme_menu = self.actions["more"].menu().addMenu("Theme")
+        self.theme_menu.menuAction().setIcon(icons.icon("theme", self._icon_color()))
+        group = QActionGroup(self.theme_menu)
+        current = theme.saved_theme(self.qs)
+        for name in theme.THEMES:
+            a = self.theme_menu.addAction(name.capitalize())
+            a.setCheckable(True)
+            a.setActionGroup(group)
+            a.setChecked(name == current)
+            a.toggled.connect(lambda on, n=name: self._set_theme(n) if on else None)
 
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]
 
-    def _cycle_theme(self) -> None:
-        self.actions["theme"].setText(theme.cycle_theme(self.qs))
+    def _set_theme(self, name: str) -> None:
+        self.qs.setValue(theme.SETTINGS_KEY, name)
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            theme.apply_theme(app, name)
         retint(self.actions, MAIN_TOOLBAR, self._icon_color())
+        self.theme_menu.menuAction().setIcon(icons.icon("theme", self._icon_color()))
+        self._style_record_button()
+
+    def _update_delay_label(self, seconds: int) -> None:
+        self.actions["capture_options"].setText(f"Delay {seconds} s" if seconds else "No delay")
+
+    def _on_record_toggled(self, on: bool) -> None:
+        self.actions["record"].setText("Recording" if on else "Record")
+        self.record_button.setProperty("recording", "true" if on else "false")
+        self._style_record_button()
+
+    def _style_record_button(self) -> None:
+        """The recording look (danger_subtle); a widget style sheet because it follows the current theme."""
+        t = theme.current_tokens()
+        self.record_button.setStyleSheet(
+            f'QToolButton[recording="true"] {{ background: {t["danger_subtle"]}; color: {t["danger"]};'
+            f" border: 1px solid {t['danger']}; }}"
+        )
+        style = self.record_button.style()
+        style.unpolish(self.record_button)
+        style.polish(self.record_button)
 
     def _build_body(self):
         self.steps_panel = StepListPanel()
@@ -205,14 +286,8 @@ class MainWindow(QMainWindow):
         self.steps_panel.request_delete()
 
     # ---------- settings ----------
-    def _on_watermark_toggled(self, on: bool) -> None:
-        self.actions["watermark"].setText(f"Watermark: {'ON' if on else 'OFF'}")
-        self.settings_panel.set_watermark_on(on)
-
     def _on_settings_changed(self) -> None:
         s = self.doc.settings
-        if self.actions["watermark"].isChecked() != s.watermark_on:
-            self.actions["watermark"].setChecked(s.watermark_on)
         self.editor.set_watermark(s.watermark_text if s.watermark_on else None)
         self.update_title()
         self.schedule_save()
