@@ -24,5 +24,9 @@
       "Bash(git push * main)",
       "Bash(git push origin HEAD:main*)"
     ]
+  },
+  "autoCompactEnabled": false,
+  "env": {
+    "DISABLE_AUTO_COMPACT": "1"
   }
 }
