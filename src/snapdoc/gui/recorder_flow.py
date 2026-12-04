@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QLabel, QMessageBox
 
 from snapdoc import APP_NAME, capture, recorder, window_info
 from snapdoc.geometry import MonitorInfo, Rect
+from snapdoc.gui.theme import set_role
 from snapdoc.imaging.annotations import ClickMarker
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ class RecorderFlow(QObject):
         self._bridge.clicked.connect(self._on_click)
         self._bridge.toggle.connect(self.toggle)
         self.indicator = QLabel()
-        self.indicator.setStyleSheet("color: #d32f2f; font-weight: bold;")
+        set_role(self.indicator, "danger")
         self.indicator.hide()
         window.statusBar().addPermanentWidget(self.indicator)
 
