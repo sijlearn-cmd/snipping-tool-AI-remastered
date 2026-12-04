@@ -86,6 +86,5 @@ def test_toolbar_icons_are_unique(qtbot, tmp_path):
     by_id = {s.id: s.icon for s in mw.MAIN_TOOLBAR}
     assert by_id["capture_repeat"] == "repeat"
     assert by_id["record"] == "record"
-    assert by_id["duplicate"] == "duplicate"
-    assert by_id["replace_image"] == "replace"
-    assert by_id["auto_fit"] == "auto-fit"
+    assert by_id["capture_options"] == "capture-options"
+    assert by_id["more"] == "more"

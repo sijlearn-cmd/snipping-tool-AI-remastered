@@ -2,7 +2,8 @@
 
 Each button is one ActionSpec line; `build_toolbar` turns the list into Qt actions
 and connects each to the handler with the same id. To add a button:
-1. add an ActionSpec to MAIN_TOOLBAR (main_window.py) with a new id,
+1. add an ActionSpec to MAIN_TOOLBAR (main_window.py) with a new id (`group` decides where separators
+   go; `menu` turns it into a drop-down of other spec ids),
 2. add a method and map the id to it in MainWindow._handlers().
 """
 
@@ -11,21 +12,41 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QToolBar, QWidget
+from PySide6.QtWidgets import QMenu, QSizePolicy, QToolBar, QToolButton, QWidget, QWidgetAction
 
-from snapdoc.gui import icons
+from snapdoc.gui import icons, theme
 
 
 @dataclass(frozen=True)
 class ActionSpec:
     id: str
     text: str
-    tip: str = ""
+    tip: str = ""  # "Name: what it does (Key)"
     shortcut: str = ""
     checkable: bool = False
-    separator_before: bool = False
     icon: str = ""  # a name from gui/icons.py
+    group: str = ""  # a separator goes in wherever the group changes
+    align_right: bool = False  # this and every later button sit at the right edge
+    text_beside: bool = True  # False = icon only (the tooltip is then the only label)
+    menu: tuple[str, ...] = ()  # ids of other specs (or widgets) shown in a drop-down; "-" = separator
+
+
+def _menu_for(
+    spec: ActionSpec, owner: QWidget, made: dict[str, QAction], widgets: dict[str, QWidget]
+) -> QMenu:
+    menu = QMenu(owner)
+    for item in spec.menu:
+        if item == "-":
+            menu.addSeparator()
+        elif item in widgets:
+            wa = QWidgetAction(menu)
+            wa.setDefaultWidget(widgets[item])
+            menu.addAction(wa)
+        else:
+            menu.addAction(made[item])
+    return menu
 
 
 def build_toolbar(
@@ -36,27 +57,56 @@ def build_toolbar(
     widgets: dict[str, QWidget] | None = None,
     icon_color: str = "",
 ) -> dict[str, QAction]:
-    """Create one QAction per spec. `widgets` puts extra widgets (e.g. a spin box) after an action id."""
+    """Create one QAction per spec. A spec named in another spec's `menu` goes into that drop-down
+    instead of the bar; a `widgets` entry named in a `menu` is placed there in a QWidgetAction."""
+    widgets = widgets or {}
+    color = icon_color or theme.current_tokens()["text"]
+    in_menu = {item for spec in specs for item in spec.menu}
     actions: dict[str, QAction] = {}
     for spec in specs:
-        if spec.separator_before:
-            toolbar.addSeparator()
         a = QAction(spec.text, owner)
         a.setObjectName(spec.id)
         a.setToolTip(spec.tip or spec.text)
         if spec.icon:
-            a.setIcon(icons.icon(spec.icon, icon_color or "#888888"))
+            a.setIcon(icons.icon(spec.icon, color))
         a.setCheckable(spec.checkable)
         if spec.shortcut:
             a.setShortcut(QKeySequence(spec.shortcut))
         handler = handlers.get(spec.id)
-        if handler is None:
+        if handler is None and not spec.menu:
             raise KeyError(f"No handler for toolbar action {spec.id!r}")
-        (a.toggled if spec.checkable else a.triggered).connect(handler)
-        toolbar.addAction(a)
+        if handler is not None:
+            (a.toggled if spec.checkable else a.triggered).connect(handler)
         actions[spec.id] = a
-        if widgets and spec.id in widgets:
-            toolbar.addWidget(widgets[spec.id])
+
+    previous: ActionSpec | None = None
+    spacer_added = False
+    for spec in specs:
+        if spec.id in in_menu:
+            continue
+        a = actions[spec.id]
+        if spec.align_right and not spacer_added:
+            spacer = QWidget()
+            spacer.setObjectName("toolbar_spacer")
+            spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+            toolbar.addWidget(spacer)
+            spacer_added = True
+        elif previous is not None and spec.group != previous.group:
+            toolbar.addSeparator()
+        if spec.menu:
+            a.setMenu(_menu_for(spec, owner, actions, widgets))
+        toolbar.addAction(a)
+        button = toolbar.widgetForAction(a)
+        if isinstance(button, QToolButton):
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            button.setToolButtonStyle(
+                Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+                if spec.text_beside
+                else Qt.ToolButtonStyle.ToolButtonIconOnly
+            )
+            if spec.menu:
+                button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        previous = spec
     return actions
 
 
