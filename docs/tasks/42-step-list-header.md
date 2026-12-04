@@ -11,14 +11,14 @@ where I'm already looking.
 Design: [UI_SPEC §4 "Step list header"](../UI_SPEC.md#step-list-header-new); picture: [mockup](../design/ui-revamp-light.png) (left panel).
 
 ## Acceptance criteria
-- [ ] Given the step list, then a header shows "Steps · N" (`body_strong` role) that updates as steps are added and removed, plus 28 × 28 px icon buttons Duplicate, Replace image, Move up, Move down, Delete and ⋯ (menu: "Auto-fit all…"), each with a tooltip; Delete's tooltip mentions the Del key
-- [ ] Given a selected step, when each header button is used, then the same action runs as today's toolbar button (duplicate, replace image, move up, move down, delete, auto-fit)
-- [ ] Given no step selected, then Duplicate, Replace image, Move up, Move down and Delete are disabled; given no steps at all, Auto-fit is disabled too
-- [ ] Given a right-click on a step, then the menu reads: Copy image, Copy caption, ─, Duplicate, Replace image…, Move up, Move down, ─, Delete, and each item works
-- [ ] Given thumbnails with a status, then the dot colours come from `theme.current_tokens()` (`success`, `danger`, `warning`), `STATUS_COLOURS` is gone, and the "(drag to reorder)" hint is the header's tooltip (no inline `#888`)
-- [ ] Given the header buttons, then their focus policy is `Qt.TabFocus`
-- [ ] Given the existing toolbar buttons (still there until card 43), then they still work
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the step list, then a header shows "Steps · N" (`body_strong` role) that updates as steps are added and removed, plus 28 × 28 px icon buttons Duplicate, Replace image, Move up, Move down, Delete and ⋯ (menu: "Auto-fit all…"), each with a tooltip; Delete's tooltip mentions the Del key
+- [x] Given a selected step, when each header button is used, then the same action runs as today's toolbar button (duplicate, replace image, move up, move down, delete, auto-fit)
+- [x] Given no step selected, then Duplicate, Replace image, Move up, Move down and Delete are disabled; given no steps at all, Auto-fit is disabled too
+- [x] Given a right-click on a step, then the menu reads: Copy image, Copy caption, ─, Duplicate, Replace image…, Move up, Move down, ─, Delete, and each item works
+- [x] Given thumbnails with a status, then the dot colours come from `theme.current_tokens()` (`success`, `danger`, `warning`), `STATUS_COLOURS` is gone, and the "(drag to reorder)" hint is the header's tooltip (no inline `#888`)
+- [x] Given the header buttons, then their focus policy is `Qt.TabFocus`
+- [x] Given the existing toolbar buttons (still there until card 43), then they still work
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_SPEC.md (§4 "Step list header" only)

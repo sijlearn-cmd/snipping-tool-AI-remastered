@@ -1,0 +1,150 @@
+"""The step list panel: header with step commands, right-click menu, status dots."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from PIL import Image
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtWidgets import QToolButton
+
+from snapdoc import capture, session
+from snapdoc.gui import main_window as mw
+from snapdoc.gui import theme
+from snapdoc.gui.step_list import StepListPanel
+from snapdoc.model import Step
+
+
+@pytest.fixture
+def window(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setattr(capture, "check_supported", lambda *a, **k: None)
+    qs = QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat)
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qs, global_hotkeys=False)
+    qtbot.addWidget(w)
+    w.show()
+    return w
+
+
+def _steps(make_png, n=3, **extra):
+    return [
+        Step(id=f"s{i}", image_path=make_png(f"{i}.png", size=(80, 50)), caption=f"c{i}", extra=dict(extra))
+        for i in range(n)
+    ]
+
+
+@pytest.fixture
+def panel(qtbot):
+    p = StepListPanel()
+    qtbot.addWidget(p)
+    p.show()
+    return p
+
+
+def test_header_counts_steps(panel, make_png):
+    assert panel.title.text() == "Steps · 0"
+    assert panel.title.property("role") == "body_strong"
+    panel.set_steps(_steps(make_png, 3))
+    assert panel.title.text() == "Steps · 3"
+    panel.set_steps(_steps(make_png, 1))
+    assert panel.title.text() == "Steps · 1"
+    assert "drag to reorder" in panel.title.toolTip()
+
+
+BUTTONS = {
+    "duplicate": "duplicateRequested",
+    "replace": "replaceRequested",
+    "up": "moveRequested",
+    "down": "moveRequested",
+    "delete": "deleteRequested",
+}
+
+
+@pytest.mark.parametrize("name", list(BUTTONS))
+def test_header_buttons_emit_signals(panel, make_png, qtbot, name):
+    panel.set_steps(_steps(make_png, 3), current="s1")
+    btn = panel.buttons[name]
+    assert isinstance(btn, QToolButton) and (btn.width(), btn.height()) == (28, 28)
+    assert btn.toolTip() and btn.focusPolicy() == Qt.TabFocus
+    with qtbot.waitSignal(getattr(panel, BUTTONS[name])) as sig:
+        btn.click()
+    expected = {"up": [-1], "down": [1], "delete": [["s1"]]}.get(name, [])
+    assert sig.args == expected
+    assert "Del" in panel.buttons["delete"].toolTip()
+
+
+def test_more_menu_has_auto_fit(panel, make_png, qtbot):
+    assert not panel.buttons["more"].isEnabled()
+    panel.set_steps(_steps(make_png, 2))
+    assert panel.buttons["more"].focusPolicy() == Qt.TabFocus
+    menu = panel.buttons["more"].menu()
+    assert [a.text() for a in menu.actions()] == ["Auto-fit all…"]
+    with qtbot.waitSignal(panel.autoFitRequested):
+        menu.actions()[0].trigger()
+
+
+def test_buttons_disabled_without_selection(panel, make_png):
+    panel.set_steps(_steps(make_png, 2))
+    for name in BUTTONS:
+        assert panel.buttons[name].isEnabled()
+    panel.list.clearSelection()
+    panel.list.setCurrentItem(None)
+    for name in BUTTONS:
+        assert not panel.buttons[name].isEnabled()
+    assert panel.buttons["more"].isEnabled()
+    panel.set_steps([])
+    assert not panel.buttons["more"].isEnabled()
+
+
+def test_context_menu_items(panel, make_png, qtbot):
+    panel.set_steps(_steps(make_png, 2))
+    menu = panel._build_menu(panel.list.visualItemRect(panel.list.item(0)).center())
+    shown = [a.text() if not a.isSeparator() else "-" for a in menu.actions()]
+    assert shown == [
+        "Copy image",
+        "Copy caption",
+        "-",
+        "Duplicate",
+        "Replace image…",
+        "Move up",
+        "Move down",
+        "-",
+        "Delete",
+    ]
+    by_text = {a.text(): a for a in menu.actions()}
+    for text, sig in [
+        ("Copy image", panel.copyImageRequested),
+        ("Copy caption", panel.copyCaptionRequested),
+        ("Duplicate", panel.duplicateRequested),
+        ("Replace image…", panel.replaceRequested),
+        ("Move up", panel.moveRequested),
+        ("Move down", panel.moveRequested),
+        ("Delete", panel.deleteRequested),
+    ]:
+        with qtbot.waitSignal(sig):
+            by_text[text].trigger()
+
+
+def test_status_dots_use_theme_tokens(panel, make_png, monkeypatch):
+    import snapdoc.gui.step_list as sl
+
+    assert not hasattr(sl, "STATUS_COLOURS")
+    tokens = theme.current_tokens()
+    for status, token in (("pass", "success"), ("fail", "danger"), ("blocked", "warning")):
+        panel.set_steps(_steps(make_png, 1, status=status))
+        img = panel.list.item(0).icon().pixmap(160, 96).toImage()
+        assert img.pixelColor(12, 12).name() == tokens[token]
+    monkeypatch.setattr(theme, "_current", {**tokens, "success": "#123456"})
+    panel.set_steps(_steps(make_png, 1, status="pass"))
+    img = panel.list.item(0).icon().pixmap(160, 96).toImage()
+    assert img.pixelColor(12, 12).name() == "#123456"
+
+
+def test_header_moves_step_in_window(window):
+    for c in ("a", "b", "c"):
+        window.add_image(Image.new("RGB", (50, 50)), caption=c)
+    window.steps_panel.list.setCurrentRow(0)
+    window.steps_panel.buttons["down"].click()
+    assert [s.caption for s in window.doc.steps] == ["b", "a", "c"]
+    saved = json.loads((window.doc.folder / session.SESSION_FILE).read_text())
+    assert [s["caption"] for s in saved["steps"]] == ["b", "a", "c"]

@@ -10,26 +10,39 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from snapdoc.gui import icons, theme
 from snapdoc.model import Step
 
 THUMB = QSize(160, 96)
 THUMB_ROLE = Qt.UserRole + 1  # the plain thumbnail, so the status dot can be redrawn
-STATUS_COLOURS = {"pass": "#2e9d4f", "fail": "#d23c3c", "blocked": "#e69a1c"}
+STATUS_TOKENS = {"pass": "success", "fail": "danger", "blocked": "warning"}  # status -> theme token
+BUTTON_SIZE = 28
+# (key, icon, tooltip) of the header buttons, left to right; "more" is added after them
+HEADER_BUTTONS = (
+    ("duplicate", "duplicate", "Duplicate the selected step"),
+    ("replace", "replace", "Replace the selected step's screenshot from a file"),
+    ("up", "up", "Move the selected step up"),
+    ("down", "down", "Move the selected step down"),
+    ("delete", "delete", "Remove the selected step(s) (Del)"),
+)
 
 
 def _with_dot(thumb: QPixmap, status: str) -> QPixmap:
     """The thumbnail with a coloured dot in its top-left corner (or unchanged if no status)."""
-    colour = STATUS_COLOURS.get(status)
-    if colour is None:
+    token = STATUS_TOKENS.get(status)
+    if token is None:
         return thumb
+    colour = theme.current_tokens()[token]
     pm = QPixmap(thumb)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
@@ -54,12 +67,16 @@ class StepListPanel(QWidget):
     deleteRequested = Signal(list)  # ids of the selected steps
     copyImageRequested = Signal()  # copy the current step's marked-up image
     copyCaptionRequested = Signal()  # copy the current step's caption text
+    duplicateRequested = Signal()
+    replaceRequested = Signal()
+    moveRequested = Signal(int)  # -1 = up, 1 = down
+    autoFitRequested = Signal()
 
     def __init__(self):
         super().__init__()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
-        lay.addWidget(QLabel("<b>Steps</b>  <span style='color:#888'>(drag to reorder)</span>"))
+        lay.addLayout(self._build_header())
         self.list = _List()
         self.list.setIconSize(THUMB)
         self.list.setSpacing(3)
@@ -75,6 +92,44 @@ class StepListPanel(QWidget):
         cp.setContext(Qt.WidgetShortcut)
         self.list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._show_menu)
+        self.list.itemSelectionChanged.connect(self._update_buttons)
+        self._update_buttons()
+
+    def _build_header(self) -> QHBoxLayout:
+        """ "Steps · N" plus the icon buttons that act on the selected step."""
+        row = QHBoxLayout()
+        self.title = QLabel("Steps · 0")
+        theme.set_role(self.title, "body_strong")
+        self.title.setToolTip("Steps (drag to reorder)")
+        row.addWidget(self.title, 1)
+        colour = theme.current_tokens()["text"]
+        self.buttons: dict[str, QToolButton] = {}
+        for key, icon_name, tip in (*HEADER_BUTTONS, ("more", "more", "More step commands")):
+            btn = QToolButton()
+            btn.setIcon(icons.icon(icon_name, colour))
+            btn.setToolTip(tip)
+            btn.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
+            btn.setFocusPolicy(Qt.TabFocus)
+            self.buttons[key] = btn
+            row.addWidget(btn)
+        b = self.buttons
+        b["duplicate"].clicked.connect(self.duplicateRequested)
+        b["replace"].clicked.connect(self.replaceRequested)
+        b["up"].clicked.connect(lambda: self.moveRequested.emit(-1))
+        b["down"].clicked.connect(lambda: self.moveRequested.emit(1))
+        b["delete"].clicked.connect(self.request_delete)
+        menu = QMenu(b["more"])
+        menu.addAction("Auto-fit all…", self.autoFitRequested.emit)
+        b["more"].setMenu(menu)
+        b["more"].setPopupMode(QToolButton.InstantPopup)
+        return row
+
+    def _update_buttons(self) -> None:
+        """Step buttons need a selected step; Auto-fit needs at least one step."""
+        has_selection = bool(self.list.selectedItems())
+        for key in ("duplicate", "replace", "up", "down", "delete"):
+            self.buttons[key].setEnabled(has_selection)
+        self.buttons["more"].setEnabled(self.list.count() > 0)
 
     def _show_menu(self, pos) -> None:
         menu = self._build_menu(pos)
@@ -82,7 +137,7 @@ class StepListPanel(QWidget):
             menu.exec(self.list.viewport().mapToGlobal(pos))
 
     def _build_menu(self, pos) -> QMenu | None:
-        """Right-click menu: Copy image, Copy caption, Delete (acts on the step under the cursor)."""
+        """Right-click menu for the step under the cursor (same commands as the header buttons)."""
         item = self.list.itemAt(pos)
         if item is None:
             return None
@@ -92,6 +147,11 @@ class StepListPanel(QWidget):
         menu = QMenu(self.list)
         menu.addAction("Copy image", self.copyImageRequested.emit)
         menu.addAction("Copy caption", self.copyCaptionRequested.emit)
+        menu.addSeparator()
+        menu.addAction("Duplicate", self.duplicateRequested.emit)
+        menu.addAction("Replace image…", self.replaceRequested.emit)
+        menu.addAction("Move up", lambda: self.moveRequested.emit(-1))
+        menu.addAction("Move down", lambda: self.moveRequested.emit(1))
         menu.addSeparator()
         menu.addAction("Delete", self.request_delete)
         return menu
@@ -134,6 +194,8 @@ class StepListPanel(QWidget):
             self.list.setCurrentRow(0)
         else:
             self.currentChanged.emit(None)
+        self.title.setText(f"Steps · {len(steps)}")
+        self._update_buttons()
 
     def refresh_labels(self, steps: list[Step]) -> None:
         by_id = {s.id: s for s in steps}
