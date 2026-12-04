@@ -16,10 +16,11 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | All edits to steps (add/move/caption/annotate) | `src/snapdoc/document.py` |
 | session.json save/load, PNG storage | `src/snapdoc/session.py` |
 | Annotations (box, highlight), operations (resize), rendering | `src/snapdoc/imaging/` |
-| Mark palettes + recent colours (no Qt) / colour bar widget | `src/snapdoc/colours.py`, `gui/colour_bar.py` |
+| Mark palettes, colour names, width presets, recent colours, contrast (no Qt) | `src/snapdoc/colours.py` (`COLOUR_NAMES`, `palette_for`, `uses_width`, `WIDTH_PRESETS`, `width_label`, `contrast_ratio`) |
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
-| Toolbar icons (QPainter, tinted from theme) / report environment details (no Qt) | `gui/icons.py` / `src/snapdoc/env_info.py` |
+| Toolbar icons (QPainter, 20 px grid, tinted from theme) / mark-up tool glyphs / report environment details (no Qt) | `gui/icons.py` / `gui/tool_icons.py` / `src/snapdoc/env_info.py` |
+| Mark-up row (`TOOL_KEYS` letter keys, `TOOL_GROUPS`) / colour chip + width menu / colour pop-over (`Swatch`) | `gui/markup_bar.py` / `gui/colour_bar.py` / `gui/colour_popover.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
 | Front window title + rectangle (Windows ctypes, None elsewhere) | `src/snapdoc/window_info.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
@@ -69,8 +70,19 @@ Gotchas:
   also needs `pyz+py`). Always check a new build with `--self-test`.
 - Adding an export format also needs an entry in `gui/export_flow.py:FORMATS` (extension + dialog filter).
 - This container's numpy stubs break `mypy` under `python_version = 3.11`; check with `mypy --python-version 3.12` here. CI may hit it too once it installs numpy 2.5+.
-- Theme colours live only in `gui/theme.py` (token dicts + one QSS template); add colours there, not
-  inline. Small inline greys (`#777`/`#888` in step_editor/step_list) read fine in both themes.
+- Theme: colours, radii, spacing and type sizes are tokens in `gui/theme.py` (`LIGHT`/`DARK` with the same
+  keys, `RADIUS`, `SPACING`, `TYPE_SCALE`, one QSS template). Read live colours with `theme.current_tokens()`
+  (in `paintEvent`), set text styles with `theme.set_role`. The guard test in `tests/test_architecture.py`
+  fails on any hex colour in `gui/` outside `theme.py` (allow-list: step_editor crop dashes, `tools.Style`
+  defaults). The `accent="true"` Export button and the Recording button are per-widget style sheets in
+  `main_window.py` (could move into theme.py).
+- `ActionSpec` fields: `group`, `align_right`, `text_beside`, `split`, `accent`, `menu`. Export is a split
+  button; last format is QSettings `export/last_format` (`export_flow.last_format`/`remember_format`).
+- Mark-up row: `editor.clear_btn` / `reset_crop_btn` are `QAction`s in the ⋯ menu (`.trigger()`); letter keys
+  are ignored while a caption, note or text-label field has focus. `MarkupBar` calls `colour_bar.set_tool`.
+  Tool glyphs: `tool_icons.DRAWERS` (imported lazily by `icons.icon()` to avoid a circular import).
+- Step-list header buttons emit `StepListPanel` signals (`duplicateRequested`, `replaceRequested`,
+  `moveRequested(int)`, `autoFitRequested`); status dots use `STATUS_TOKENS` (theme `success`/`danger`/`warning`).
 - Redact marks change the screenshot's pixels, so annotations may define `apply(img)`; `draw_all` runs those first.
   Toolbar icons need `ActionSpec.icon`; `env_info` never reads the host name (privacy).
 - Marks are anti-aliased by supersampling in `draw_all` (`imaging/smooth.py`): numeric size/position fields must be in `GEOMETRY_FIELDS` or the test fails.
