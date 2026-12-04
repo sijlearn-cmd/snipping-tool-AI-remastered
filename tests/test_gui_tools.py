@@ -79,7 +79,7 @@ def test_only_one_tool_active(window):
 def test_clear_marks(window):
     window.doc.add_annotation(window.doc.steps[0].id, Box(1, 1, 10, 10))
     window.editor.refresh()
-    window.editor.clear_btn.click()
+    window.editor.clear_btn.trigger()
     assert window.doc.steps[0].annotations == []
 
 
@@ -232,7 +232,7 @@ def test_crop_tool_stores_an_operation_and_reset_removes_it(qtbot, window):
     assert step.annotations == []  # a crop is an operation, not a mark
     assert [type(op).__name__ for op in step.operations] == ["Crop"]
     assert window.editor.reset_crop_btn.isEnabled()
-    window.editor.reset_crop_btn.click()
+    window.editor.reset_crop_btn.trigger()
     assert step.operations == []
     assert not window.editor.reset_crop_btn.isEnabled()
 
