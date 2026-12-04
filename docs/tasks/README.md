@@ -84,17 +84,17 @@ Picture: [mockup](../design/ui-revamp-light.png) ([dark](../design/ui-revamp-dar
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [40 Design tokens: colours, corners, spacing, type scale](40-design-tokens.md) | M | — | UI revamp |
-| [ ] todo | [41 Icon refresh: Fluent-style grid and new glyphs](41-icon-refresh.md) | M | — | UI revamp |
-| [ ] todo | [42 Step list header and a fuller right-click menu](42-step-list-header.md) | S | 40, 41 | UI revamp |
-| [ ] todo | [45 Mark-up bar: icon tools, letter keys, one grouped row](45-markup-bar.md) | M | 40, 41 | UI revamp |
-| [ ] todo | [46 Colour names, palettes per tool, width presets (no Qt)](46-colour-names-presets.md) | S | 40 | UI revamp |
-| [ ] todo | [48 Preview canvas, selection and region overlay follow the theme](48-theme-canvas-selection.md) | S | 40 | UI revamp |
-| [ ] todo | [43 Command bar: groups, labels, More menu, capture options](43-command-bar.md) | M | 40, 41, 42 | UI revamp |
-| [ ] todo | [47 Colour and width pop-overs that follow the tool](47-colour-width-popovers.md) | M | 45, 46 | UI revamp |
-| [ ] todo | [44 Export split button (last used format)](44-export-split-button.md) | S | 43 | UI revamp |
-| [ ] todo | [49 No hard-coded colours outside theme.py (guard test)](49-no-hardcoded-colours.md) | S | 42, 43, 45, 47, 48 | UI revamp |
-| [ ] todo | [50 Docs for the new UI: User Guide, recipes, CLAUDE.md](50-ui-docs.md) | S | 40-49 | UI revamp |
+| [x] done | [40 Design tokens: colours, corners, spacing, type scale](40-design-tokens.md) | M | — | UI revamp |
+| [x] done | [41 Icon refresh: Fluent-style grid and new glyphs](41-icon-refresh.md) | M | — | UI revamp |
+| [x] done | [42 Step list header and a fuller right-click menu](42-step-list-header.md) | S | 40, 41 | UI revamp |
+| [x] done | [45 Mark-up bar: icon tools, letter keys, one grouped row](45-markup-bar.md) | M | 40, 41 | UI revamp |
+| [x] done | [46 Colour names, palettes per tool, width presets (no Qt)](46-colour-names-presets.md) | S | 40 | UI revamp |
+| [x] done | [48 Preview canvas, selection and region overlay follow the theme](48-theme-canvas-selection.md) | S | 40 | UI revamp |
+| [x] done | [43 Command bar: groups, labels, More menu, capture options](43-command-bar.md) | M | 40, 41, 42 | UI revamp |
+| [x] done | [47 Colour and width pop-overs that follow the tool](47-colour-width-popovers.md) | M | 45, 46 | UI revamp |
+| [x] done | [44 Export split button (last used format)](44-export-split-button.md) | S | 43 | UI revamp |
+| [x] done | [49 No hard-coded colours outside theme.py (guard test)](49-no-hardcoded-colours.md) | S | 42, 43, 45, 47, 48 | UI revamp |
+| [x] done | [50 Docs for the new UI: User Guide, recipes, CLAUDE.md](50-ui-docs.md) | S | 40-49 | UI revamp |
 
 Why this order: 40 (tokens) and 41 (icons) are the foundation every other card draws on, and they share no
 file. 42 gives the step commands a new home *before* 43 removes them from the top bar, so no feature is ever
