@@ -4,7 +4,7 @@
 warning). A guard test stops new ones creeping back, which is how the dark-theme
 preview bug happened (ADR 0003).
 
-**Status:** todo  ·  **Role:** frontend  ·  **Size:** S  ·  **Depends on:** 42, 43, 45, 47, 48  ·  **Roadmap item:** UI revamp
+**Status:** done  ·  **Role:** frontend  ·  **Size:** S  ·  **Depends on:** 42, 43, 45, 47, 48  ·  **Roadmap item:** UI revamp
 
 **Story:** As the owner, I want a test that fails when someone hard-codes a colour in the GUI, so that
 light and dark themes can't drift apart again.
@@ -12,12 +12,12 @@ light and dark themes can't drift apart again.
 Design: [ADR 0003](../adr/0003-ui-design-system.md) ("Design tokens live only in `gui/theme.py`").
 
 ## Acceptance criteria
-- [ ] Given every `.py` file in `src/snapdoc/gui/` except `theme.py`, when the guard scans their string literals (not docstrings or comments), then none contains a CSS colour like `#abc` or `#aabbcc`, apart from the allow-list
-- [ ] Given the allow-list, then it holds only `step_editor.py`'s crop-frame black and white dashes (they must contrast with the screenshot, not the theme) and `tools.py`'s `Style` defaults (mark colours are screenshot data, equal to `PALETTE[0]` / `HIGHLIGHT_PALETTE[0]`), each entry with a one-line reason
-- [ ] Given a file with a new hard-coded colour, when the test runs, then it fails and the message names the file and line and says "use a theme token (gui/theme.py)"
-- [ ] Given recording is on, then the status-bar indicator uses the `danger` role (readable in both themes: 5.9 : 1 light, 5.2 : 1 dark)
-- [ ] Given a logo file that can't be read, then the settings panel's warning uses the `danger` role
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given every `.py` file in `src/snapdoc/gui/` except `theme.py`, when the guard scans their string literals (not docstrings or comments), then none contains a CSS colour like `#abc` or `#aabbcc`, apart from the allow-list
+- [x] Given the allow-list, then it holds only `step_editor.py`'s crop-frame black and white dashes (they must contrast with the screenshot, not the theme) and `tools.py`'s `Style` defaults (mark colours are screenshot data, equal to `PALETTE[0]` / `HIGHLIGHT_PALETTE[0]`), each entry with a one-line reason
+- [x] Given a file with a new hard-coded colour, when the test runs, then it fails and the message names the file and line and says "use a theme token (gui/theme.py)"
+- [x] Given recording is on, then the status-bar indicator uses the `danger` role (readable in both themes: 5.9 : 1 light, 5.2 : 1 dark)
+- [x] Given a logo file that can't be read, then the settings panel's warning uses the `danger` role
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/adr/0003-ui-design-system.md
@@ -27,6 +27,7 @@ Design: [ADR 0003](../adr/0003-ui-design-system.md) ("Design tokens live only in
 
 ## Files to change
 - tests/test_architecture.py (the guard)
+- src/snapdoc/gui/colour_popover.py (swatch fallback colour: `PALETTE[0]`)
 - src/snapdoc/gui/recorder_flow.py
 - src/snapdoc/gui/settings_panel.py
 

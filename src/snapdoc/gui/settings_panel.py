@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from snapdoc import APP_NAME
 from snapdoc.export.common import logo_file
 from snapdoc.export.templates import ReportTemplate
+from snapdoc.gui.theme import set_role
 from snapdoc.model import ReportSettings
 
 COLLAPSED_KEY = "ui/settings_collapsed"  # QSettings key: is the panel folded to a strip?
@@ -147,7 +148,7 @@ class SettingsPanel(QGroupBox):
         h.addWidget(self.f_logo_choose)
         h.addWidget(self.f_logo_clear)
         self.f_logo_warning = QLabel("")
-        self.f_logo_warning.setStyleSheet("color: #c0392b;")  # same red reads in light and dark
+        set_role(self.f_logo_warning, "danger")
         self.f_logo_warning.setWordWrap(True)
         self.f_logo_warning.hide()
         box = QWidget()

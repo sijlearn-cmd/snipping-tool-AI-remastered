@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from snapdoc.colours import colour_name
+from snapdoc.colours import PALETTE, colour_name
 from snapdoc.gui import theme
 
 SWATCH = 24  # px, WCAG 2.5.8 minimum target size
@@ -36,7 +36,7 @@ class Swatch(QToolButton):
         self.setFixedSize(SWATCH, SWATCH)
         self.setCursor(Qt.PointingHandCursor)
         self.colour = ""
-        self.set_colour(colour or "#000000", name)
+        self.set_colour(colour or PALETTE[0], name)
 
     def set_colour(self, colour: str, name: str = "") -> None:
         self.colour = colour
