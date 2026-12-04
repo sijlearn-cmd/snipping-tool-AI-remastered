@@ -77,6 +77,34 @@ Why this order: 37 adds the exporter and registers it in `EXPORTERS`; 38 (GUI + 
 (CLI + README) only wire it up and share no file, so they run in parallel after 37.
 Parallel waves: **37** alone → **38, 39** together.
 
+### Round 6: UI revamp (cards 40-50)
+Design: [UI spec](../UI_SPEC.md) (market research, measured audit, labelled sources) and
+[ADR 0003](../adr/0003-ui-design-system.md) (Fluent 2 tokens, drawn icons, grouped command bar).
+Picture: [mockup](../design/ui-revamp-light.png) ([dark](../design/ui-revamp-dark.png)).
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] todo | [40 Design tokens: colours, corners, spacing, type scale](40-design-tokens.md) | M | — | UI revamp |
+| [ ] todo | [41 Icon refresh: Fluent-style grid and new glyphs](41-icon-refresh.md) | M | — | UI revamp |
+| [ ] todo | [42 Step list header and a fuller right-click menu](42-step-list-header.md) | S | 40, 41 | UI revamp |
+| [ ] todo | [45 Mark-up bar: icon tools, letter keys, one grouped row](45-markup-bar.md) | M | 40, 41 | UI revamp |
+| [ ] todo | [46 Colour names, palettes per tool, width presets (no Qt)](46-colour-names-presets.md) | S | 40 | UI revamp |
+| [ ] todo | [48 Preview canvas, selection and region overlay follow the theme](48-theme-canvas-selection.md) | S | 40 | UI revamp |
+| [ ] todo | [43 Command bar: groups, labels, More menu, capture options](43-command-bar.md) | M | 40, 41, 42 | UI revamp |
+| [ ] todo | [47 Colour and width pop-overs that follow the tool](47-colour-width-popovers.md) | M | 45, 46 | UI revamp |
+| [ ] todo | [44 Export split button (last used format)](44-export-split-button.md) | S | 43 | UI revamp |
+| [ ] todo | [49 No hard-coded colours outside theme.py (guard test)](49-no-hardcoded-colours.md) | S | 42, 43, 45, 47, 48 | UI revamp |
+| [ ] todo | [50 Docs for the new UI: User Guide, recipes, CLAUDE.md](50-ui-docs.md) | S | 40-49 | UI revamp |
+
+Why this order: 40 (tokens) and 41 (icons) are the foundation every other card draws on, and they share no
+file. 42 gives the step commands a new home *before* 43 removes them from the top bar, so no feature is ever
+missing. 46 adds the colour data before 47 builds the pop-over on it. 49's guard test comes last because it
+only passes once every card has removed its hard-coded colours. Cards 40-49 leave the docs to 50, so parallel
+PRs never conflict in USER_GUIDE.md or CLAUDE.md.
+Note: bug card 40 (smooth marks, done) uses the same number as revamp card 40 (design tokens); use the file
+name to tell them apart (`40-smooth-marks.md` vs `40-design-tokens.md`).
+Parallel waves (no shared files inside a wave): **40, 41** → **42, 45, 46, 48** → **43, 47** → **44, 49** → **50**.
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
@@ -90,6 +118,7 @@ Parallel waves: **37** alone → **38, 39** together.
 - **Recorder:** 12 → 19; 19 + 20 → 21.
 - **Report templates:** 28 → 29 → 32 → 34 (Word); 28 → 30 → 33 → 35 (PDF); 28 → 31; 28 → 36.
 - **JSON export:** 37 → 38 (GUI); 37 → 39 (CLI).
+- **UI revamp:** 40 + 41 → 42 → 43 → 44; 40 + 41 → 45; 40 → 46; 45 + 46 → 47; 40 → 48; 42, 43, 45, 47, 48 → 49; all → 50.
 
 ## Already done by PR #1 (0.3.0), so there are no cards for these
 - pytest suite (120 tests incl. offscreen GUI), ruff, mypy, CI: *was "add pytest + characterization tests"*

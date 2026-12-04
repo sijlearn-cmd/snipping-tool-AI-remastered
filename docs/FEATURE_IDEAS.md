@@ -55,4 +55,7 @@ Effort is for SnapDoc (PySide6 + Pillow): **S** ≈ one small session, **M** ≈
 - **Commercial tools are moving to click-to-capture.** Snagit added "Step Capture" in 2025, the same model Scribe and Tango use.
 - **Snipping Tool now has OCR "Text actions" with Quick redact.** OCR-based auto-redaction is a good *later* feature, and it would be local, private and free.
 - **No tool records pass/fail, expected vs actual, or an evidence hash.** These are SnapDoc's niche and cost little.
-- Some details are not fully verified: Greenshot's counter and pixelate tools, and the paid tiers of Scribe and Tango.
+- Some details are not fully verified: Greenshot's pixelate tool, and the paid tiers of Scribe and Tango.
+  (Greenshot's counter is confirmed: "Add counter (I)" in its source, December 2026.)
+- **Look and feel** (toolbars, tool keys, colour pickers, Windows 11 design values) was researched separately
+  for the UI revamp: see [UI_SPEC.md](UI_SPEC.md) §2 and its sources table.

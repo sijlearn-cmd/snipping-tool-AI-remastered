@@ -61,6 +61,14 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   *Done so far:* HTML (one self-contained file) and Markdown (+ images/ folder) export. JSON still to do.
   *Why:* HTML for sharing in a browser/wiki; JSON for other tools and automation.
 
+## Phase 3b - UI revamp (compete on look and feel)
+- [ ] **Modern Windows 11 look: grouped command bar, design tokens, icon tools with letter keys, colour pop-over** (L)
+  *Task cards:* Cards [40](docs/tasks/40-design-tokens.md)-[50](docs/tasks/50-ui-docs.md) (Round 6). Spec: [docs/UI_SPEC.md](docs/UI_SPEC.md);
+  design: [ADR 0003](docs/adr/0003-ui-design-system.md); picture: [mockup](docs/design/ui-revamp-light.png).
+  *Why:* features now match or beat Snagit, Snipping Tool and Greenshot, but the window still looks like a
+  developer tool (24 toolbar buttons, text-only tools, tiny swatches, 4 WCAG contrast failures). Testers judge
+  a tool in the first minute.
+
 ## Phase 4 - Compliance and extras
 - [ ] **Audit info** (M)
   A SHA-256 hash of each image and of the report, plus a signer/approver block. *Why:* regulated
@@ -85,3 +93,5 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 - In-app "Open Word report" fallback: if no app opens .docx, offer to open the PDF instead. (S)
 - Wayland support via the xdg-desktop-portal Screenshot API. (L)
 - Searchable session browser (open past sessions by title/date). (M)
+- UI ideas left out of Round 6 (UI_SPEC §9): customisable toolbar and Quick Styles (Snagit), following the
+  Windows accent colour, bundled Fluent System Icons if the drawn icons look weak. (M each)

@@ -34,7 +34,8 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Tests (one file per module) | `tests/test_<module>.py`, fixtures in `tests/conftest.py` |
 
 Planning docs: `ROADMAP.md` (what/why), `docs/tasks/` (one card per session), `docs/FEATURE_IDEAS.md`
-(competitor research), `docs/DEVELOPER_GUIDE.md` / `docs/USER_GUIDE.md` (beginners / testers).
+(competitor research), `docs/UI_SPEC.md` + `docs/design/` (GUI spec: tokens, toolbar, tool keys, colour picker;
+mockup), `docs/DEVELOPER_GUIDE.md` / `docs/USER_GUIDE.md` (beginners / testers).
 
 Design rules: only `gui/` imports Qt; the GUI changes data only through `Document`; edits and
 templates are data (registries in `imaging/`, `export/templates.py`); one job per file — split by job, not
