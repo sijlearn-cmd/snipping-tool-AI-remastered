@@ -163,9 +163,9 @@ def test_json_format_registered():
     from snapdoc.gui import export_flow
 
     assert export_flow.FORMATS["json"] == (".json", "JSON data (*.json)")
-    ids = [spec.id for spec in mw.MAIN_TOOLBAR]
-    assert ids.index("export_json") == ids.index("export_md") + 1
-    spec = mw.MAIN_TOOLBAR[ids.index("export_json")]
+    export = next(spec for spec in mw.MAIN_TOOLBAR if spec.id == "export")
+    assert export.menu[-2:] == ("export_md", "export_json")
+    spec = next(spec for spec in mw.MAIN_TOOLBAR if spec.id == "export_json")
     assert spec.text == "JSON" and spec.icon == "json"
     assert spec.tip == "JSON: export .json plus an images folder"
 
@@ -330,7 +330,7 @@ def test_toolbar_order_and_labels(window):
     assert names == [
         "capture_region", "capture_full", "capture_window", "capture_repeat", "record",
         "capture_options", "|", "import", "<>",
-        "export_docx", "export_pdf", "export_html", "export_md", "export_json", "|", "more",
+        "export", "|", "more",
     ]  # fmt: skip
     for a in bar.actions():
         button = bar.widgetForAction(a)

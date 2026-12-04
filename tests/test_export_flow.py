@@ -1,0 +1,125 @@
+"""Export split button: one Export button that remembers the last format (card 44)."""
+
+from __future__ import annotations
+
+import pytest
+from PIL import Image
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QFileDialog, QMessageBox, QToolBar, QToolButton, QWidget
+
+from snapdoc import capture
+from snapdoc.geometry import MonitorInfo
+from snapdoc.gui import export_flow
+from snapdoc.gui import main_window as mw
+
+
+@pytest.fixture
+def qs(tmp_path):
+    return QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat)
+
+
+def _make_window(qtbot, tmp_path, qs, monkeypatch):
+    monkeypatch.setattr(capture, "check_supported", lambda *a, **k: None)
+    monkeypatch.setattr(capture, "list_monitors", lambda: [MonitorInfo(1, 0, 0, 1600, 1600)])
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qs, global_hotkeys=False)
+    qtbot.addWidget(w)
+    w.show()
+    return w
+
+
+@pytest.fixture
+def window(qtbot, tmp_path, qs, monkeypatch):
+    shown = []
+    for name in ("warning", "critical", "information"):
+        monkeypatch.setattr(QMessageBox, name, lambda *a, _n=name: shown.append(_n))
+    return _make_window(qtbot, tmp_path, qs, monkeypatch)
+
+
+@pytest.fixture
+def save_to(monkeypatch, tmp_path):
+    """Make the save dialog answer with a file in tmp_path; returns the dialog titles asked for."""
+    asked = []
+
+    def fake(parent, title, default, label):
+        asked.append(title)
+        return str(tmp_path / "out"), ""
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", fake)
+    monkeypatch.setattr(export_flow.QDesktopServices, "openUrl", lambda url: None)
+    return asked
+
+
+def _with_step(window):
+    window.add_image(Image.new("RGB", (200, 150), "white"), caption="x")
+
+
+def _button(window) -> QToolButton:
+    b = window.findChild(QToolBar).widgetForAction(window.actions["export"])
+    assert isinstance(b, QToolButton)
+    return b
+
+
+def test_last_format_defaults_to_word(qs):
+    assert export_flow.last_format(qs) == "docx"
+
+
+def test_unknown_saved_format_falls_back(qs):
+    qs.setValue("export/last_format", "rtf")
+    assert export_flow.last_format(qs) == "docx"
+    export_flow.remember_format(qs, "nonsense")  # ignored
+    assert qs.value("export/last_format") == "rtf"
+    export_flow.remember_format(qs, "pdf")
+    assert export_flow.last_format(qs) == "pdf"
+
+
+def test_first_run_shows_one_accent_split_button(window):
+    button = _button(window)
+    assert button.text() == "Export Word"
+    assert button.popupMode() == QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert button.property("accent") == "true"
+    names = {a.objectName() for a in window.findChild(QToolBar).actions()}
+    assert not names & {"export_docx", "export_pdf", "export_html", "export_md", "export_json"}
+
+
+def test_menu_lists_formats_with_icons(window):
+    menu = window.actions["export"].menu()
+    assert [a.text() for a in menu.actions()] == ["Word", "PDF", "HTML", "Markdown", "JSON"]
+    assert all(not a.icon().isNull() for a in menu.actions())
+
+
+def test_main_click_uses_last_format(window, qs, save_to):
+    _with_step(window)
+    qs.setValue("export/last_format", "pdf")
+    window.actions["export"].trigger()
+    assert save_to == ["Export PDF"]
+
+
+def test_menu_choice_exports_and_is_remembered(qtbot, tmp_path, qs, monkeypatch, save_to):
+    window = _make_window(qtbot, tmp_path, qs, monkeypatch)
+    _with_step(window)
+    pdf = next(a for a in window.actions["export"].menu().actions() if a.text() == "PDF")
+    pdf.trigger()
+    assert (tmp_path / "out.pdf").exists()
+    assert qs.value("export/last_format") == "pdf"
+    assert _button(window).text() == "Export PDF"
+    window.close()
+    again = _make_window(qtbot, tmp_path, qs, monkeypatch)  # a restart
+    assert _button(again).text() == "Export PDF"
+
+
+def test_cancel_keeps_format(window, qs, monkeypatch):
+    _with_step(window)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: ("", ""))
+    window.export("pdf")
+    assert qs.value("export/last_format") is None
+    assert _button(window).text() == "Export Word"
+
+
+def test_no_steps_keeps_format(window, qs):
+    window.export("pdf")
+    assert qs.value("export/last_format") is None
+
+
+def test_only_one_accent_button(window):
+    accents = [w for w in window.findChildren(QWidget) if w.property("accent") == "true"]
+    assert len(accents) == 1
