@@ -60,10 +60,41 @@ Rules:
 ## Recipes
 
 ### Add a toolbar button
-Files: `gui/main_window.py` (+ its test in `tests/test_gui.py`)
-1. Add an `ActionSpec("my_id", "Label", "Tooltip")` to `MAIN_TOOLBAR`.
+Files: `gui/main_window.py` (+ its test in `tests/test_gui.py`), `gui/actions.py` (only for a new spec field)
+1. Add an `ActionSpec("my_id", "Label", "Name: what it does (Key)", icon="name")` to `MAIN_TOOLBAR`.
+   Give it a `group` (a separator appears where the group changes; no `separator_before`).
+   Other fields: `align_right` (this and later buttons sit at the right edge), `text_beside`
+   (False = icon only), `split` + `menu` (button runs the action, arrow opens the menu), `accent`
+   (the one primary button, property `accent="true"`), `menu` (ids of other specs, `"-"` = separator;
+   put rare commands here, e.g. the ⋯ menu).
 2. Map `"my_id"` to a method in `MainWindow._handlers()` and write that method.
    If it changes data, add the logic as a `Document` method (and test it in `tests/test_document.py`).
+3. Add the icon to `gui/icons.py` (20 px grid, `STROKE = 5`, `PAD = 2`, helpers `g/line/poly/box/circle/dot`).
+
+Step-list header buttons are different: `StepListPanel` only emits signals (`duplicateRequested`,
+`replaceRequested`, `moveRequested(int)`, `autoFitRequested`) wired in `main_window._build_body`.
+The accent Export button and the red Recording button are per-widget style sheets in `main_window.py`
+(could move into `theme.py` later).
+
+### Add a theme colour or text role
+Files: `gui/theme.py`, its test
+1. Add the token to both `LIGHT` and `DARK` (same keys), then use `$name` in the `QSS` template.
+   Radii, spacing and type sizes are `RADIUS`, `SPACING`, `TYPE_SCALE`.
+2. Widgets read live colours with `theme.current_tokens()` (inside `paintEvent`, so a theme switch shows
+   on the next repaint) and pick text styles with `theme.set_role(label, "caption")`.
+3. Never write a hex colour in `gui/` outside `theme.py`: `tests/test_architecture.py` fails on it
+   (`COLOUR_ALLOW_LIST` covers only the crop dashes and `tools.Style` defaults).
+   Check text pairs with `colours.contrast_ratio` (WCAG AA = 4.5 : 1).
+
+### Add a mark-up tool key
+Files: `gui/markup_bar.py`, `gui/tool_icons.py`, `gui/tools.py`, their tests
+1. Make the tool in `gui/tools.py` (see "Add an annotation type" below).
+2. Add `"my_tool": ("K", "icon_name")` to `markup_bar.TOOL_KEYS` (the one table the tooltip, shortcut and
+   tests read) and its id to a group in `TOOL_GROUPS` (left-to-right order, divider between groups).
+3. Draw the glyph in `gui/tool_icons.py` (`DRAWERS`); `icons.icon()` looks in `icons._DRAWERS` then there.
+4. Colours and widths: `colours.palette_for(tool_id)`, `colours.uses_width(tool_id)`, `WIDTH_PRESETS` and
+   `width_label` decide what the colour chip and width button show; `COLOUR_NAMES` names each colour.
+   Keys are `QShortcut`s on the editor panel and ignored while a text field has focus.
 
 ### Add an annotation type (e.g. arrow, text, redact)
 Files: `imaging/annotations.py`, `gui/tools.py`, `tests/test_imaging.py`, `tests/test_gui_tools.py`
