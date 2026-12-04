@@ -22,6 +22,22 @@ FORMATS = {
     "json": (".json", "JSON data (*.json)"),
 }
 
+FORMAT_LABELS = {"docx": "Word", "pdf": "PDF", "html": "HTML", "md": "Markdown", "json": "JSON"}
+LAST_FORMAT_KEY = "export/last_format"
+DEFAULT_FORMAT = "docx"
+
+
+def last_format(qs: QSettings) -> str:
+    """The format the Export button uses; Word if nothing (or something unknown) is saved."""
+    kind = str(qs.value(LAST_FORMAT_KEY, DEFAULT_FORMAT))
+    return kind if kind in FORMATS else DEFAULT_FORMAT
+
+
+def remember_format(qs: QSettings, kind: str) -> None:
+    """Save `kind` as the Export button's format (unknown kinds are ignored)."""
+    if kind in FORMATS:
+        qs.setValue(LAST_FORMAT_KEY, kind)
+
 
 def run_export(
     parent: QWidget, doc: Document, kind: str, template: ReportTemplate, qs: QSettings, base_dir: Path

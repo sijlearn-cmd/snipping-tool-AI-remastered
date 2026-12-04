@@ -29,7 +29,7 @@ from snapdoc.export import templates
 from snapdoc.gui import icons, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
-from snapdoc.gui.export_flow import run_export
+from snapdoc.gui.export_flow import FORMAT_LABELS, last_format, remember_format, run_export
 from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
 from snapdoc.gui.settings_panel import SettingsPanel
@@ -84,27 +84,15 @@ MAIN_TOOLBAR = [
     ),
     ActionSpec("import", "Import", "Import: add existing screenshots", icon="import", group="add"),
     ActionSpec(
-        "export_docx", "Word", "Word: export a Word report", icon="word", group="export", align_right=True
-    ),
-    ActionSpec("export_pdf", "PDF", "PDF: export a PDF report", icon="pdf", group="export", align_right=True),
-    ActionSpec(
-        "export_html", "HTML", "HTML: export one web page", icon="html", group="export", align_right=True
-    ),
-    ActionSpec(
-        "export_md",
-        "Markdown",
-        "Markdown: export .md plus an images folder",
-        icon="markdown",
+        "export",
+        "Export Word",
+        "Export: save a report in your last format; use the arrow to pick another",
+        icon="export",
         group="export",
         align_right=True,
-    ),
-    ActionSpec(
-        "export_json",
-        "JSON",
-        "JSON: export .json plus an images folder",
-        icon="json",
-        group="export",
-        align_right=True,
+        split=True,
+        accent=True,
+        menu=("export_docx", "export_pdf", "export_html", "export_md", "export_json"),
     ),
     ActionSpec(
         "more",
@@ -117,6 +105,12 @@ MAIN_TOOLBAR = [
         menu=("new_session", "open_session", "-"),
     ),
     # the next two live in the "more" menu, not on the bar
+    # the export formats live in the Export drop-down
+    ActionSpec("export_docx", "Word", "Word: export a Word report", icon="word"),
+    ActionSpec("export_pdf", "PDF", "PDF: export a PDF report", icon="pdf"),
+    ActionSpec("export_html", "HTML", "HTML: export one web page", icon="html"),
+    ActionSpec("export_md", "Markdown", "Markdown: export .md plus an images folder", icon="markdown"),
+    ActionSpec("export_json", "JSON", "JSON: export .json plus an images folder", icon="json"),
     ActionSpec("new_session", "New session", "New session: start a new session", icon="new"),
     ActionSpec("open_session", "Open session…", "Open session: open a saved session", icon="open"),
 ]
@@ -166,6 +160,7 @@ class MainWindow(QMainWindow):
             "capture_window": lambda: self.capture_flow.start("window"),
             "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
             "import": lambda: self.step_flow.import_images(),
+            "export": lambda: self.export(last_format(self.qs)),
             "export_docx": lambda: self.export("docx"),
             "export_pdf": lambda: self.export("pdf"),
             "export_html": lambda: self.export("html"),
@@ -205,6 +200,8 @@ class MainWindow(QMainWindow):
             self._icon_color(),
         )
         self._build_theme_menu()
+        self._update_export_label()
+        self._style_export_button()
         repeat = self.actions["capture_repeat"]
         repeat.setEnabled(self.capture_flow.last_region() is not None)
         self.capture_flow.region_remembered.connect(lambda: repeat.setEnabled(True))
@@ -238,6 +235,7 @@ class MainWindow(QMainWindow):
         retint(self.actions, MAIN_TOOLBAR, self._icon_color())
         self.theme_menu.menuAction().setIcon(icons.icon("theme", self._icon_color()))
         self._style_record_button()
+        self._style_export_button()
 
     def _update_delay_label(self, seconds: int) -> None:
         self.actions["capture_options"].setText(f"Delay {seconds} s" if seconds else "No delay")
@@ -246,6 +244,17 @@ class MainWindow(QMainWindow):
         self.actions["record"].setText("Recording" if on else "Record")
         self.record_button.setProperty("recording", "true" if on else "false")
         self._style_record_button()
+
+    def _style_export_button(self) -> None:
+        """The accent fill of the one primary button; a widget style sheet because it follows the theme."""
+        t = theme.current_tokens()
+        button = self.findChild(QToolBar).widgetForAction(self.actions["export"])
+        button.setStyleSheet(
+            f'QToolButton[accent="true"] {{ background: {t["accent_fill"]}; color: {t["on_accent"]};'
+            f" border: 1px solid {t['accent_fill']}; }}"
+            f' QToolButton[accent="true"]:hover {{ background: {t["accent_fill_hover"]}; }}'
+            f' QToolButton[accent="true"]:pressed {{ background: {t["accent_fill_pressed"]}; }}'
+        )
 
     def _style_record_button(self) -> None:
         """The recording look (danger_subtle); a widget style sheet because it follows the current theme."""
@@ -324,7 +333,12 @@ class MainWindow(QMainWindow):
         template = self.templates.get(self.doc.settings.template, templates.STANDARD)
         path = run_export(self, self.doc, kind, template, self.qs, self.base_dir)
         if path:
+            remember_format(self.qs, kind)
+            self._update_export_label()
             self._status(f"Exported {path}")
+
+    def _update_export_label(self) -> None:
+        self.actions["export"].setText(f"Export {FORMAT_LABELS[last_format(self.qs)]}")
 
     def closeEvent(self, e):
         self.save_session()  # also covers a pending (debounced) autosave
