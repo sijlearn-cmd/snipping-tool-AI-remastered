@@ -69,6 +69,8 @@ Files: `gui/main_window.py` (+ its test in `tests/test_gui.py`)
 Files: `imaging/annotations.py`, `gui/tools.py`, `tests/test_imaging.py`, `tests/test_gui_tools.py`
 1. In `annotations.py`: a dataclass with a unique `kind`, decorated `@ANNOTATIONS.register`,
    with `draw(self, layer)`. Saving, loading and export pick it up automatically.
+   Name size/position fields from `smooth.GEOMETRY_FIELDS` (or add the name there), so marks scale
+   correctly when smoothed; `tests/test_smooth.py` fails on an unclassified numeric field.
 2. In `tools.py`: add a tool to `default_tools()` (`RectTool` covers anything defined by a
    rectangle; write a new tool class for lines/points). The editor shows a button for it.
 

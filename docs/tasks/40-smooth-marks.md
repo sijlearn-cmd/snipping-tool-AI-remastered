@@ -22,24 +22,24 @@ the average of a k×k block, so edges get in-between shades). Box and Highlight 
 positions stay exactly as sharp as today, because every k×k block is all-in or all-out.
 
 ## Acceptance criteria
-- [ ] Given a diagonal red Line (width 4) on a white image, when it is rendered with `draw_all`, then
+- [x] Given a diagonal red Line (width 4) on a white image, when it is rendered with `draw_all`, then
       pixels along its edge include in-between shades (not only pure red and pure white).
-- [ ] Given the same line, when rendered, then no pixel is darker than both red and white (no dark
+- [x] Given the same line, when rendered, then no pixel is darker than both red and white (no dark
       fringe from un-premultiplied alpha), and the pixel on the line's centre is still pure red.
-- [ ] Given an Arrow, Ellipse, ClickMarker and Badge, when rendered, then each has in-between edge shades too.
-- [ ] Given an axis-aligned Box and Highlight at whole-pixel positions, when rendered, then the output is
+- [x] Given an Arrow, Ellipse, ClickMarker and Badge, when rendered, then each has in-between edge shades too.
+- [x] Given an axis-aligned Box and Highlight at whole-pixel positions, when rendered, then the output is
       pixel-identical to the old (non-smoothed) output: still crisp.
-- [ ] Given a mark of width w, when rendered, then it covers the same place and thickness as before
+- [x] Given a mark of width w, when rendered, then it covers the same place and thickness as before
       (within 1 px).
-- [ ] Given a very large screenshot (e.g. 8000×4000), when the supersample factor is chosen, then it
+- [x] Given a very large screenshot (e.g. 8000×4000), when the supersample factor is chosen, then it
       drops (4 → 3 → 2 → 1) so the enlarged layer stays under a named pixel budget, and a 3840×2160
       (4K) screenshot still gets at least 2×.
-- [ ] Given every registered annotation kind, when its numeric fields are checked, then each one is
+- [x] Given every registered annotation kind, when its numeric fields are checked, then each one is
       either scaled as geometry or explicitly listed as not geometry (e.g. `number`, `opacity`), so a
       future mark with a new size field fails this test instead of rendering at the wrong size.
-- [ ] Existing behaviour unchanged: no marks / only unknown marks returns the image as-is; Redact still
+- [x] Existing behaviour unchanged: no marks / only unknown marks returns the image as-is; Redact still
       changes pixels at full size before marks are drawn.
-- [ ] Project checks pass (ruff, ruff format, mypy, pytest), and the Windows build job stays green.
+- [x] Project checks pass (ruff, ruff format, mypy, pytest), and the Windows build job stays green.
 
 ## Files to read
 - CLAUDE.md
