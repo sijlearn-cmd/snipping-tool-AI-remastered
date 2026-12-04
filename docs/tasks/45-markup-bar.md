@@ -12,17 +12,17 @@ quickly without hunting for buttons.
 Design: [UI_SPEC §7](../UI_SPEC.md#7-spec-d-mark-up-tools); picture: [mockup](../design/ui-revamp-light.png) (row above the preview).
 
 ## Acceptance criteria
-- [ ] Given the editor, then one row shows: Select │ Box, Ellipse, Line, Arrow │ Highlight, Badge, Text │ Redact, Crop │ the colour bar … Undo, Redo, ⋯ — tools as icon-only, checkable 32 × 32 px `QToolButton`s with `Qt.TabFocus`, and tooltips like "Box (R): drag to draw a box"
-- [ ] Given focus in the preview (or any non-text widget in the editor), when a tool's key from UI_SPEC §7 is pressed (V, R, E, L, A, H, N, T, O, C), then that tool becomes active and its button is checked
-- [ ] Given a tool is active, when its key is pressed again or Esc is pressed, then no tool is active and a left-drag pans the preview (as today)
-- [ ] Given the Select tool with a mark selected, when Esc is pressed, then only the mark is deselected (today's behaviour in `preview.py`) and Select stays active; a second Esc puts the tool down
-- [ ] Given focus in the caption, the expected/actual fields or the text-label pop-up, when "rectangle" is typed, then the field gets the letters and the active tool doesn't change
-- [ ] Given ⋯, then its menu has "Clear marks" and "Reset crop", which work as today (Reset crop disabled when there is no crop)
-- [ ] Given Undo and Redo, then they are icon buttons (`undo`, `redo`) and Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z still work
-- [ ] Given `markup_bar.TOOL_KEYS`, then every tool id from `default_tools()` has exactly one key and one icon name, keys are unique, and each icon exists
-- [ ] Given the Pass / Fail / Blocked buttons, then they read "✓ Pass", "✕ Fail", "– Blocked" and carry the property `status` (card 40's style colours them); the info line under them uses the `caption` role (no inline `#777`)
-- [ ] Given `editor.tool_buttons`, `editor.colour_bar`, `editor.clear_btn` and `editor.reset_crop_btn`, then they still exist (tests use them; the last two are now `QAction`s)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; `step_editor.py` under 300 lines
+- [x] Given the editor, then one row shows: Select │ Box, Ellipse, Line, Arrow │ Highlight, Badge, Text │ Redact, Crop │ the colour bar … Undo, Redo, ⋯ — tools as icon-only, checkable 32 × 32 px `QToolButton`s with `Qt.TabFocus`, and tooltips like "Box (R): drag to draw a box"
+- [x] Given focus in the preview (or any non-text widget in the editor), when a tool's key from UI_SPEC §7 is pressed (V, R, E, L, A, H, N, T, O, C), then that tool becomes active and its button is checked
+- [x] Given a tool is active, when its key is pressed again or Esc is pressed, then no tool is active and a left-drag pans the preview (as today)
+- [x] Given the Select tool with a mark selected, when Esc is pressed, then only the mark is deselected (today's behaviour in `preview.py`) and Select stays active; a second Esc puts the tool down
+- [x] Given focus in the caption, the expected/actual fields or the text-label pop-up, when "rectangle" is typed, then the field gets the letters and the active tool doesn't change
+- [x] Given ⋯, then its menu has "Clear marks" and "Reset crop", which work as today (Reset crop disabled when there is no crop)
+- [x] Given Undo and Redo, then they are icon buttons (`undo`, `redo`) and Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z still work
+- [x] Given `markup_bar.TOOL_KEYS`, then every tool id from `default_tools()` has exactly one key and one icon name, keys are unique, and each icon exists
+- [x] Given the Pass / Fail / Blocked buttons, then they read "✓ Pass", "✕ Fail", "– Blocked" and carry the property `status` (card 40's style colours them); the info line under them uses the `caption` role (no inline `#777`)
+- [x] Given `editor.tool_buttons`, `editor.colour_bar`, `editor.clear_btn` and `editor.reset_crop_btn`, then they still exist (tests use them; the last two are now `QAction`s)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; `step_editor.py` under 300 lines
 
 ## Files to read
 - CLAUDE.md, docs/UI_SPEC.md (§7 only)

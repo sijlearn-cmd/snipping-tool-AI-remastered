@@ -12,8 +12,10 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from snapdoc.gui.colour_bar import ColourBar
+from snapdoc.gui.markup_bar import MarkupBar, typing_in_text_field
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
+from snapdoc.gui.theme import set_role
 from snapdoc.gui.tools import SelectTool, Style, TextRequest, Tool, default_tools
 from snapdoc.imaging.annotations import Annotation, Highlight, next_badge_number
 from snapdoc.imaging.operations import Crop
@@ -22,9 +24,9 @@ from snapdoc.model import STEP_NOTE_KEYS, Step
 
 # Pass / Fail / Blocked buttons: status -> (label, tooltip, shortcut or "").
 STATUS_BUTTONS = {
-    "pass": ("Pass", "This step passed (Ctrl+Shift+P)", "Ctrl+Shift+P"),
-    "fail": ("Fail", "This step failed (Ctrl+Shift+F)", "Ctrl+Shift+F"),
-    "blocked": ("Blocked", "Could not be tested", ""),
+    "pass": ("✓ Pass", "This step passed (Ctrl+Shift+P)", "Ctrl+Shift+P"),
+    "fail": ("✕ Fail", "This step failed (Ctrl+Shift+F)", "Ctrl+Shift+F"),
+    "blocked": ("– Blocked", "Could not be tested", ""),
 }
 
 
@@ -75,47 +77,20 @@ class StepEditor(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
 
-        # Tool bar: one checkable button per tool, plus "Clear marks".
-        bar = QHBoxLayout()
-        bar.addWidget(QLabel("Mark up:"))
         self.style_ = Style()  # shared by every tool; the colour bar changes it
         self.tools: list[Tool] = default_tools(self.style_, self._next_badge_number)
-        self.tool_buttons: dict[str, QPushButton] = {}
-        for tool in self.tools:
-            b = QPushButton(tool.label)
-            b.setCheckable(True)
-            b.setToolTip(tool.tip)
-            b.toggled.connect(lambda on, t=tool: self._select_tool(t if on else None))
-            bar.addWidget(b)
-            self.tool_buttons[tool.id] = b
-        self.clear_btn = QPushButton("Clear marks")
-        self.clear_btn.setToolTip("Remove all highlights and boxes from this step")
-        self.clear_btn.clicked.connect(self.clearAnnotations.emit)
-        bar.addWidget(self.clear_btn)
-        self.undo_btn = QPushButton("↶")
-        self.undo_btn.setToolTip("Undo the last mark change (Ctrl+Z)")
-        self.undo_btn.setFixedWidth(32)
-        self.undo_btn.clicked.connect(self.undoRequested.emit)
-        self.redo_btn = QPushButton("↷")
-        self.redo_btn.setToolTip("Redo (Ctrl+Y or Ctrl+Shift+Z)")
-        self.redo_btn.setFixedWidth(32)
-        self.redo_btn.clicked.connect(self.redoRequested.emit)
-        bar.addWidget(self.undo_btn)
-        bar.addWidget(self.redo_btn)
-        for key, sig in (
-            ("Ctrl+Z", self.undoRequested),
-            ("Ctrl+Y", self.redoRequested),
-            ("Ctrl+Shift+Z", self.redoRequested),
-        ):
-            QShortcut(QKeySequence(key), self, activated=sig.emit)
-        self.reset_crop_btn = QPushButton("Reset crop")
-        self.reset_crop_btn.setToolTip("Show the whole screenshot again in the report")
-        self.reset_crop_btn.clicked.connect(self.resetCrop.emit)
-        bar.addWidget(self.reset_crop_btn)
-        bar.addStretch(1)
-        lay.addLayout(bar)
         self.colour_bar = ColourBar(self.style_)
-        lay.addWidget(self.colour_bar)
+        self.markup_bar = MarkupBar(self.tools, self.colour_bar, self)
+        bar = self.markup_bar
+        self.tool_buttons = bar.tool_buttons
+        self.undo_btn, self.redo_btn, self.more_btn = bar.undo_btn, bar.redo_btn, bar.more_btn
+        self.clear_btn, self.reset_crop_btn = bar.clear_action, bar.reset_crop_action
+        bar.toolChanged.connect(self._select_tool)
+        bar.undoRequested.connect(self.undoRequested)
+        bar.redoRequested.connect(self.redoRequested)
+        bar.clearRequested.connect(self.clearAnnotations)
+        bar.resetCropRequested.connect(self.resetCrop)
+        lay.addWidget(bar)
         cb = self.colour_bar
         cb.colourPicked.connect(lambda c: self._restyle_selected(color=c))
         cb.highlightPicked.connect(lambda c: self._restyle_selected(color=c, highlight=True))
@@ -140,7 +115,7 @@ class StepEditor(QWidget):
         lay.addWidget(self.caption)
         lay.addLayout(self._result_bar())
         self.info = QLabel("")
-        self.info.setStyleSheet("color:#777")
+        set_role(self.info, "caption")
         lay.addWidget(self.info)
         self.set_step(None)
 
@@ -209,6 +184,7 @@ class StepEditor(QWidget):
         for status, (label, tip, key) in STATUS_BUTTONS.items():
             b = QPushButton(label)
             b.setCheckable(True)
+            b.setProperty("status", status)
             b.setToolTip(tip)
             b.clicked.connect(lambda _on, st=status: self._on_status_clicked(st))
             bar.addWidget(b)
@@ -235,13 +211,14 @@ class StepEditor(QWidget):
             b.setChecked(st == status)
 
     def _select_tool(self, tool: Tool | None) -> None:
-        for tid, b in self.tool_buttons.items():  # only one tool at a time
-            if tool is not None and tid != tool.id and b.isChecked():
-                b.blockSignals(True)
-                b.setChecked(False)
-                b.blockSignals(False)
         self.preview.set_tool(tool)
         self.sync_colour_bar()
+
+    def keyPressEvent(self, e):
+        """Esc that the preview did not use (no mark to deselect) puts the active tool down."""
+        if e.key() == Qt.Key_Escape and not typing_in_text_field() and self.markup_bar.put_tool_down():
+            return
+        super().keyPressEvent(e)
 
     def selected_mark(self) -> tuple[int, Annotation] | None:
         t, marks = self.preview.tool, self.step.annotations if self.step else []
@@ -277,6 +254,8 @@ class StepEditor(QWidget):
             self.clear_btn,
             self.undo_btn,
             self.redo_btn,
+            self.more_btn,
+            self.clear_btn,
             self.reset_crop_btn,
             *self.notes.values(),
             *self.status_buttons.values(),
