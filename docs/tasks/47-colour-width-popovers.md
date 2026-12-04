@@ -12,18 +12,18 @@ that I pick the right colour in two clicks.
 Design: [UI_SPEC §8](../UI_SPEC.md#8-spec-e-colour-and-width-picker); picture: [mockup](../design/ui-revamp-light.png) (open pop-over).
 
 ## Acceptance criteria
-- [ ] Given the mark-up bar, then the swatch strip is gone; a colour chip button (a 20 px circle in the current colour, ▾) and a width button (line icon, ▾) sit after the tools
-- [ ] Given the chip is clicked, then a pop-over (8 px corners) shows "Colour" with the active tool's palette as 24 px round swatches, 5 per row, 8 px apart; "Recent" with up to 8 colours (hidden when empty); "Custom colour…" and a hex field
-- [ ] Given a swatch is clicked, then the colour is used (the highlight colour when the tool is Highlight), recent colours update as today, and the pop-over closes; with a mark selected, the mark is restyled (existing `colourPicked` / `highlightPicked` signals)
-- [ ] Given "#1e88e5" or "1E88E5" typed in the hex field and Enter, then that colour is used; invalid text gets a `danger` border and changes nothing
-- [ ] Given "Custom colour…", then `QColorDialog` opens on the current colour (it has Qt's built-in "Pick Screen Color"), and OK uses the picked colour
-- [ ] Given Highlight is the active tool, then the pop-over shows the 4 highlight colours and the width button is hidden; given Select with nothing selected, Redact or Crop, then the chip and the width button are hidden; given Box, Ellipse, Line or Arrow, both show; Badge and Text show only the chip (all from `colours.palette_for` / `uses_width`)
-- [ ] Given a selected mark, then the chip shows that mark's colour and the width button its width (today's `show_selection`)
-- [ ] Given every swatch, then its tooltip and accessible name are the colour's name (`colours.colour_name`); the selected swatch has a 2 px ring in `text` with a 2 px `panel` gap, visible on white and black swatches in both themes
-- [ ] Given keyboard use, then Tab reaches the swatches, arrow keys move between them, Enter or Space picks, and Esc closes the pop-over with no change
-- [ ] Given the width button, then its menu lists Thin 2 px, Medium 4 px, Thick 6 px, Extra thick 10 px (each drawn as a line) and "Custom…" (1-20 px); the current width is checked
-- [ ] Given a restart, then recent colours are still there (QSettings `marks/recent_colours`, unchanged), and the existing colour tests in `tests/test_gui.py` and `tests/test_gui_tools.py` pass unchanged (keep the attribute names `colour_buttons`, `highlight_buttons`, `recent_buttons`, `more_btn`, `width_spin`)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; no `#rrggbb` literal left in `colour_bar.py`
+- [x] Given the mark-up bar, then the swatch strip is gone; a colour chip button (a 20 px circle in the current colour, ▾) and a width button (line icon, ▾) sit after the tools
+- [x] Given the chip is clicked, then a pop-over (8 px corners) shows "Colour" with the active tool's palette as 24 px round swatches, 5 per row, 8 px apart; "Recent" with up to 8 colours (hidden when empty); "Custom colour…" and a hex field
+- [x] Given a swatch is clicked, then the colour is used (the highlight colour when the tool is Highlight), recent colours update as today, and the pop-over closes; with a mark selected, the mark is restyled (existing `colourPicked` / `highlightPicked` signals)
+- [x] Given "#1e88e5" or "1E88E5" typed in the hex field and Enter, then that colour is used; invalid text gets a `danger` border and changes nothing
+- [x] Given "Custom colour…", then `QColorDialog` opens on the current colour (it has Qt's built-in "Pick Screen Color"), and OK uses the picked colour
+- [x] Given Highlight is the active tool, then the pop-over shows the 4 highlight colours and the width button is hidden; given Select with nothing selected, Redact or Crop, then the chip and the width button are hidden; given Box, Ellipse, Line or Arrow, both show; Badge and Text show only the chip (all from `colours.palette_for` / `uses_width`)
+- [x] Given a selected mark, then the chip shows that mark's colour and the width button its width (today's `show_selection`)
+- [x] Given every swatch, then its tooltip and accessible name are the colour's name (`colours.colour_name`); the selected swatch has a 2 px ring in `text` with a 2 px `panel` gap, visible on white and black swatches in both themes
+- [x] Given keyboard use, then Tab reaches the swatches, arrow keys move between them, Enter or Space picks, and Esc closes the pop-over with no change
+- [x] Given the width button, then its menu lists Thin 2 px, Medium 4 px, Thick 6 px, Extra thick 10 px (each drawn as a line) and "Custom…" (1-20 px); the current width is checked
+- [x] Given a restart, then recent colours are still there (QSettings `marks/recent_colours`, unchanged), and the existing colour tests in `tests/test_gui.py` and `tests/test_gui_tools.py` pass unchanged (keep the attribute names `colour_buttons`, `highlight_buttons`, `recent_buttons`, `more_btn`, `width_spin`)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; no `#rrggbb` literal left in `colour_bar.py`
 
 ## Files to read
 - CLAUDE.md, docs/UI_SPEC.md (§8 only)
