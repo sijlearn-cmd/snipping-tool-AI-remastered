@@ -80,7 +80,7 @@ Parallel waves: **37** alone → **38, 39** together.
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] in-progress | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
+| [x] done | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
 
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.

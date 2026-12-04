@@ -341,6 +341,9 @@ Adding an export format took one line each in `FORMATS`, `MAIN_TOOLBAR`, the han
 ## 52. Mutually exclusive options (card 39)
 argparse's `add_mutually_exclusive_group()` makes two flags refuse to run together, and `choices=` lists the valid values in the error message. Reading the choices from the `EXPORTERS` registry means a new export format shows up in the CLI automatically.
 
+## 53. Anti-aliasing by supersampling (card 40)
+A computer screen is a grid of square pixels, so a slanted line drawn with "this pixel is on or off" looks like a staircase. Anti-aliasing fixes that by letting edge pixels be in-between shades. Supersampling is one simple way: draw the marks on a canvas 4 times bigger, then shrink it back, so each final pixel is the average of a 4x4 block. A block half covered by the line becomes half red. Horizontal and vertical edges that sit exactly on pixel borders stay sharp, because each block is fully in or fully out. Big images use a smaller factor so the enlarged canvas never gets too large for memory.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
