@@ -11,13 +11,13 @@ screenshot stands out and my eyes don't have to adjust.
 Design: [UI_SPEC §6.1](../UI_SPEC.md#61-colours) (`canvas`, `border`, `accent`, `muted`) and §6.5 (`subtitle`).
 
 ## Acceptance criteria
-- [ ] Given the dark theme, when the preview paints, then the background is `canvas` (`#141414`); in the light theme `#ebebeb` (test: render the widget to an image and sample a corner pixel)
-- [ ] Given a screenshot in the preview, then its 1 px outline uses `border`, and the dashed outlines of a selected mark and of a drag in progress use `accent`
-- [ ] Given no screenshot, then the empty-state drawing uses `muted`, its heading is 20 px semibold (`TYPE_SCALE["subtitle"]`) and its other text 14 px
-- [ ] Given a region capture, then the overlay's selection rectangle uses `accent`
-- [ ] Given the theme is switched while the window is open, when the preview repaints, then it uses the new colours (colours are read from `theme.current_tokens()` at paint time)
-- [ ] Given `preview.py` and `region_selector.py`, then no `#rrggbb` literal is left in either
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the dark theme, when the preview paints, then the background is `canvas` (`#141414`); in the light theme `#ebebeb` (test: render the widget to an image and sample a corner pixel)
+- [x] Given a screenshot in the preview, then its 1 px outline uses `border`, and the dashed outlines of a selected mark and of a drag in progress use `accent`
+- [x] Given no screenshot, then the empty-state drawing uses `muted`, its heading is 20 px semibold (`TYPE_SCALE["subtitle"]`) and its other text 14 px
+- [x] Given a region capture, then the overlay's selection rectangle uses `accent`
+- [x] Given the theme is switched while the window is open, when the preview repaints, then it uses the new colours (colours are read from `theme.current_tokens()` at paint time)
+- [x] Given `preview.py` and `region_selector.py`, then no `#rrggbb` literal is left in either
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_SPEC.md (§6.1 and §6.5 only)
