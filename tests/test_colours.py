@@ -56,3 +56,19 @@ def test_round_trip_and_bad_saved_items_skipped():
     assert RecentColours.from_list(["#AAAAAA", "junk", 5, "#aaaaaa"]).to_list() == ["#aaaaaa"]
     assert RecentColours.from_list(None).to_list() == []
     assert len(RecentColours.from_list([f"#00000{i}" for i in range(10)])) == 8
+
+
+def test_contrast_ratio_known_values():
+    from snapdoc.colours import contrast_ratio
+
+    assert contrast_ratio("#000000", "#ffffff") == 21.0
+    assert round(contrast_ratio("#777777", "#ffffff"), 2) == 4.48
+    assert contrast_ratio("#123456", "#123456") == 1.0
+
+
+def test_contrast_ratio_is_symmetric_and_validates():
+    from snapdoc.colours import contrast_ratio
+
+    assert contrast_ratio("#0f6cbd", "#ffffff") == contrast_ratio("#ffffff", "#0f6cbd")
+    with pytest.raises(ValueError):
+        contrast_ratio("nonsense", "#ffffff")
