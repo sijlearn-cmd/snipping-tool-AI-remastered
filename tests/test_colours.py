@@ -4,7 +4,18 @@ from __future__ import annotations
 
 import pytest
 
-from snapdoc.colours import HIGHLIGHT_PALETTE, PALETTE, RecentColours, normalise
+from snapdoc.colours import (
+    COLOUR_NAMES,
+    HIGHLIGHT_PALETTE,
+    PALETTE,
+    WIDTH_PRESETS,
+    RecentColours,
+    colour_name,
+    normalise,
+    palette_for,
+    uses_width,
+    width_label,
+)
 
 
 def test_palettes_are_valid_lower_case_hex():
@@ -72,3 +83,56 @@ def test_contrast_ratio_is_symmetric_and_validates():
     assert contrast_ratio("#0f6cbd", "#ffffff") == contrast_ratio("#ffffff", "#0f6cbd")
     with pytest.raises(ValueError):
         contrast_ratio("nonsense", "#ffffff")
+
+
+def test_palettes_unchanged():
+    assert PALETTE == (
+        "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#000000", "#ffffff",
+    )  # fmt: skip
+    assert HIGHLIGHT_PALETTE == ("#ffeb3b", "#76ff03", "#ff4081", "#40c4ff")
+
+
+def test_every_palette_colour_has_a_name():
+    assert [COLOUR_NAMES[c] for c in PALETTE] == [
+        "Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Black", "White",
+    ]  # fmt: skip
+    assert [COLOUR_NAMES[c] for c in HIGHLIGHT_PALETTE] == [
+        "Highlight yellow", "Highlight green", "Highlight pink", "Highlight blue",
+    ]  # fmt: skip
+    assert len(COLOUR_NAMES) == 12
+
+
+def test_colour_name_fallback_and_errors():
+    assert colour_name("#E53935") == "Red"
+    assert colour_name("e53935") == "Red"
+    assert colour_name("#123abc") == "#123ABC"
+    with pytest.raises(ValueError):
+        colour_name("nope")
+
+
+@pytest.mark.parametrize(
+    ("tool_id", "expected"),
+    [
+        ("highlight", HIGHLIGHT_PALETTE),
+        *[(t, PALETTE) for t in ("box", "ellipse", "line", "arrow", "badge", "text")],
+        *[(t, ()) for t in ("select", "redact", "crop", "unknown", "")],
+    ],
+)
+def test_palette_for_tools(tool_id, expected):
+    assert palette_for(tool_id) == expected
+
+
+@pytest.mark.parametrize(
+    ("tool_id", "expected"),
+    [("box", True), ("ellipse", True), ("line", True), ("arrow", True)]
+    + [(t, False) for t in ("highlight", "badge", "text", "select", "redact", "crop", "x")],
+)
+def test_uses_width(tool_id, expected):
+    assert uses_width(tool_id) is expected
+
+
+def test_width_presets_and_labels():
+    assert WIDTH_PRESETS == (("Thin", 2), ("Medium", 4), ("Thick", 6), ("Extra thick", 10))
+    assert width_label(4) == "Medium"
+    assert width_label(10) == "Extra thick"
+    assert width_label(7) == "7 px"

@@ -29,6 +29,33 @@ HIGHLIGHT_PALETTE: tuple[str, ...] = (
     "#40c4ff",  # blue
 )
 
+# Names shown as tooltips / accessible names, so colour is never the only cue (WCAG 1.4.1).
+COLOUR_NAMES: dict[str, str] = {
+    "#e53935": "Red",
+    "#fb8c00": "Orange",
+    "#fdd835": "Yellow",
+    "#43a047": "Green",
+    "#1e88e5": "Blue",
+    "#8e24aa": "Purple",
+    "#000000": "Black",
+    "#ffffff": "White",
+    "#ffeb3b": "Highlight yellow",
+    "#76ff03": "Highlight green",
+    "#ff4081": "Highlight pink",
+    "#40c4ff": "Highlight blue",
+}
+
+# Width choices offered for line-like tools: (label, pixels). Medium is the default (Style.width).
+WIDTH_PRESETS: tuple[tuple[str, int], ...] = (
+    ("Thin", 2),
+    ("Medium", 4),
+    ("Thick", 6),
+    ("Extra thick", 10),
+)
+
+_LINE_TOOLS = frozenset({"box", "ellipse", "line", "arrow", "badge", "text"})
+_WIDTH_TOOLS = frozenset({"box", "ellipse", "line", "arrow"})
+
 
 def normalise(color: str) -> str:
     """'#E53935' / 'e53935' -> '#e53935'. Raises ValueError for anything that isn't #rrggbb."""
@@ -38,6 +65,32 @@ def normalise(color: str) -> str:
     if len(c) != 7 or any(ch not in "0123456789abcdef" for ch in c[1:]):
         raise ValueError(f"not a #rrggbb colour: {color!r}")
     return c
+
+
+def colour_name(color: str) -> str:
+    """Friendly name for a palette colour ("Red"), else its upper-case hex ("#123ABC")."""
+    c = normalise(color)
+    return COLOUR_NAMES.get(c, c.upper())
+
+
+def palette_for(tool_id: str) -> tuple[str, ...]:
+    """The swatches a tool offers: highlight palette, line palette, or none (select/redact/crop)."""
+    if tool_id == "highlight":
+        return HIGHLIGHT_PALETTE
+    return PALETTE if tool_id in _LINE_TOOLS else ()
+
+
+def uses_width(tool_id: str) -> bool:
+    """True for tools that draw an outline whose thickness the tester can choose."""
+    return tool_id in _WIDTH_TOOLS
+
+
+def width_label(width: int) -> str:
+    """ "Medium" for a preset width, otherwise "7 px"."""
+    for label, px in WIDTH_PRESETS:
+        if px == width:
+            return label
+    return f"{width} px"
 
 
 class RecentColours:
