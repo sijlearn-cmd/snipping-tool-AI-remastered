@@ -82,6 +82,9 @@ class MarkupBar(QWidget):
                 lay.addWidget(self._tool_button(by_id[tid], owner))
         lay.addWidget(_divider())
         lay.addWidget(colour_bar)
+        self.colour_bar = colour_bar
+        if hasattr(colour_bar, "set_tool"):
+            colour_bar.set_tool(None)  # no tool active yet
         lay.addStretch(1)
         self.undo_btn = self._icon_button("undo", "Undo the last mark change (Ctrl+Z)")
         self.redo_btn = self._icon_button("redo", "Redo (Ctrl+Y or Ctrl+Shift+Z)")
@@ -143,6 +146,8 @@ class MarkupBar(QWidget):
                     b.blockSignals(True)
                     b.setChecked(False)
                     b.blockSignals(False)
+        if hasattr(self.colour_bar, "set_tool"):
+            self.colour_bar.set_tool(tool.id if on else None)
         self.toolChanged.emit(tool if on else None)
 
     def _key_pressed(self, tool: Tool) -> None:
