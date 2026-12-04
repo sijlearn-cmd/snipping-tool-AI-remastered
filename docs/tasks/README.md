@@ -77,6 +77,11 @@ Why this order: 37 adds the exporter and registers it in `EXPORTERS`; 38 (GUI + 
 (CLI + README) only wire it up and share no file, so they run in parallel after 37.
 Parallel waves: **37** alone → **38, 39** together.
 
+### Bugs
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] in-progress | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
+
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.
 - **Redaction:** 05 → 08.
