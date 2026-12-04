@@ -43,26 +43,26 @@ MAIN_TOOLBAR = [
         "capture_repeat",
         "Repeat",
         "Capture the same area as the last region again (Shift+F10)",
-        icon="capture-region",
+        icon="repeat",
     ),
     ActionSpec("capture_window", "Window", "Capture the front window (F11, Windows)", icon="capture-window"),
     ActionSpec(
         "record",
         "Record",
         "Capture every click as a step (F8 to start/stop)",
-        icon="capture-full",
+        icon="record",
         checkable=True,
     ),
     ActionSpec("import", "Import", "Add existing screenshots", icon="import", separator_before=True),
-    ActionSpec("duplicate", "Duplicate", "Copy the selected step just below it", icon="new"),
+    ActionSpec("duplicate", "Duplicate", "Copy the selected step just below it", icon="duplicate"),
     ActionSpec(
-        "replace_image", "Replace", "Replace the selected step's screenshot from a file", icon="import"
+        "replace_image", "Replace", "Replace the selected step's screenshot from a file", icon="replace"
     ),
     ActionSpec(
         "auto_fit",
         "Auto-fit",
         "Shrink every screenshot wider than a chosen width (originals are kept)",
-        icon="capture-region",
+        icon="auto-fit",
     ),
     ActionSpec("move_up", "Up", "Move the selected step up", icon="up", separator_before=True),
     ActionSpec("move_down", "Down", "Move the selected step down", icon="down"),

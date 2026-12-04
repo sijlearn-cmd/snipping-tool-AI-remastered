@@ -4,7 +4,7 @@
 like Full Screen, Duplicate like New, Replace like Import), and the mark-up tools have no icons at all.
 Later cards need these glyphs.
 
-**Status:** todo  ·  **Role:** frontend  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** UI revamp
+**Status:** done  ·  **Role:** frontend  ·  **Size:** M  ·  **Depends on:** —  ·  **Roadmap item:** UI revamp
 
 **Story:** As a tester, I want every button to have its own clear, modern icon, so that I can find
 commands at a glance.
@@ -12,13 +12,13 @@ commands at a glance.
 Design: [UI_SPEC §5](../UI_SPEC.md#5-spec-b-icon-style) and [ADR 0003](../adr/0003-ui-design-system.md) (icons stay drawn with QPainter).
 
 ## Acceptance criteria
-- [ ] Given `icons.NAMES`, then it keeps every existing name and adds `repeat`, `record`, `duplicate`, `replace`, `auto-fit`, `capture-options`, `export`, `more`, `undo`, `redo`, `clear-marks`, `reset-crop`
-- [ ] Given `tool_icons.NAMES` (new module), then it is `select`, `box`, `ellipse`, `line`, `arrow`, `highlight`, `badge`, `text`, `redact`, `crop`, and `icons.icon(name, colour)` returns a non-null icon for each of them
-- [ ] Given any two names across both tables, when drawn in the same colour, then their pixels differ (no copy-pasted glyphs)
-- [ ] Given any icon drawn on the 64 × 64 canvas, then no opaque pixel lies in the outer 4 px (the 2 px padding of the 20 px grid, less anti-aliasing), and the pen is `STROKE = 5` with round caps and joins
-- [ ] Given `icons.icon(name, "#ff0000")`, then every visible pixel is that red (tinting still works); an unknown name still gives an empty icon
-- [ ] Given `MAIN_TOOLBAR`, when the window opens, then no two actions share an icon (Repeat → `repeat`, Record → `record`, Duplicate → `duplicate`, Replace → `replace`, Auto-fit → `auto-fit`), and `test_every_toolbar_button_has_an_icon` still passes
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; `icons.py` and `tool_icons.py` each under 300 lines
+- [x] Given `icons.NAMES`, then it keeps every existing name and adds `repeat`, `record`, `duplicate`, `replace`, `auto-fit`, `capture-options`, `export`, `more`, `undo`, `redo`, `clear-marks`, `reset-crop`
+- [x] Given `tool_icons.NAMES` (new module), then it is `select`, `box`, `ellipse`, `line`, `arrow`, `highlight`, `badge`, `text`, `redact`, `crop`, and `icons.icon(name, colour)` returns a non-null icon for each of them
+- [x] Given any two names across both tables, when drawn in the same colour, then their pixels differ (no copy-pasted glyphs)
+- [x] Given any icon drawn on the 64 × 64 canvas, then no opaque pixel lies in the outer 4 px (the 2 px padding of the 20 px grid, less anti-aliasing), and the pen is `STROKE = 5` with round caps and joins
+- [x] Given `icons.icon(name, "#ff0000")`, then every visible pixel is that red (tinting still works); an unknown name still gives an empty icon
+- [x] Given `MAIN_TOOLBAR`, when the window opens, then no two actions share an icon (Repeat → `repeat`, Record → `record`, Duplicate → `duplicate`, Replace → `replace`, Auto-fit → `auto-fit`), and `test_every_toolbar_button_has_an_icon` still passes
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; `icons.py` and `tool_icons.py` each under 300 lines
 
 ## Files to read
 - CLAUDE.md, docs/adr/0003-ui-design-system.md
