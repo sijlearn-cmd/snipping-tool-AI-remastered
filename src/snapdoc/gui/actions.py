@@ -3,7 +3,7 @@
 Each button is one ActionSpec line; `build_toolbar` turns the list into Qt actions
 and connects each to the handler with the same id. To add a button:
 1. add an ActionSpec to MAIN_TOOLBAR (main_window.py) with a new id (`group` decides where separators
-   go; `menu` turns it into a drop-down of other spec ids),
+   go; `menu` turns it into a drop-down of other spec ids; `split` makes it a split button),
 2. add a method and map the id to it in MainWindow._handlers().
 """
 
@@ -30,6 +30,8 @@ class ActionSpec:
     group: str = ""  # a separator goes in wherever the group changes
     align_right: bool = False  # this and every later button sit at the right edge
     text_beside: bool = True  # False = icon only (the tooltip is then the only label)
+    split: bool = False  # with `menu`: clicking the button runs the action, the arrow part opens the menu
+    accent: bool = False  # the one primary button (property accent="true", filled by the theme)
     menu: tuple[str, ...] = ()  # ids of other specs (or widgets) shown in a drop-down; "-" = separator
 
 
@@ -104,8 +106,14 @@ def build_toolbar(
                 if spec.text_beside
                 else Qt.ToolButtonStyle.ToolButtonIconOnly
             )
+            if spec.accent:
+                button.setProperty("accent", "true")
             if spec.menu:
-                button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+                button.setPopupMode(
+                    QToolButton.ToolButtonPopupMode.MenuButtonPopup
+                    if spec.split
+                    else QToolButton.ToolButtonPopupMode.InstantPopup
+                )
         previous = spec
     return actions
 
