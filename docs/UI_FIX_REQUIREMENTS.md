@@ -93,14 +93,16 @@ be able to get them back with one click**, so that I never lose access to the re
 **Rules this breaks.** User control and freedom: always offer a clearly marked way back (NN/g heuristic 3) [B7]
 **[Best practice]**. Target size ≥ 24 × 24 px, WCAG SC 2.5.8 [W4] **[Standard]**. Windows' own NavigationView keeps a
 visible pane-toggle button, and in "Minimal" mode that button is the only thing shown [M6] **[Standard]**
-(platform pattern). VS Code offers the same toggle in three places: a button, the View menu and a shortcut
-(Ctrl+Alt+B for the secondary side bar) [S8] **[Best practice]**.
+(platform pattern). VS Code also puts a panel toggle button in its title bar [S8] **[Best practice]**.
+**One button, no keyboard shortcut**: the owner chose a visible button over a shortcut (2026-12-06) **[Our choice]**.
 
 **Acceptance criteria**
-- Given the panel is open, when the user clicks the chevron, then the panel shrinks to a strip **with a visible "Show report settings" button at the top, at least 24 × 24 px (32 × 32 preferred)**, and the preview gets the space.
-- Given the panel is collapsed, when the user clicks that button, then the panel opens at its previous width.
-- Given the panel is collapsed, when the user opens **⋯ More**, then a checkable item "Report settings" is there and toggles the panel.
-- Given any state, when the user presses the shortcut (proposed **Ctrl+Alt+B**, see Q1), then the panel toggles. Ctrl+Alt+B types no character, so it works even while a text field has focus.
+- Given the panel is open, when it is drawn, then **one collapse/expand button** sits at the right end of the "Report settings" header row: icon ›, tooltip and accessible name "Hide report settings", 32 × 32 px (never under 24 × 24, WCAG SC 2.5.8 [W4]).
+- Given the panel is open, when the user clicks that button, then the panel shrinks to a strip, the preview gets the space, and the **same button stays fully visible at the top of the strip**: icon ‹, tooltip and accessible name "Show report settings", 32 × 32 px.
+- Given the panel is collapsed, when the user clicks the button, then the panel opens at its previous width.
+- Given either state, when the user hovers the button, then it shows the `hover` background, so it reads as clickable.
+- Given the panel is collapsed, when the user opens **⋯ More**, then a checkable item "Report settings" is there and toggles the panel (a backup route).
+- No keyboard shortcut is added for this toggle.
 - Given the panel is collapsed and SnapDoc restarts, when the window opens, then the strip **and its button** are visible.
 - Given the user drags the pane divider to the far right, when they let go, then the panel **stops at its minimum width** or snaps to the collapsed strip. It never reaches 0 px. The same applies to the step list on the left.
 - Given keyboard only, when the user tabs to the strip button and presses Space or Enter, then the panel opens (WCAG SC 2.1.1 [W7] **[Standard]**).
@@ -175,7 +177,7 @@ Each is one session and one PR (playbook `task-cards.md`). File lists are the "F
 
 | Card | Title | Req. | Size | Depends | Files to change |
 |---|---|---|---|---|---|
-| 51 | Settings panel: always-visible reopen button, More-menu item, no 0 px collapse | R2 | S | — | `gui/settings_panel.py`, `gui/main_window.py`, `tests/test_settings_panel.py`, `tests/test_gui.py` |
+| 51 | Settings panel: one always-visible collapse/expand button, More-menu item, no 0 px collapse | R2 | S | — | `gui/settings_panel.py`, `gui/main_window.py`, `tests/test_settings_panel.py`, `tests/test_gui.py` |
 | 52 | Colour pop-over: solid background in both themes | R3 | S | — | `gui/colour_popover.py`, `tests/test_colour_bar.py` |
 | 53 | Window keeps its place, size and state after a capture | R4 | S | — | `gui/capture_flow.py`, `tests/test_capture_flow.py` (new) ¹ |
 | 54 | Theme: flat buttons, menu chevrons, checkbox tick, 1 px dividers | R1 G1 G2 G4 G7 | M | — | `gui/theme.py`, `gui/markup_bar.py`, `tests/test_theme.py` |
@@ -195,7 +197,7 @@ attach before/after pictures.
 in both themes, and the owner compares them with the mockup before merging. **[Our choice]**
 
 **Open questions for the owner**
-- Q1. Shortcut to toggle the settings panel: **Ctrl+Alt+B** (VS Code's secondary side bar), another key, or none?
+- Q1. ~~Shortcut to toggle the settings panel?~~ **Answered 2026-12-06:** no shortcut; a collapse/expand button (R2).
 - Q2. Settings grouping in R1/G6 (Report / Layout / Watermark): OK as written?
 
 ---
@@ -239,7 +241,7 @@ New for this document:
 | Q5 | [QTBUG-134257](https://bugreports.qt.io/browse/QTBUG-134257) · [QTBUG-106962](https://bugreports.qt.io/browse/QTBUG-106962) | Tooling (bug reports; seen in search results, not read in full) | Background only: our own measurement is the evidence |
 | Q6 | [Qt 6: Restoring a Window's Geometry](https://doc.qt.io/qt-6/restoring-geometry.html) | Tooling | Save/restore geometry **and** maximized state; off-screen check |
 | B7 | [NN/g: User Control and Freedom](https://www.nngroup.com/articles/user-control-and-freedom/) | Best practice | Always a clearly marked way back |
-| S8 | [VS Code: Custom layout](https://code.visualstudio.com/docs/configure/custom-layout) | Market | Panel toggle in a button, the View menu and Ctrl+Alt+B |
+| S8 | [VS Code: Custom layout](https://code.visualstudio.com/docs/configure/custom-layout) | Market | A visible button that shows and hides a side panel |
 | X1 | [GTK/GNOME bug 698652](https://bugzilla.gnome.org/show_bug.cgi?id=698652) | Best practice (precedent) | `SW_SHOWNORMAL` un-snaps windows; fixed with `SW_SHOW` |
 | L1 | [University of Washington: Forms](https://depts.washington.edu/ux/user-interface/forms) · [CDC: Labels on the top](https://www.cdc.gov/wcms/4.0/cdc-wp/special-purpose/old-forms/labels-top.html) · [W3C technique G162](https://www.w3.org/WAI/WCAG22/Techniques/general/G162) | Best practice | Labels above fields |
 
