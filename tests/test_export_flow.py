@@ -125,3 +125,84 @@ def test_no_steps_keeps_format(window, qs):
 def test_only_one_accent_button(window):
     accents = [w for w in window.findChildren(QWidget) if w.property("accent") == "true"]
     assert len(accents) == 1
+
+
+# ---- card 61: size feedback after export ----
+def _notice(window):
+    return window.size_notice
+
+
+def _set_quality(window, qid):
+    window.settings_panel.set_image_quality(qid)
+
+
+def test_status_shows_size_and_quality(window, save_to):
+    _with_step(window)
+    window.export("pdf")
+    msg = window.statusBar().currentMessage()
+    assert msg.startswith("Exported out.pdf, ") and msg.endswith(" (Standard)")
+    assert "MB" in msg or "KB" in msg
+
+
+def test_markdown_says_original_screenshots(window, save_to):
+    _with_step(window)
+    window.export("md")
+    assert window.statusBar().currentMessage().endswith("(original screenshots)")
+
+
+_REAL_EXPORT = export_flow.export_report
+
+
+def _big(monkeypatch, tmp_path, size=23_000_000):
+    real = _REAL_EXPORT
+
+    def fake(kind, steps, settings, path, template):
+        real(kind, steps, settings, path, template)
+        with open(path, "ab") as f:
+            f.write(b"0" * size)
+
+    monkeypatch.setattr(export_flow, "export_report", fake)
+
+
+def test_big_file_offers_reexport_at_standard(window, save_to, monkeypatch, tmp_path):
+    _with_step(window)
+    _set_quality(window, "original")
+    _big(monkeypatch, tmp_path)
+    window.export("pdf")
+    n = _notice(window)
+    assert n.isVisible() and "This file is 23 MB, which may be too big to email." in n.label.text()
+    assert n.reexport_btn.isVisible()
+    n.close_btn.click()
+    assert not n.isVisible()
+
+
+def test_reexport_switches_to_standard(window, save_to, monkeypatch, tmp_path):
+    _with_step(window)
+    _set_quality(window, "original")
+    _big(monkeypatch, tmp_path)
+    window.export("pdf")
+    asked = len(save_to)
+    _big(monkeypatch, tmp_path, size=10)  # the second export comes out small
+    _notice(window).reexport_btn.click()
+    assert window.settings_panel.f_quality.currentData() == "standard"
+    assert window.doc.settings.image_quality == "standard"
+    assert len(save_to) == asked  # same path, no dialog
+    assert not _notice(window).isVisible()
+    assert window.statusBar().currentMessage().endswith("(Standard)")
+
+
+def test_big_file_at_standard_has_no_button(window, save_to, monkeypatch, tmp_path):
+    _with_step(window)
+    _big(monkeypatch, tmp_path)
+    window.export("pdf")
+    n = _notice(window)
+    assert n.isVisible() and "fewer steps" in n.label.text()
+    assert not n.reexport_btn.isVisible()
+
+
+def test_cancelled_export_shows_nothing(window, monkeypatch):
+    _with_step(window)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: ("", ""))
+    window.export("pdf")
+    assert not window.statusBar().currentMessage().startswith("Exported")
+    assert not _notice(window).isVisible()
