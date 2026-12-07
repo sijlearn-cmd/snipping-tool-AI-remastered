@@ -13,13 +13,13 @@ shipped. The BA session rendered the app offscreen to find them; this card turns
 See [UI_FIX_REQUIREMENTS.md §0](../UI_FIX_REQUIREMENTS.md#0-summary) and the [evidence pictures](../design/round7-evidence/).
 
 ## Acceptance criteria
-- [ ] Given `QT_QPA_PLATFORM=offscreen python scripts/render_ui.py out/`, then it writes these PNGs at 1280 × 800 (device scale 1), for **light and dark**: `main-<theme>.png` (5 sample steps, one with a long caption, one Pass and one Fail), `settings-collapsed-<theme>.png`, `colour-popover-<theme>.png` (Box tool active), `export-menu-<theme>.png` if the menu can be grabbed offscreen (else skip it and say so in the script's help)
-- [ ] Given `--scale 2`, then the PNGs are at device scale 2 (for pictures a person will look at)
-- [ ] Given the script runs, then it uses a temporary folder and temporary QSettings, never the user's real session or settings, and no global hotkeys
-- [ ] Given the sample steps, then they are generated images (no real screenshots, no personal data)
-- [ ] Given an output folder that doesn't exist, then it is created; given a run error, then the script exits non-zero with a one-line message
-- [ ] Given `docs/DEVELOPER_GUIDE.md`, then a short section "Check the look before a UI PR" says how to run it, and that UI PRs attach before/after pictures in both themes for the owner to compare with `docs/design/`
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given `QT_QPA_PLATFORM=offscreen python scripts/render_ui.py out/`, then it writes these PNGs at 1280 × 800 (device scale 1), for **light and dark**: `main-<theme>.png` (5 sample steps, one with a long caption, one Pass and one Fail), `settings-collapsed-<theme>.png`, `colour-popover-<theme>.png` (Box tool active), `export-menu-<theme>.png` if the menu can be grabbed offscreen (else skip it and say so in the script's help)
+- [x] Given `--scale 2`, then the PNGs are at device scale 2 (for pictures a person will look at)
+- [x] Given the script runs, then it uses a temporary folder and temporary QSettings, never the user's real session or settings, and no global hotkeys
+- [x] Given the sample steps, then they are generated images (no real screenshots, no personal data)
+- [x] Given an output folder that doesn't exist, then it is created; given a run error, then the script exits non-zero with a one-line message
+- [x] Given `docs/DEVELOPER_GUIDE.md`, then a short section "Check the look before a UI PR" says how to run it, and that UI PRs attach before/after pictures in both themes for the owner to compare with `docs/design/`
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md
