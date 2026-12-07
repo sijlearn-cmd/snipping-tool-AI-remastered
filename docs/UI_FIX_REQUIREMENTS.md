@@ -3,7 +3,7 @@
 - Status: proposed. Accepted when the owner says yes or merges this file. Written by the BA agent, 2026-12-06.
 - Input: the owner's 4 reported issues with screenshots (2026-12-06), the Round 6 spec [UI_SPEC.md](UI_SPEC.md)
   and mockup [ui-revamp-dark.png](design/ui-revamp-dark.png) / [light](design/ui-revamp-light.png).
-- Output: requirements R1-R4 below, then 7 proposed cards (51-57). The cards are not written to `docs/tasks/` yet.
+- Output: requirements R1-R4 below, then 7 cards (51-57), written to `docs/tasks/` and the [board](tasks/README.md#round-7-ui-fixes-cards-51-57) on 2026-12-07.
 
 **Labels** (same as UI_SPEC.md): **[Standard]** = a published standard (WCAG 2.2) or the platform owner's
 official guidance (Microsoft / Qt docs). **[Best practice]** = well-supported advice, not a rule.
@@ -181,17 +181,17 @@ Each is one session and one PR (playbook `task-cards.md`). File lists are the "F
 | 52 | Colour pop-over: solid background in both themes | R3 | S | — | `gui/colour_popover.py`, `tests/test_colour_bar.py` |
 | 53 | Window keeps its place, size and state after a capture | R4 | S | — | `gui/capture_flow.py`, `tests/test_capture_flow.py` (new) ¹ |
 | 54 | Theme: flat buttons, menu chevrons, checkbox tick, 1 px dividers | R1 G1 G2 G4 G7 | M | — | `gui/theme.py`, `gui/markup_bar.py`, `tests/test_theme.py` |
-| 55 | Step list: compact rows, 2-line captions, icons follow the theme | R1 G3 G5 | S | — | `gui/step_list.py`, `tests/test_step_list.py` |
-| 56 | Settings panel layout: header row, three cards, labels above fields | R1 G6 | M | 51 | `gui/settings_panel.py`, `tests/test_settings_panel.py` |
+| 55 | Step list and editor: compact rows, 2-line captions, icons follow the theme | R1 G3 G5 G8 G9 | M | — | `gui/step_list.py`, `gui/step_editor.py`, `tests/test_step_list.py`, `tests/test_step_editor.py` (new) |
+| 56 | Settings panel: three boxes, labels above fields | R1 G6 | M | 51 | `gui/settings_panel.py`, `tests/test_settings_panel.py` |
 | 57 | UI render script: light/dark PNGs of the real window for every UI PR | process | S | — | `scripts/render_ui.py`, `tests/test_render_ui.py`, `docs/DEVELOPER_GUIDE.md` |
 
 ¹ No test covers `CaptureFlow` today (grep of `tests/`), so 53 starts its own test file and shares nothing with 51.
-G8 and G9 (`step_editor.py`) are small. Add them to card 55 or a later card **[Our choice]**: they don't block anything.
+G8 and G9 (`step_editor.py`) are small, so they ride in card 55 **[Our choice]**.
 
 **Order and parallel waves.** Bugs first (they block daily use), then looks, with 57 early so cards 54-56 can
 attach before/after pictures.
 - Wave 1: **51, 52, 53, 57** together (no shared files).
-- Wave 2: **54, 55** together, plus **56** once 51 is merged.
+- Wave 2: **54, 55, 56** together (56 needs 51 merged first; all three attach pictures from 57).
 
 **Definition of Done extra for UI cards (54-56):** the PR includes before/after PNGs from `scripts/render_ui.py`
 in both themes, and the owner compares them with the mockup before merging. **[Our choice]**
