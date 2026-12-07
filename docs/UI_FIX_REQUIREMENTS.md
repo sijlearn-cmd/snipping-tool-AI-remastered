@@ -101,7 +101,7 @@ visible pane-toggle button, and in "Minimal" mode that button is the only thing 
 - Given the panel is open, when the user clicks that button, then the panel shrinks to a strip, the preview gets the space, and the **same button stays fully visible at the top of the strip**: icon ‹, tooltip and accessible name "Show report settings", 32 × 32 px.
 - Given the panel is collapsed, when the user clicks the button, then the panel opens at its previous width.
 - Given either state, when the user hovers the button, then it shows the `hover` background, so it reads as clickable.
-- Given the panel is collapsed, when the user opens **⋯ More**, then a checkable item "Report settings" is there and toggles the panel (a backup route).
+- Given the panel is collapsed, when the user opens **⋯ More**, then a checkable item "Report settings" is there and toggles the panel (a backup route; owner confirmed 2026-12-07).
 - No keyboard shortcut is added for this toggle.
 - Given the panel is collapsed and SnapDoc restarts, when the window opens, then the strip **and its button** are visible.
 - Given the user drags the pane divider to the far right, when they let go, then the panel **stops at its minimum width** or snaps to the collapsed strip. It never reaches 0 px. The same applies to the step list on the left.
@@ -198,7 +198,8 @@ in both themes, and the owner compares them with the mockup before merging. **[O
 
 **Open questions for the owner**
 - Q1. ~~Shortcut to toggle the settings panel?~~ **Answered 2026-12-06:** no shortcut; a collapse/expand button (R2).
-- Q2. Settings grouping in R1/G6 (Report / Layout / Watermark): OK as written?
+- Q2. ~~Settings grouping?~~ **Answered 2026-12-07:** 3 boxes as in the mockup (Report / Layout / Watermark), as written in R1/G6.
+- Q3. ~~⋯ More menu item as well as the button?~~ **Answered 2026-12-07:** yes, keep it as a backup (R2).
 
 ---
 
