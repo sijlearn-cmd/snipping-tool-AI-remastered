@@ -98,6 +98,19 @@ file grows past 1000 lines (Pylint's default); above 300 it prints a warning to 
 9. If something is wrong, describe exactly what you saw ("the arrow lands 20 px left of where I
    clicked when zoomed in"). That's the most useful feedback.
 
+## Check the look before a UI PR
+
+Tests can't tell you the window looks right. Render the real window to pictures and compare them with the mockup in `docs/design/`:
+
+```
+QT_QPA_PLATFORM=offscreen python scripts/render_ui.py out/            # 1280 x 800
+QT_QPA_PLATFORM=offscreen python scripts/render_ui.py out/ --scale 2  # sharper, for people to look at
+```
+
+It writes `main-`, `settings-collapsed-` and `colour-popover-` PNGs for **light and dark** (generated sample steps, a temporary
+folder and temporary settings; nothing of yours is touched). The Export menu can't be grabbed offscreen, so it isn't included.
+**Every UI pull request attaches before/after pictures in both themes**, so the owner can compare them with `docs/design/`.
+
 ## 6. Glossary
 | Word | Meaning |
 |---|---|
