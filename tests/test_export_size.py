@@ -102,3 +102,41 @@ def test_markdown_and_json_keep_full_size(exporter, steps, tmp_path):
     for png in (tmp_path / "images").glob("step_*.png"):
         with Image.open(png) as img:
             assert img.size == SIZE
+
+
+@pytest.mark.parametrize("quality", ["standard", "original"])
+def test_pdf_close_to_word(quality, steps, tmp_path):
+    word = _export("docx", steps, tmp_path, quality).stat().st_size
+    pdf = _export("pdf", steps, tmp_path, quality).stat().st_size
+    assert pdf <= 1.3 * word, f"pdf {pdf / MB:.1f} MB vs word {word / MB:.1f} MB"
+
+
+@pytest.mark.parametrize("quality", ["standard", "original"])
+def test_pdf_image_pixel_size_matches(quality, steps, tmp_path):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    from pypdf import PdfReader
+
+    pdf = _export("pdf", steps[:1], tmp_path, quality)
+    word = _export("docx", steps[:1], tmp_path, quality)
+    with ZipFile(word) as z:
+        media = [n for n in z.namelist() if n.startswith("word/media/")]
+        with Image.open(BytesIO(z.read(media[0]))) as im:
+            word_size = im.size
+    pdf_sizes = [
+        img.image.size for page in PdfReader(str(pdf)).pages for img in page.images if img.image.width > 500
+    ]
+    assert pdf_sizes == [word_size]
+
+
+def test_pdf_pages_render(steps, tmp_path):
+    import shutil
+    import subprocess
+
+    tool = shutil.which("pdftoppm")
+    if not tool:
+        pytest.skip("pdftoppm not installed")
+    pdf = _export("pdf", steps[:1], tmp_path, "standard")
+    subprocess.run([tool, "-png", "-r", "30", str(pdf), str(tmp_path / "page")], check=True)
+    assert list(tmp_path.glob("page*.png"))

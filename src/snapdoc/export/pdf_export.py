@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
+import struct
+from typing import Any
 from xml.sax.saxutils import escape
 
 from PIL import Image
@@ -33,6 +37,111 @@ def export_pdf(
     t = resolve_template(s, template)
     with prepared_images(steps, s.image_quality) as images:
         return _build(steps, images, s, t, out_path)
+
+
+def _png_passthrough(path: str) -> tuple[bytes, int, int, int, int, bytes | None]:
+    """(IDAT bytes, width, height, bit depth, colours per pixel, palette) of a PNG, ready to embed untouched.
+
+    ReportLab would decode the PNG and re-compress raw pixels, losing PNG's row filters and its palette
+    (the PDF came out ~1.7x the Word file). PDF's FlateDecode can read PNG rows directly (Predictor 15),
+    so we copy the compressed data as is. Files that don't fit (alpha, interlaced, 16-bit) are first
+    re-saved through Pillow as plain RGB.
+    """
+    with open(path, "rb") as f:
+        raw = f.read()
+    for attempt in range(2):
+        pos, chunks, idat = 8, {}, []
+        while pos < len(raw):
+            size, kind = struct.unpack(">I4s", raw[pos : pos + 8])
+            body = raw[pos + 8 : pos + 8 + size]
+            if kind == b"IDAT":
+                idat.append(body)
+            else:
+                chunks[kind] = body
+            pos += 12 + size
+        w, h, depth, ctype, _, _, interlace = struct.unpack(">IIBBBBB", chunks[b"IHDR"])
+        if ctype in (0, 2, 3) and interlace == 0 and depth <= 8 and b"tRNS" not in chunks:
+            palette = chunks[b"PLTE"] if ctype == 3 else None
+            return b"".join(idat), w, h, depth, {0: 1, 2: 3, 3: 1}[ctype], palette
+        if attempt:
+            break
+        with Image.open(io.BytesIO(raw)) as im:
+            rgba = im.convert("RGBA")
+        flat = Image.new("RGB", rgba.size, "white")
+        flat.paste(rgba, mask=rgba.getchannel("A"))
+        buf = io.BytesIO()
+        flat.save(buf, format="PNG", optimize=True)
+        raw = buf.getvalue()
+    raise ValueError(f"cannot embed {path}")
+
+
+def _png_flowable(path: str, width: float, height: float):
+    """An image flowable that copies the PNG's compressed data into the PDF as is (see `_png_passthrough`)."""
+    from reportlab.pdfbase import pdfdoc
+    from reportlab.platypus import Flowable
+
+    data, px_w, px_h, depth, colours, palette = _png_passthrough(path)
+    name = hashlib.sha1(data).hexdigest()  # same picture twice -> stored once
+
+    class _Hex(pdfdoc.PDFObject):
+        def __init__(self, raw: bytes) -> None:
+            self.raw = raw
+
+        def format(self, document):
+            return b"<" + self.raw.hex().encode() + b">"
+
+    class _PngXObject(pdfdoc.PDFImageXObject):
+        def __init__(self) -> None:
+            super().__init__(name)
+            self.width, self.height, self.streamContent = px_w, px_h, data  # type: ignore[assignment]
+
+        def format(self, document):
+            stream = pdfdoc.PDFStream(content=data)
+            d = stream.dictionary
+            d["Type"] = pdfdoc.PDFName("XObject")
+            d["Subtype"] = pdfdoc.PDFName("Image")
+            d["Width"], d["Height"], d["BitsPerComponent"] = px_w, px_h, depth
+            if palette:
+                d["ColorSpace"] = pdfdoc.PDFArray(
+                    [
+                        pdfdoc.PDFName("Indexed"),
+                        pdfdoc.PDFName("DeviceRGB"),
+                        len(palette) // 3 - 1,
+                        _Hex(palette),
+                    ]
+                )
+            else:
+                d["ColorSpace"] = pdfdoc.PDFName("DeviceRGB" if colours == 3 else "DeviceGray")
+            d["Filter"] = pdfdoc.PDFName("FlateDecode")
+            d["DecodeParms"] = pdfdoc.PDFDictionary(
+                {"Predictor": 15, "Colors": colours, "BitsPerComponent": depth, "Columns": px_w}
+            )
+            return stream.format(document)
+
+    class _PngImage(Flowable):
+        def __init__(self) -> None:
+            super().__init__()
+            self.width, self.height, self.hAlign = width, height, "CENTER"
+
+        def wrap(self, availWidth, availHeight):
+            return self.width, self.height
+
+        def draw(self):
+            c: Any = self.canv
+            reg = c._doc.getXObjectName(name)
+            if not c._doc.idToObject.get(reg):
+                obj = _PngXObject()
+                c._setXObjects(obj)
+                c._doc.Reference(obj, reg)
+                c._doc.addForm(name, obj)
+            c._currentPageHasImages = 1
+            c._formsinuse.append(name)  # lists the picture in this page's resources
+            c.saveState()
+            c.scale(self.width, self.height)
+            c._code.append(f"/{reg} Do")
+            c.restoreState()
+
+    return _PngImage()
 
 
 def _bold(font: str) -> str:
@@ -201,9 +310,17 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             w_in, h_in = fit_image(
                 im.size, (image_box[0], box_h - status_lines_height_in(step)), t.max_upscale
             )
-        img = RLImage(images[i], width=w_in * inch, height=h_in * inch)  # full-res pixels embedded
-        img.hAlign = "CENTER"
-        parts.append(img)
+        try:
+            parts.append(_png_flowable(images[i], w_in * inch, h_in * inch))
+        except (
+            ValueError,
+            KeyError,
+            struct.error,
+            OSError,
+        ):  # not a PNG we can copy: let ReportLab decode it
+            img = RLImage(images[i], width=w_in * inch, height=h_in * inch)
+            img.hAlign = "CENTER"
+            parts.append(img)
         return KeepTogether(parts)  # a heading is never split from its image
 
     for group in step_pages(len(steps), per_page):
