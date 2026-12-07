@@ -54,9 +54,10 @@ def typing_in_text_field() -> bool:
 
 
 def _divider() -> QFrame:
+    """A 1 px vertical line between tool groups; its colour is the theme's `divider` (QFrame[divider] rule)."""
     line = QFrame()
-    line.setFrameShape(QFrame.VLine)
-    line.setFrameShadow(QFrame.Plain)
+    line.setProperty("divider", "true")
+    line.setFixedSize(1, BUTTON_SIZE - 8)
     return line
 
 

@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from string import Template
 
-from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QFont, QGuiApplication
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtCore import QPointF, QSettings, Qt
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
+from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleOptionToolButton, QToolButton, QWidget
 
 THEMES = ("light", "dark", "system")  # the order the toolbar button cycles through
 SETTINGS_KEY = "theme"
@@ -67,6 +67,7 @@ DARK = {
     "danger_subtle": "#3f1011",  # red shade40
 }
 
+CHEVRON_ROOM = 14  # px added to a menu button for its chevron
 RADIUS = {"control": 4, "overlay": 8}  # px: Windows 11 ControlCornerRadius / OverlayCornerRadius
 SPACING = {"xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24}  # px, 4 px grid
 TYPE_SCALE = {  # role -> (pixel size, font weight)
@@ -97,25 +98,32 @@ QAbstractItemView::item:hover:!selected { background: $hover; }
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {
     border-bottom: 2px solid $accent;
 }
-QPushButton, QToolButton { background: $panel; color: $text; border: 1px solid $border;
+QPushButton { background: $panel; color: $text; border: 1px solid $border;
     border-radius: ${radius_control}px; padding: 3px ${space_s}px; }
-QPushButton:hover, QToolButton:hover { background: $hover; }
-QPushButton:pressed, QToolButton:pressed { background: $pressed; }
-QPushButton:checked, QToolButton:checked { background: $accent_subtle; color: $accent;
-    border-color: $accent; }
+QToolButton, QPushButton:flat { background: transparent; color: $text; border: none;
+    border-radius: ${radius_control}px; padding: 3px ${space_s}px; }
+QPushButton:hover { background: $hover; }
+QPushButton:pressed { background: $pressed; }
+QToolButton:hover, QPushButton:flat:hover { background: $hover; }
+QToolButton:pressed, QPushButton:flat:pressed { background: $pressed; }
+QPushButton:checked { background: $accent_subtle; color: $accent; border-color: $accent; }
+QToolButton:checked, QPushButton:flat:checked { background: $accent_subtle; color: $accent; border: none; }
 QPushButton[status="pass"]:checked { background: $panel; color: $success; border: 1px solid $success; }
 QPushButton[status="fail"]:checked { background: $panel; color: $danger; border: 1px solid $danger; }
 QPushButton[status="blocked"]:checked { background: $panel; color: $warning; border: 1px solid $warning; }
-QPushButton:disabled, QToolButton:disabled { background: $panel; color: $text_disabled;
-    border-color: $divider; }
-QPushButton:focus, QToolButton:focus { border: 2px solid $focus; }
+QPushButton:disabled { background: $panel; color: $text_disabled; border-color: $divider; }
+QToolButton:disabled, QPushButton:flat:disabled { background: transparent; color: $text_disabled; }
+QPushButton:focus { border: 2px solid $focus; }
+QToolButton:focus, QPushButton:flat:focus { border: 2px solid $focus; }
+QToolButton::menu-indicator { image: none; width: 0; }
+QToolButton::menu-button { border: none; width: ${space_m}px; }
 QToolBar { background: $window; border: none; border-bottom: 1px solid $divider; spacing: ${space_xs}px; }
 QStatusBar, QStatusBar QLabel { color: $muted; }
 QSplitter::handle { background: $divider; }
+QSplitter::handle:horizontal { width: 1px; border-left: 2px solid $window; border-right: 2px solid $window; }
+QSplitter::handle:vertical { height: 1px; border-top: 2px solid $window; border-bottom: 2px solid $window; }
+QFrame[divider="true"] { background: $divider; border: none; }
 QCheckBox, QRadioButton, QLabel { background: transparent; }
-QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid $border_strong; border-radius: 3px;
-    background: $panel; }
-QCheckBox::indicator:checked { background: $accent_fill; border-color: $accent_fill; }
 QLabel[role="caption"] { font-size: 12px; font-weight: 400; color: $muted; }
 QLabel[role="body_strong"] { font-size: 14px; font-weight: 600; }
 QLabel[role="subtitle"] { font-size: 20px; font-weight: 600; }
@@ -123,6 +131,94 @@ QLabel[role="danger"] { color: $danger; }
 """)
 
 _current: dict[str, str] = LIGHT
+
+
+class SnapStyle(QProxyStyle):
+    """Fusion plus the two things a style sheet cannot draw: the check-box tick and the menu chevron.
+
+    The project keeps no image files (ADR 0003) and QSS can only draw ::indicator ticks from an image,
+    so these are painted with QPainter in the current theme's colours.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("Fusion")
+
+    @staticmethod
+    def _has_chevron(widget) -> bool:
+        """A menu button with a text label gets a chevron beside it; icon-only buttons (the dots) get none."""
+        return (
+            isinstance(widget, QToolButton)
+            and widget.menu() is not None
+            and widget.popupMode() != QToolButton.ToolButtonPopupMode.MenuButtonPopup
+            and widget.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonIconOnly
+            and bool(widget.text())
+        )
+
+    def sizeFromContents(self, ctype, option, size, widget=None):  # noqa: N802 (Qt name)
+        result = super().sizeFromContents(ctype, option, size, widget)
+        if ctype == QStyle.ContentsType.CT_ToolButton and self._has_chevron(widget):
+            result.setWidth(result.width() + CHEVRON_ROOM)
+        return result
+
+    def drawControl(self, element, option, painter, widget=None) -> None:  # noqa: N802 (Qt name)
+        if element != QStyle.ControlElement.CE_ToolButtonLabel or not self._has_chevron(widget):
+            super().drawControl(element, option, painter, widget)
+            return
+        option = QStyleOptionToolButton(option)
+        option.rect = option.rect.adjusted(0, 0, -CHEVRON_ROOM, 0)
+        super().drawControl(element, option, painter, widget)
+        r = option.rect
+        cx, cy = r.right() + CHEVRON_ROOM / 2 + 1, r.center().y() + 0.5
+        pen = QPen(
+            QColor(
+                _current["text"]
+                if option.state & QStyle.StateFlag.State_Enabled
+                else _current["text_disabled"]
+            ),
+            1.4,
+        )
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(pen)
+        painter.drawPolyline([QPointF(cx - 3, cy - 1.5), QPointF(cx, cy + 1.5), QPointF(cx + 3, cy - 1.5)])
+        painter.restore()
+
+    def drawPrimitive(self, element, option, painter, widget=None) -> None:  # noqa: N802 (Qt name)
+        if element != QStyle.PrimitiveElement.PE_IndicatorCheckBox:
+            super().drawPrimitive(element, option, painter, widget)
+            return
+        t = _current
+        on = bool(option.state & QStyle.StateFlag.State_On)
+        box = option.rect.adjusted(0, 0, -1, -1)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        edge = QColor(t["accent_fill" if on else "border_strong"])
+        painter.setPen(QPen(edge, 1))
+        painter.setBrush(QColor(t["accent_fill"] if on else t["panel"]))
+        r = RADIUS["control"] - 1
+        painter.drawRoundedRect(box, r, r)
+        if on:
+            painter.setPen(
+                QPen(
+                    QColor(t["on_accent"]),
+                    1.6,
+                    Qt.PenStyle.SolidLine,
+                    Qt.PenCapStyle.RoundCap,
+                    Qt.PenJoinStyle.RoundJoin,
+                )
+            )
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            x, y, w, h = box.x(), box.y(), box.width(), box.height()
+            painter.drawPolyline(
+                [
+                    QPointF(x + w * 0.24, y + h * 0.52),
+                    QPointF(x + w * 0.43, y + h * 0.72),
+                    QPointF(x + w * 0.78, y + h * 0.30),
+                ]
+            )
+        painter.restore()
 
 
 def _system_is_dark() -> bool:
@@ -159,7 +255,7 @@ def set_role(widget: QWidget, role: str) -> None:
 
 def apply_theme(app: QApplication, name: str) -> None:
     global _current
-    app.setStyle("Fusion")  # the same base look on every OS, so the stylesheet looks the same too
+    app.setStyle(SnapStyle())  # Fusion: the same base look on every OS, so the stylesheet looks the same too
     font = QFont()
     font.setFamilies(FONT_FAMILIES)
     font.setPixelSize(TYPE_SCALE["body"][0])
