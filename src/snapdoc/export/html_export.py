@@ -96,7 +96,7 @@ def export_html(
             f'<li><a href="#step-{i}">{escape(step_heading(i, st))}</a></li>' for i, st in enumerate(steps, 1)
         )
         parts.append(f'<nav class="contents"><h2>Contents</h2><ol>{items}</ol></nav>')
-    with prepared_images(steps) as images:
+    with prepared_images(steps, s.image_quality) as images:
         for i, (step, img) in enumerate(zip(steps, images, strict=True), 1):
             heading = step_heading(i, step)
             parts.append(f'<section class="step" id="step-{i}"><h2>{escape(heading)}</h2>')
