@@ -235,7 +235,7 @@ def test_menu_button_has_no_corner_triangle(qapp, name):
         x, y = b.x() + b.width() - 5, b.y() + b.height() - 5
         assert _px(host, x, y) == t["window"]
 
-    # The label button has a chevron (some text-coloured pixel) in its right-hand part; ⋯ has none.
+    # The label button has a chevron (some non-background pixel; the line is anti-aliased) in its right-hand part; ⋯ has none.
     def ink(b: QToolButton) -> int:
         img = host.grab().toImage()
         right = range(b.x() + b.width() - 18, b.x() + b.width() - 2)
@@ -243,7 +243,7 @@ def test_menu_button_has_no_corner_triangle(qapp, name):
             1
             for x in right
             for y in range(b.y(), b.y() + b.height())
-            if QColor(img.pixel(x, y)).name() == t["text"]
+            if QColor(img.pixel(x, y)).name() != t["window"]
         )
 
     plain = _flat_tool_button()
@@ -255,7 +255,7 @@ def test_menu_button_has_no_corner_triangle(qapp, name):
         1
         for x in range(plain.x() + plain.width() - 18, plain.x() + plain.width() - 2)
         for y in range(plain.y(), plain.y() + plain.height())
-        if QColor(img2.pixel(x, y)).name() == t["text"]
+        if QColor(img2.pixel(x, y)).name() != t["window"]
     )
     assert plain_ink == 0, "a button without a menu shows no chevron"
     assert ink(withtext) > 0, "the label button shows a chevron at its right edge"
