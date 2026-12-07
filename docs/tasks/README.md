@@ -123,6 +123,23 @@ Why this order: 51-53 fix bugs that hurt every session, so they go first. 57 run
 before/after pictures for the owner to compare with the mockup (Round 6's gap). 56 rebuilds the same file as 51, so it waits.
 Parallel waves (no shared files inside a wave): **51, 52, 53, 57** → **54, 55, 56**.
 
+### Round 8: Report file size (cards 58-62)
+Requirements: [Report size requirements](../REPORT_SIZE_REQUIREMENTS.md) (owner's report: 7 pages ≈ 10 MB; measured 13.2 MB Word /
+20.3 MB PDF; owner chose four quality choices, Standard as default, no pop-up). Picture of the options:
+[size-options-compared.png](../design/report-size-evidence/size-options-compared.png).
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] todo | [58 Image quality presets and shrink function](58-image-quality-presets.md) | S | — | — (bug: report file size) |
+| [ ] todo | [59 Word, PDF and HTML use the image quality](59-exports-use-image-quality.md) | S | 58 | — (bug: report file size) |
+| [ ] todo | [60 Image quality drop-down: settings panel and Export menu](60-image-quality-controls.md) | M | 58 | — (bug: report file size) |
+| [ ] todo | [61 File size after export, warning over 20 MB](61-export-size-feedback.md) | S | 59, 60 | — (bug: report file size) |
+| [ ] todo | [62 PDF: stop images growing](62-pdf-image-size.md) | S | 59 | — (bug: report file size) |
+
+Why this order: 58 adds the choices as data and a pure function, so 59 (exporters) and 60 (controls) can run side by side.
+61 needs both (the real size and the controls). 62 changes `pdf_export.py`, which 59 also touches, so it waits for 59.
+Parallel waves (no shared files inside a wave): **58** → **59, 60** → **61, 62**.
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
@@ -138,6 +155,7 @@ Parallel waves (no shared files inside a wave): **51, 52, 53, 57** → **54, 55,
 - **JSON export:** 37 → 38 (GUI); 37 → 39 (CLI).
 - **UI revamp:** 40 + 41 → 42 → 43 → 44; 40 + 41 → 45; 40 → 46; 45 + 46 → 47; 40 → 48; 42, 43, 45, 47, 48 → 49; all → 50.
 - **UI fixes:** 51 → 56; 57 → 54, 55, 56 (pictures for review only); 52 and 53 independent.
+- **Report file size:** 58 → 59 → 62; 58 → 60; 59 + 60 → 61.
 
 ## Already done by PR #1 (0.3.0), so there are no cards for these
 - pytest suite (120 tests incl. offscreen GUI), ruff, mypy, CI: *was "add pytest + characterization tests"*
