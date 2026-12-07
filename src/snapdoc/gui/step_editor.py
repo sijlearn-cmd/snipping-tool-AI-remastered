@@ -108,15 +108,14 @@ class StepEditor(QWidget):
         self.text_popup.cancelled.connect(self._cancel_text)
         self._text_request: TextRequest | None = None
         lay.addWidget(self.preview, 1)
+        self.info = QLabel("")
+        set_role(self.info, "caption")
         lay.addLayout(self._zoom_bar())
         self.caption = QLineEdit()
         self.caption.setPlaceholderText("Caption for this step, e.g. “Click Add to Cart”")
         self.caption.textEdited.connect(self.captionEdited.emit)
         lay.addWidget(self.caption)
         lay.addLayout(self._result_bar())
-        self.info = QLabel("")
-        set_role(self.info, "caption")
-        lay.addWidget(self.info)
         self.set_step(None)
 
     def _next_badge_number(self) -> int:
@@ -149,7 +148,7 @@ class StepEditor(QWidget):
     def _zoom_bar(self) -> QHBoxLayout:
         """−  100 %  +   Fit   100%   under the preview, plus their keyboard shortcuts."""
         bar = QHBoxLayout()
-        bar.addStretch(1)
+        bar.addWidget(self.info, 1)  # image info on the left, zoom buttons on the right
         pv = self.preview
         actions = {
             "out": ("−", "Zoom out (Ctrl+-)", lambda: pv.zoom_by(1 / ZOOM_STEP), ["Ctrl+-"]),
@@ -163,6 +162,7 @@ class StepEditor(QWidget):
         for key, (text, tip, fn, keys) in actions.items():
             b = QPushButton(text)
             b.setToolTip(tip)
+            b.setFlat(True)
             b.clicked.connect(fn)
             if key in ("out", "in"):
                 b.setFixedWidth(32)
@@ -194,7 +194,7 @@ class StepEditor(QWidget):
         self.notes: dict[str, QLineEdit] = {}
         for key in STEP_NOTE_KEYS:
             e = QLineEdit()
-            e.setPlaceholderText(f"{key.capitalize()} result (optional)")
+            e.setPlaceholderText(f"{key.capitalize()} result")
             e.textEdited.connect(lambda text, k=key: self.noteEdited.emit(k, text))
             bar.addWidget(e, 1)
             self.notes[key] = e

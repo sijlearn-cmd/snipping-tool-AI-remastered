@@ -6,8 +6,19 @@ changes the Document itself.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QKeySequence,
+    QPainter,
+    QPalette,
+    QPixmap,
+    QShortcut,
+    QTextLayout,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -15,6 +26,9 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -23,7 +37,9 @@ from PySide6.QtWidgets import (
 from snapdoc.gui import icons, theme
 from snapdoc.model import Step
 
-THUMB = QSize(160, 96)
+THUMB = QSize(96, 54)  # 16:9, about the mockup's 96 x 54
+ROW_HEIGHT = 66
+CAPTION_LINES = 2
 THUMB_ROLE = Qt.UserRole + 1  # the plain thumbnail, so the status dot can be redrawn
 STATUS_TOKENS = {"pass": "success", "fail": "danger", "blocked": "warning"}  # status -> theme token
 BUTTON_SIZE = 28
@@ -53,6 +69,46 @@ def _with_dot(thumb: QPixmap, status: str) -> QPixmap:
     return pm
 
 
+def elide_lines(text: str, font: QFont, width: int, max_lines: int = CAPTION_LINES) -> list[str]:
+    """Word-wrap `text` to `width` px and keep `max_lines` lines; the last one ends in "…" if text was cut."""
+    layout = QTextLayout(text, font)
+    layout.beginLayout()
+    lines: list[tuple[int, int]] = []
+    while (line := layout.createLine()).isValid():
+        line.setLineWidth(max(width, 1))
+        lines.append((line.textStart(), line.textLength()))
+    layout.endLayout()
+    out = [text[a : a + n].rstrip() for a, n in lines[:max_lines]]
+    if len(lines) > max_lines:  # elide the last kept line, together with everything cut after it
+        tail = text[lines[max_lines - 1][0] :]
+        out[-1] = QFontMetrics(font).elidedText(tail, Qt.ElideRight, max(width, 1))
+    return out
+
+
+class _CaptionDelegate(QStyledItemDelegate):
+    """A fixed-height row: thumbnail on the left, the caption beside it in at most two lines."""
+
+    def sizeHint(self, option, index) -> QSize:
+        return QSize(0, ROW_HEIGHT)
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        text, opt.text = opt.text, ""  # the style draws background, selection and icon; the text is ours
+        style = opt.widget.style() if opt.widget else None
+        if style is not None:
+            style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
+        left = opt.rect.left() + THUMB.width() + 14
+        area = QRect(left, opt.rect.top() + 4, opt.rect.right() - left - 4, opt.rect.height() - 8)
+        role = QPalette.HighlightedText if opt.state & QStyle.State_Selected else QPalette.Text
+        painter.save()
+        painter.setPen(opt.palette.color(role))
+        painter.setFont(opt.font)
+        lines = elide_lines(text, opt.font, area.width())
+        painter.drawText(area, int(Qt.AlignVCenter | Qt.AlignLeft), "\n".join(lines))
+        painter.restore()
+
+
 class _List(QListWidget):
     dropped = Signal()
 
@@ -80,7 +136,9 @@ class StepListPanel(QWidget):
         self.list = _List()
         self.list.setIconSize(THUMB)
         self.list.setSpacing(3)
-        self.list.setWordWrap(True)
+        self.list.setItemDelegate(_CaptionDelegate(self.list))
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.list.setTextElideMode(Qt.ElideRight)
         self.list.setDragDropMode(QAbstractItemView.InternalMove)
         self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.list.currentItemChanged.connect(lambda cur, _prev: self.currentChanged.emit(self._id(cur)))
@@ -102,16 +160,16 @@ class StepListPanel(QWidget):
         theme.set_role(self.title, "body_strong")
         self.title.setToolTip("Steps (drag to reorder)")
         row.addWidget(self.title, 1)
-        colour = theme.current_tokens()["text"]
         self.buttons: dict[str, QToolButton] = {}
         for key, icon_name, tip in (*HEADER_BUTTONS, ("more", "more", "More step commands")):
             btn = QToolButton()
-            btn.setIcon(icons.icon(icon_name, colour))
+            btn.setProperty("icon_name", icon_name)
             btn.setToolTip(tip)
             btn.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
             btn.setFocusPolicy(Qt.TabFocus)
             self.buttons[key] = btn
             row.addWidget(btn)
+        self.retint()
         b = self.buttons
         b["duplicate"].clicked.connect(self.duplicateRequested)
         b["replace"].clicked.connect(self.replaceRequested)
@@ -156,6 +214,12 @@ class StepListPanel(QWidget):
         menu.addAction("Delete", self.request_delete)
         return menu
 
+    def retint(self) -> None:
+        """Redraw the header icons in the current theme's text colour (call after a theme change)."""
+        colour = theme.current_tokens()["text"]
+        for btn in self.buttons.values():
+            btn.setIcon(icons.icon(btn.property("icon_name"), colour))
+
     @staticmethod
     def _id(item: QListWidgetItem | None) -> str | None:
         return item.data(Qt.UserRole) if item else None
@@ -183,7 +247,7 @@ class StepListPanel(QWidget):
             item = QListWidgetItem("")
             item.setData(Qt.UserRole, step.id)
             item.setData(THUMB_ROLE, thumb)
-            item.setSizeHint(QSize(THUMB.width() + 140, THUMB.height() + 10))
+            item.setSizeHint(QSize(0, ROW_HEIGHT))
             self.list.addItem(item)
         self.refresh_labels(steps)
         self.list.blockSignals(False)
@@ -207,4 +271,5 @@ class StepListPanel(QWidget):
                 it.setText(f"{i + 1}. {step.caption or '(no caption)'}{marks}")
                 status = step.extra.get("status", "")
                 it.setIcon(QIcon(_with_dot(it.data(THUMB_ROLE), status)))
-                it.setToolTip(f"Result: {status.capitalize()}" if status else "")
+                result = f"Result: {status.capitalize()}" if status else ""
+                it.setToolTip("\n".join(t for t in (step.caption, result) if t))

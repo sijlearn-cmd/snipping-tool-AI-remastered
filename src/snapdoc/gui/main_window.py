@@ -244,6 +244,7 @@ class MainWindow(QMainWindow):
             theme.apply_theme(app, name)
         retint(self.actions, MAIN_TOOLBAR, self._icon_color())
         self.theme_menu.menuAction().setIcon(icons.icon("theme", self._icon_color()))
+        self.steps_panel.retint()
         self._style_record_button()
         self._style_export_button()
 

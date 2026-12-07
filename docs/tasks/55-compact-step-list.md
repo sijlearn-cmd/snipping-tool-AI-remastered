@@ -15,15 +15,15 @@ row and short placeholders. Full requirement: [UI_FIX_REQUIREMENTS.md R1, gaps G
 pictures: [today](../design/round7-evidence/today-dark-open.png) vs [mockup](../design/ui-revamp-dark.png).
 
 ## Acceptance criteria
-- [ ] Given the app started in light theme, when the user switches to dark (and back), then every step-header icon is re-tinted, and enabled icons have ≥ 3 : 1 contrast with their background (G3)
-- [ ] Given a step with a 120-character caption, when listed, then its row shows at most 2 lines ending in "…", the full caption is the item's tooltip, and the list has **no horizontal scroll bar** (G5)
-- [ ] Given thumbnails, then they are about 96 × 54 px (16:9, aspect kept) and rows about 66 px tall; the status dot still shows on the thumbnail in its theme colour (G5)
-- [ ] Given a 1280 × 800 window and 10 steps, then at least 7 rows are fully visible (G5)
-- [ ] Given the editor, then the image info ("1920 × 1080 · captured 10:42") sits on the left of the zoom row and the zoom buttons on the right, on one row (G8)
-- [ ] Given the zoom buttons (−, +, Fit, 100%), then they are flat (`setFlat(True)`; card 54 styles `QPushButton:flat`) (G8)
-- [ ] Given the Expected and Actual fields, then their placeholders are "Expected result" and "Actual result" (G9)
-- [ ] Regression: drag to reorder, multi-select, Delete key, right-click menu and header buttons work as before; existing tests in `tests/test_step_list.py` pass
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the app started in light theme, when the user switches to dark (and back), then every step-header icon is re-tinted, and enabled icons have ≥ 3 : 1 contrast with their background (G3)
+- [x] Given a step with a 120-character caption, when listed, then its row shows at most 2 lines ending in "…", the full caption is the item's tooltip, and the list has **no horizontal scroll bar** (G5)
+- [x] Given thumbnails, then they are about 96 × 54 px (16:9, aspect kept) and rows about 66 px tall; the status dot still shows on the thumbnail in its theme colour (G5)
+- [x] Given a 1280 × 800 window and 10 steps, then at least 7 rows are fully visible (G5)
+- [x] Given the editor, then the image info ("1920 × 1080 · captured 10:42") sits on the left of the zoom row and the zoom buttons on the right, on one row (G8)
+- [x] Given the zoom buttons (−, +, Fit, 100%), then they are flat (`setFlat(True)`; card 54 styles `QPushButton:flat`) (G8)
+- [x] Given the Expected and Actual fields, then their placeholders are "Expected result" and "Actual result" (G9)
+- [x] Regression: drag to reorder, multi-select, Delete key, right-click menu and header buttons work as before; existing tests in `tests/test_step_list.py` pass
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_FIX_REQUIREMENTS.md (R1 gaps G3, G5, G8, G9 only)

@@ -148,3 +148,103 @@ def test_header_moves_step_in_window(window):
     assert [s.caption for s in window.doc.steps] == ["b", "a", "c"]
     saved = json.loads((window.doc.folder / session.SESSION_FILE).read_text())
     assert [s["caption"] for s in saved["steps"]] == ["b", "a", "c"]
+
+
+# ---- card 55: compact rows, 2-line captions, icons follow the theme ----
+
+
+def _app():
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    assert isinstance(app, QApplication)
+    return app
+
+
+def test_header_icons_retint_on_theme_change(panel):
+    from snapdoc.colours import contrast_ratio
+
+    def icon_pixel_colour(btn) -> str:
+        img = btn.icon().pixmap(20, 20).toImage()
+        for y in range(img.height()):
+            for x in range(img.width()):
+                c = img.pixelColor(x, y)
+                if c.alpha() > 200:
+                    return c.name()
+        raise AssertionError("icon has no opaque pixel")
+
+    for name in ("light", "dark", "light"):
+        theme.apply_theme(_app(), name)
+        panel.retint()
+        bg = theme.current_tokens()["panel"]
+        for key, btn in panel.buttons.items():
+            colour = icon_pixel_colour(btn)
+            want = theme.current_tokens()["text"]
+            assert contrast_ratio(colour, want) < 1.05, (name, key)  # same colour, up to anti-alias rounding
+            assert contrast_ratio(colour, bg) >= 3.0, (name, key)
+
+
+def test_main_window_retints_step_header_on_theme_change(window):
+    window._set_theme("dark")
+    img = window.steps_panel.buttons["up"].icon().pixmap(20, 20).toImage()
+    colours = {
+        img.pixelColor(x, y).name()
+        for x in range(20)
+        for y in range(20)
+        if img.pixelColor(x, y).alpha() > 200
+    }
+    assert theme.tokens("dark")["text"].lower() in colours
+
+
+def test_long_caption_elides_to_two_lines_with_tooltip(panel, make_png):
+    caption = "Enter a valid user name and password then press Sign in and wait " * 2
+    caption = caption[:120]
+    steps = _steps(make_png, 1)
+    steps[0].caption = caption
+    panel.set_steps(steps)
+    item = panel.list.item(0)
+    assert caption in item.toolTip()
+    from snapdoc.gui.step_list import elide_lines
+
+    lines = elide_lines(item.text(), panel.list.font(), 150, 2)
+    assert len(lines) == 2 and lines[-1].endswith("…")
+    assert len(elide_lines("short", panel.list.font(), 150, 2)) == 1
+
+
+def test_no_horizontal_scrollbar(panel, make_png):
+    steps = _steps(make_png, 4)
+    steps[0].caption = "x" * 300
+    panel.set_steps(steps)
+    panel.resize(280, 400)
+    assert panel.list.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    assert not panel.list.horizontalScrollBar().isVisible()
+
+
+def test_compact_row_and_thumbnail_size(panel, make_png):
+    from snapdoc.gui import step_list
+
+    assert (step_list.THUMB.width(), step_list.THUMB.height()) == (96, 54)
+    panel.set_steps(_steps(make_png, 2))
+    assert 62 <= panel.list.item(0).sizeHint().height() <= 70
+    assert panel.list.iconSize() == step_list.THUMB
+
+
+def test_ten_rows_at_1280x800_seven_visible(window):
+    from PIL import Image
+
+    window.resize(1280, 800)
+    for i in range(10):
+        window.add_image(Image.new("RGB", (320, 200)), f"step {i}")
+    lst = window.steps_panel.list
+    visible = sum(1 for i in range(10) if lst.viewport().rect().contains(lst.visualItemRect(lst.item(i))))
+    assert visible >= 7
+
+
+def test_status_dot_still_drawn(panel, make_png):
+    steps = _steps(make_png, 1, status="fail")
+    panel.set_steps(steps)
+    theme.apply_theme(_app(), "light")
+    panel.set_steps(steps)
+    pm = panel.list.item(0).icon().pixmap(96, 54)
+    px = pm.toImage().pixelColor(8, 8)
+    assert px.name() == theme.current_tokens()["danger"].lower()
