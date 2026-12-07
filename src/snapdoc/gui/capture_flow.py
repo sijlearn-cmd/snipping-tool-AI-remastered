@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QSettings, QTimer, Signal
+from PySide6.QtCore import QByteArray, QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
 
@@ -45,6 +45,8 @@ class CaptureFlow(QObject):
         self.monitor = monitor
         self.busy = False
         self._restore_after = True
+        self._saved_geometry = QByteArray()
+        self._saved_state = Qt.WindowState.WindowNoState
         self.region: RegionCapture | None = None
         self._title = ""
         self._hk = None
@@ -113,6 +115,10 @@ class CaptureFlow(QObject):
         stay_hidden = from_hotkey and self.window.isMinimized()
         self._restore_after = not stay_hidden
         if not stay_hidden:
+            # Remember where the window is, so _finish can put it back exactly (hide/show alone
+            # can't: showNormal() would un-maximize or un-snap it).
+            self._saved_geometry = self.window.saveGeometry()
+            self._saved_state = self.window.windowState()
             self.window.hide()
         QTimer.singleShot(self.delay_s() * 1000 + HIDE_DELAY_MS, lambda: self._grab(mode))
 
@@ -163,7 +169,9 @@ class CaptureFlow(QObject):
         self.busy = False
         self.region = None
         if self._restore_after:
-            self.window.showNormal()
+            self.window.restoreGeometry(self._saved_geometry)  # also keeps it on a connected screen
+            self.window.setWindowState(self._saved_state & ~Qt.WindowState.WindowMinimized)
+            self.window.show()  # not showNormal(): that un-maximizes / un-snaps on Windows
             self.window.raise_()
             self.window.activateWindow()
         else:
