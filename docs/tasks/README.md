@@ -130,11 +130,11 @@ Requirements: [Report size requirements](../REPORT_SIZE_REQUIREMENTS.md) (owner'
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [58 Image quality presets and shrink function](58-image-quality-presets.md) | S | — | — (bug: report file size) |
-| [ ] todo | [59 Word, PDF and HTML use the image quality](59-exports-use-image-quality.md) | S | 58 | — (bug: report file size) |
-| [ ] todo | [60 Image quality drop-down: settings panel and Export menu](60-image-quality-controls.md) | M | 58 | — (bug: report file size) |
-| [ ] todo | [61 File size after export, warning over 20 MB](61-export-size-feedback.md) | S | 59, 60 | — (bug: report file size) |
-| [ ] todo | [62 PDF: stop images growing](62-pdf-image-size.md) | S | 59 | — (bug: report file size) |
+| [x] done | [58 Image quality presets and shrink function](58-image-quality-presets.md) | S | — | — (bug: report file size) |
+| [x] done | [59 Word, PDF and HTML use the image quality](59-exports-use-image-quality.md) | S | 58 | — (bug: report file size) |
+| [x] done | [60 Image quality drop-down: settings panel and Export menu](60-image-quality-controls.md) | M | 58 | — (bug: report file size) |
+| [x] done | [61 File size after export, warning over 20 MB](61-export-size-feedback.md) | S | 59, 60 | — (bug: report file size) |
+| [x] done | [62 PDF: stop images growing](62-pdf-image-size.md) | S | 59 | — (bug: report file size) |
 
 Why this order: 58 adds the choices as data and a pure function, so 59 (exporters) and 60 (controls) can run side by side.
 61 needs both (the real size and the controls). 62 changes `pdf_export.py`, which 59 also touches, so it waits for 59.

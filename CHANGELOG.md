@@ -10,6 +10,11 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Image quality presets (data only):** `ReportSettings.image_quality` (Original, High, Full size compact, Standard) and `export/image_quality.py` can shrink screenshots to about a quarter of their size. Exporters and controls follow in cards 59 and 60.
+- **Smaller Word, PDF and HTML reports:** these exports now use the report's image quality (Standard by default), so a 7-step report drops from about 13 MB to a few MB. Markdown and JSON still copy the original screenshots. A size-budget test keeps it that way.
+- **Image quality choice:** pick Original, High, Full size compact or Standard in Report settings or in the Export arrow menu under Quality, with an estimated file size for each.
+- **Export size feedback:** after an export the status bar shows the file name, size and image quality (e.g. `Exported report.pdf, 2.4 MB (Standard)`). Files over 20 MB show a small notice with a `Re-export at Standard` button instead of a pop-up.
+- **Smaller PDF reports:** a PDF is now about the same size as the Word report with the same screenshots (before: 1.5 to 1.7 times bigger). Screenshots keep their exact pixel size.
 - **Settings panel button:** "Report settings" and one collapse/expand button now share a header row. When the panel is folded the button stays visible at the top of the strip, so the settings can always be reopened. A checkable "Report settings" item in the ⋯ More menu does the same, and the side panels can no longer be dragged to 0 px.
 - **Colour picker readable again:** the colour pop-over now sits on a solid panel in light and dark themes, so "Custom colour…" and the hex field no longer disappear over a busy screenshot.
 - **Window keeps its place:** SnapDoc now returns to the same position, size and state (normal, maximized or snapped) after every capture, including cancelled and failed ones.

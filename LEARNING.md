@@ -402,6 +402,21 @@ A `QScrollArea` shows a taller widget through a small window and adds a scroll b
 ## 71. Rendering the window offscreen (card 57)
 Qt can draw a window into an image without showing it on screen (`QWidget.grab()`), so a script can take "screenshots" of the app on a server and a person can check the look before merging.
 
+## 72. Palette PNGs (card 58)
+A PNG with at most 256 colours ("P" mode) is much smaller than a full-colour one, and screenshots have few distinct colours, so quantizing barely changes how they look. Dithering is off because its noise makes PNGs bigger.
+
+## 73. Draw first, shrink after (card 59)
+Marks and redaction are painted at full size, and only then is the picture shrunk. Shrinking first would blur the marks and could smear a redaction. A "budget test" fails when a file grows past an agreed size, so the saving can't quietly disappear.
+
+## 74. One source of truth for a setting (card 60)
+The settings panel's drop-down and the Export menu's Quality sub-menu both edit `ReportSettings.image_quality`, and the menu always goes through the panel. The menu fills its size estimates only when it opens (`aboutToShow`), so the toolbar stays fast.
+
+## 75. Non-blocking notices (card 61)
+A modal dialog stops everything until it is closed. A small widget in the status bar tells the user the same thing without blocking, and it can hold a button for the fix. It is also easy to test: find the widget and click its button.
+
+## 76. Copying a PNG into a PDF without unpacking it (card 62)
+ReportLab normally decodes each PNG into raw pixels and compresses them again, which throws away PNG's row filters and 256-colour palette. A PDF can hold PNG data as is (Flate with a "predictor"), so we copy the compressed bytes and only describe them to the PDF. Result: same size as the PNG, no new library.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
