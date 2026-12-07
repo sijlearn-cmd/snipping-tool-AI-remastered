@@ -7,7 +7,7 @@ Swatches are drawn by hand so the selected ring (2 px `text`, 2 px `panel` gap) 
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QRegion
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -80,7 +80,6 @@ class ColourPopover(QFrame):
     ):
         super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         self.setObjectName("ColourPopover")
-        self.setAttribute(Qt.WA_TranslucentBackground)
         self.line_buttons = {c: Swatch(c) for c in line_colours}
         self.highlight_buttons = {c: Swatch(c) for c in highlight_colours}
         self.recent_buttons = [Swatch() for _ in range(recent_max)]
@@ -154,6 +153,15 @@ class ColourPopover(QFrame):
             f"QToolButton{{color:{t['text']};background:transparent;border:none;padding:4px}}"
             f"QToolButton:hover{{background:{t['hover']}}}"
         )
+
+    def resizeEvent(self, event) -> None:
+        # Round the corners with a mask instead of a translucent window: every pixel that is
+        # shown stays an opaque `panel` colour (a translucent popup painted nothing on some systems).
+        path = QPainterPath()
+        r = theme.RADIUS["overlay"]
+        path.addRoundedRect(QRectF(self.rect()), r, r)
+        self.setMask(QRegion(path.toFillPolygon().toPolygon()))
+        super().resizeEvent(event)
 
     def popup_below(self, anchor: QWidget) -> None:
         self.apply_theme()

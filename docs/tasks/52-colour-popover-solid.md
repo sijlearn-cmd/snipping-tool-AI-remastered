@@ -14,13 +14,13 @@ through and "Custom colour…" is invisible. Full requirement: [UI_FIX_REQUIREME
 picture: [today](../design/round7-evidence/today-dark-colour-popover.png).
 
 ## Acceptance criteria
-- [ ] Given either theme, when the pop-over opens, then every pixel inside its 1 px border is the `panel` colour with alpha 255 (sample the padding area of `popover.grab()`)
-- [ ] Given either theme, then the pop-over has a 1 px `border` edge and 8 px corners (`RADIUS["overlay"]`); square corners are acceptable only if round ones would need translucency again (say which in the changes note)
-- [ ] Given either theme, then "Colour", "Recent" (`muted`), "Custom colour…" and the hex text (`text`) are drawn on `panel` and meet 4.5 : 1 (`colours.contrast_ratio`)
-- [ ] Given the user switches theme, when the pop-over next opens, then it uses the new theme's colours
-- [ ] Regression: 2 clicks to any colour, Esc closes without change, a click outside closes it, arrow keys move between swatches, Enter picks; all tests in `tests/test_colour_bar.py` still pass
-- [ ] Error case: given invalid hex text and Enter, then the field gets the `danger` border and the pop-over stays opaque
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given either theme, when the pop-over opens, then every pixel inside its 1 px border is the `panel` colour with alpha 255 (sample the padding area of `popover.grab()`)
+- [x] Given either theme, then the pop-over has a 1 px `border` edge and 8 px corners (`RADIUS["overlay"]`); square corners are acceptable only if round ones would need translucency again (say which in the changes note)
+- [x] Given either theme, then "Colour", "Recent" (`muted`), "Custom colour…" and the hex text (`text`) are drawn on `panel` and meet 4.5 : 1 (`colours.contrast_ratio`)
+- [x] Given the user switches theme, when the pop-over next opens, then it uses the new theme's colours
+- [x] Regression: 2 clicks to any colour, Esc closes without change, a click outside closes it, arrow keys move between swatches, Enter picks; all tests in `tests/test_colour_bar.py` still pass
+- [x] Error case: given invalid hex text and Enter, then the field gets the `danger` border and the pop-over stays opaque
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_FIX_REQUIREMENTS.md (R3 only)
