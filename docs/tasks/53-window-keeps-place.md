@@ -15,14 +15,14 @@ through `_finish` (region, full, window, repeat, cancel). Full requirement:
 [UI_FIX_REQUIREMENTS.md R4](../UI_FIX_REQUIREMENTS.md#r4-snapdoc-stays-where-it-was-after-a-capture).
 
 ## Acceptance criteria
-- [ ] Given a normal window at a set position and size, when a region capture finishes, then position, size and screen are unchanged
-- [ ] Given a **maximized** window, when any capture finishes (full, region, repeat, window), then it is still maximized
-- [ ] Given the user cancels a region capture (Esc), then the same rules hold
-- [ ] Given a capture error (message box), when it is dismissed, then the window is back in its original place and state
-- [ ] Given the window was **minimized** and the capture came from a global hotkey, then it stays minimized and beeps (unchanged)
-- [ ] Given the saved position is now off-screen (monitor unplugged), then the window comes back fully on a connected screen (`restoreGeometry` checks this)
-- [ ] Owner's manual check on Windows (write it in the PR's test plan): snap SnapDoc to half the screen (Win + ←), press F10, select a region; SnapDoc stays snapped in the same place
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given a normal window at a set position and size, when a region capture finishes, then position, size and screen are unchanged
+- [x] Given a **maximized** window, when any capture finishes (full, region, repeat, window), then it is still maximized
+- [x] Given the user cancels a region capture (Esc), then the same rules hold
+- [x] Given a capture error (message box), when it is dismissed, then the window is back in its original place and state
+- [x] Given the window was **minimized** and the capture came from a global hotkey, then it stays minimized and beeps (unchanged)
+- [x] Given the saved position is now off-screen (monitor unplugged), then the window comes back fully on a connected screen (`restoreGeometry` checks this)
+- [ ] Owner's manual check on Windows (in the PR test plan): snap SnapDoc to half the screen (Win + ←), press F10, select a region; SnapDoc stays snapped in the same place
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_FIX_REQUIREMENTS.md (R4 only)
