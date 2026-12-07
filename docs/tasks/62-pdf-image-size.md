@@ -13,12 +13,12 @@ ReportLab decodes each PNG and stores the raw pixels with plain Flate, losing PN
 palette. See [REPORT_SIZE_REQUIREMENTS.md](../REPORT_SIZE_REQUIREMENTS.md) R6.
 
 ## Acceptance criteria
-- [ ] Given the size test set from card 59 at `standard`, then PDF size ≤ 1.3 × Word size (today ~1.7×)
-- [ ] Given the same set at `original`, then PDF size ≤ 1.3 × Word size (today ~1.5×)
-- [ ] Given any choice, then the images in the PDF have the same pixel size as in the Word file (check by extracting one image with `pypdf`, already a dev dependency; don't add a new runtime dependency)
-- [ ] Given the PDF opens in LibreOffice (`soffice --convert-to png`) or `pdftoppm` where available, then pages render (skip the test if neither tool is installed)
-- [ ] Given the cover page, logo, two-per-page and contents features, then their existing tests still pass
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the size test set from card 59 at `standard`, then PDF size ≤ 1.3 × Word size (today ~1.7×)
+- [x] Given the same set at `original`, then PDF size ≤ 1.3 × Word size (today ~1.5×)
+- [x] Given any choice, then the images in the PDF have the same pixel size as in the Word file (check by extracting one image with `pypdf`, already a dev dependency; don't add a new runtime dependency)
+- [x] Given the PDF opens in LibreOffice (`soffice --convert-to png`) or `pdftoppm` where available, then pages render (skip the test if neither tool is installed)
+- [x] Given the cover page, logo, two-per-page and contents features, then their existing tests still pass
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md
