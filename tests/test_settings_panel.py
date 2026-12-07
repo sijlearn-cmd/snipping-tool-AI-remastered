@@ -139,3 +139,116 @@ def test_button_works_by_keyboard(panel, qtbot):
     assert panel.is_collapsed()
     qtbot.keyClick(panel.chevron, Qt.Key_Space)
     assert not panel.is_collapsed()
+
+
+# ---- card 56: three boxes, labels above fields, scrolling ----
+from PySide6.QtWidgets import QAbstractScrollArea, QCheckBox, QGroupBox  # noqa: E402
+
+
+def _boxes(panel):
+    return panel.body.widget().findChildren(QGroupBox, options=Qt.FindDirectChildrenOnly)
+
+
+def _label_for(panel, text):
+    return next(label for label in panel.body.widget().findChildren(QLabel) if label.text() == text)
+
+
+def test_three_boxes_in_order(panel):
+    _shown(panel)
+    boxes = sorted(_boxes(panel), key=lambda b: b.mapTo(panel, b.rect().topLeft()).y())
+    assert [b.title() for b in boxes] == ["Report", "Layout", "Watermark"]
+    expect = {
+        "Report": [panel.f_title, panel.f_case, panel.f_tester, panel.f_env, panel.f_desc],
+        "Layout": [
+            panel.f_header,
+            panel.f_footer,
+            panel.f_template,
+            panel.f_cover,
+            panel.f_toc,
+            panel.f_per_page,
+            panel.f_logo_choose,
+            panel.f_ts,
+            panel.f_pn,
+            panel.f_env_info,
+        ],
+        "Watermark": [panel.f_wm_on, panel.f_wm_text],
+    }
+    for box in boxes:
+        widgets = expect[box.title()]
+        assert all(box.isAncestorOf(w) for w in widgets)
+        ys = [w.mapTo(panel, w.rect().topLeft()).y() for w in widgets]
+        assert ys == sorted(ys)  # in the order the card lists them
+        assert box.property("role") == "body_strong"
+
+
+def test_labels_above_fields(panel):
+    _shown(panel)
+    pairs = {
+        "Title": panel.f_title,
+        "Test case ID": panel.f_case,
+        "Tester": panel.f_tester,
+        "Environment": panel.f_env,
+        "Description": panel.f_desc,
+        "Header": panel.f_header,
+        "Footer": panel.f_footer,
+        "Template": panel.f_template,
+        "Screenshots per page": panel.f_per_page,
+        "Watermark text": panel.f_wm_text,
+    }
+    for text, field in pairs.items():
+        label = _label_for(panel, text)
+        lt, ft = label.mapTo(panel, label.rect().topLeft()), field.mapTo(panel, field.rect().topLeft())
+        assert lt.y() + label.height() <= ft.y() + 1, text  # label ends where the field starts
+        assert abs(lt.x() - ft.x()) <= 2, text  # same left edge
+    for box in (panel.f_cover, panel.f_toc, panel.f_wm_on, panel.f_ts, panel.f_pn, panel.f_env_info):
+        assert isinstance(box, QCheckBox) and box.text()  # label stays beside the box
+
+
+def test_logo_row_is_compact(panel):
+    _shown(panel)
+    row = panel.f_logo_choose.parentWidget()
+    assert row.height() <= panel.f_logo_choose.sizeHint().height() + 8
+    assert panel.f_logo_warning.isHidden()
+
+
+def test_panel_scrolls_when_short_and_header_stays(panel, qapp):
+    panel.show()
+    panel.resize(320, 260)
+    qapp.processEvents()
+    area = panel.body
+    assert isinstance(area, QAbstractScrollArea)
+    assert area.verticalScrollBar().maximum() > 0
+    assert area.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    before = panel.title_label.mapTo(panel, panel.title_label.rect().topLeft()).y()
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    assert panel.title_label.mapTo(panel, panel.title_label.rect().topLeft()).y() == before
+    assert panel.title_label.isVisible() and panel.chevron.isVisible()
+
+
+def test_all_fields_still_round_trip(panel):
+    s = ReportSettings(
+        title="T",
+        test_case_id="TC-1",
+        tester="Ann",
+        environment="Prod",
+        description="d",
+        header_text="H",
+        footer_text="F",
+        watermark_on=True,
+        watermark_text="DRAFT",
+        show_timestamps=False,
+        page_numbers=False,
+        include_env_info=False,
+        cover_page=True,
+        table_of_contents=True,
+        steps_per_page=2,
+    )
+    panel.set_settings(s)
+    assert panel.f_title.text() == "T" and panel.f_desc.toPlainText() == "d"
+    assert panel.f_wm_on.isChecked() and panel.f_wm_text.text() == "DRAFT"
+    assert not panel.f_ts.isChecked() and not panel.f_pn.isChecked() and not panel.f_env_info.isChecked()
+    panel.f_tester.setText("Bob")
+    panel.f_footer.setText("F2")
+    panel.f_wm_on.setChecked(False)
+    assert (s.tester, s.footer_text, s.watermark_on) == ("Bob", "F2", False)
+    assert (s.title, s.test_case_id, s.steps_per_page, s.cover_page) == ("T", "TC-1", 2, True)

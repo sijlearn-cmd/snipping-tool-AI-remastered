@@ -14,16 +14,16 @@ Full requirement: [UI_FIX_REQUIREMENTS.md R1, gap G6](../UI_FIX_REQUIREMENTS.md#
 pictures: [today](../design/round7-evidence/today-dark-open.png) vs [mockup](../design/ui-revamp-dark.png).
 
 ## Acceptance criteria
-- [ ] Given the panel is open, then the fields sit in three titled boxes, in this order:
+- [x] Given the panel is open, then the fields sit in three titled boxes, in this order:
       **Report**: Title, Test case ID, Tester, Environment, Description ·
       **Layout**: Header, Footer, Template, Cover page, Table of contents, Screenshots per page, Logo, Show capture time on each step, Page numbers in footer, Include OS, screens and SnapDoc version ·
       **Watermark**: Show watermark, Watermark text
-- [ ] Given each text field and combo box, then its label sits **above** it (check boxes keep their label beside the box)
-- [ ] Given no logo chosen, then the Logo row is no taller than one button row; with a bad logo, the warning shows under it
-- [ ] Given a window shorter than the panel, then the panel **scrolls** vertically; no horizontal scroll bar; the header row with the collapse/expand button (card 51) stays at the top and does not scroll
-- [ ] Given box titles, then they use the `body_strong` role, and box corners use `RADIUS["overlay"]` (8 px)
-- [ ] Regression: every field still reads and writes `ReportSettings` as before; all tests in `tests/test_settings_panel.py` and `test_report_defaults_survive_restart` (tests/test_gui.py) pass unchanged; keep every `f_*` attribute name
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given each text field and combo box, then its label sits **above** it (check boxes keep their label beside the box)
+- [x] Given no logo chosen, then the Logo row is no taller than one button row; with a bad logo, the warning shows under it
+- [x] Given a window shorter than the panel, then the panel **scrolls** vertically; no horizontal scroll bar; the header row with the collapse/expand button (card 51) stays at the top and does not scroll
+- [x] Given box titles, then they use the `body_strong` role, and box corners use `RADIUS["overlay"]` (8 px)
+- [x] Regression: every field still reads and writes `ReportSettings` as before; all tests in `tests/test_settings_panel.py` and `test_report_defaults_survive_restart` (tests/test_gui.py) pass unchanged; keep every `f_*` attribute name
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_FIX_REQUIREMENTS.md (R1 gap G6 only)
