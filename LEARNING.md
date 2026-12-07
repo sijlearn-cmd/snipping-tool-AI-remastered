@@ -381,6 +381,27 @@ A test can read source code as a tree (`ast`) and check string literals while ig
 ## 64. Docs in one card (card 50)
 Feature cards leave a "docs lines" note instead of editing shared docs, so parallel PRs never conflict. One later card folds those notes into the guides in a single pass.
 
+## 65. Why a button can be 0 px wide (card 51)
+A style sheet's padding is taken from a widget's size. The theme gave the group box 12 px of padding on each side, which left no room in a 40 px strip, so Qt squeezed the button to 0 px. Fix: drop the padding while folded and give the button a fixed size.
+
+## 66. Translucent windows (card 52)
+A window with `WA_TranslucentBackground` only shows what you paint yourself, so a style-sheet background was never drawn and the screenshot showed through. We dropped translucency and round the corners with `setMask`, so every visible pixel is the opaque `panel` colour. The corners are 8 px round (`RADIUS["overlay"]`), but the mask edge is not anti-aliased, a small trade for guaranteed opacity.
+
+## 67. Save and restore window state (card 53)
+Hiding a window and calling `showNormal()` resets a maximized or snapped window. Saving `saveGeometry()` and `windowState()` before hiding, then restoring both and calling `show()`, puts it back exactly, and Qt also pulls it back on-screen if a monitor was unplugged.
+
+## 68. Style sheets and QProxyStyle (card 54)
+A Qt style sheet (QSS) can set colours, borders and sizes, but it cannot draw a shape such as a tick or a chevron without an image file. SnapDoc keeps no image files, so a small `QProxyStyle` (`SnapStyle` in `theme.py`) wraps Fusion and paints those two shapes with QPainter in the current theme colours. A splitter handle is made a thin line by giving it a 1 px content width and window-coloured borders on each side, which keeps a 5 px drag area.
+
+## 69. Painting your own list rows (card 55)
+A QStyledItemDelegate lets you draw each row yourself. SnapDoc lets Qt draw the thumbnail and selection, then draws the caption itself with QTextLayout, which wraps it to two lines and elides the end with "…". Icons made once at start-up keep their old colour, so a `retint()` method redraws them when the theme changes.
+
+## 70. Scroll areas and size hints (card 56)
+A `QScrollArea` shows a taller widget through a small window and adds a scroll bar. Qt layouts also ask each widget for its minimum size; a long check box text can force a pane wider than the splitter allows, so such widgets use the `Ignored` size policy and the scroll area gets its own minimum width.
+
+## 71. Rendering the window offscreen (card 57)
+Qt can draw a window into an image without showing it on screen (`QWidget.grab()`), so a script can take "screenshots" of the app on a server and a person can check the look before merging.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
