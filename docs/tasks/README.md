@@ -105,6 +105,24 @@ Note: bug card 40 (smooth marks, done) uses the same number as revamp card 40 (d
 name to tell them apart (`40-smooth-marks.md` vs `40-design-tokens.md`).
 Parallel waves (no shared files inside a wave): **40, 41** → **42, 45, 46, 48** → **43, 47** → **44, 49** → **50**.
 
+### Round 7: UI fixes (cards 51-57)
+Requirements: [UI fix requirements](../UI_FIX_REQUIREMENTS.md) (owner's 4 reported issues, root causes measured,
+labelled sources). Pictures of today's app: [round7-evidence](../design/round7-evidence/).
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] todo | [51 Settings panel: one always-visible collapse/expand button](51-settings-toggle-button.md) | S | — | — (bug) |
+| [ ] todo | [52 Colour pop-over: solid background in both themes](52-colour-popover-solid.md) | S | — | — (bug) |
+| [ ] todo | [53 Window keeps its place, size and state after a capture](53-window-keeps-place.md) | S | — | — (bug) |
+| [ ] todo | [57 UI render script: pictures of the real window for UI PRs](57-render-ui-script.md) | S | — | — (process) |
+| [ ] todo | [54 Theme: flat buttons, menu chevrons, check-box tick, 1 px dividers](54-theme-flat-buttons.md) | M | 57 (pictures) | UI revamp (fixes) |
+| [ ] todo | [55 Step list and editor: compact rows, 2-line captions, icons follow the theme](55-compact-step-list.md) | M | 57 (pictures) | UI revamp (fixes) |
+| [ ] todo | [56 Settings panel: three boxes, labels above fields](56-settings-three-boxes.md) | M | 51, 57 (pictures) | UI revamp (fixes) |
+
+Why this order: 51-53 fix bugs that hurt every session, so they go first. 57 runs beside them so that 54-56 can attach
+before/after pictures for the owner to compare with the mockup (Round 6's gap). 56 rebuilds the same file as 51, so it waits.
+Parallel waves (no shared files inside a wave): **51, 52, 53, 57** → **54, 55, 56**.
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
@@ -119,6 +137,7 @@ Parallel waves (no shared files inside a wave): **40, 41** → **42, 45, 46, 48*
 - **Report templates:** 28 → 29 → 32 → 34 (Word); 28 → 30 → 33 → 35 (PDF); 28 → 31; 28 → 36.
 - **JSON export:** 37 → 38 (GUI); 37 → 39 (CLI).
 - **UI revamp:** 40 + 41 → 42 → 43 → 44; 40 + 41 → 45; 40 → 46; 45 + 46 → 47; 40 → 48; 42, 43, 45, 47, 48 → 49; all → 50.
+- **UI fixes:** 51 → 56; 57 → 54, 55, 56 (pictures for review only); 52 and 53 independent.
 
 ## Already done by PR #1 (0.3.0), so there are no cards for these
 - pytest suite (120 tests incl. offscreen GUI), ruff, mypy, CI: *was "add pytest + characterization tests"*
