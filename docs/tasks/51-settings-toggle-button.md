@@ -15,16 +15,16 @@ picture: [today](../design/round7-evidence/today-dark-settings-collapsed.png). O
 **no keyboard shortcut**; keep a ⋯ More menu item as a backup.
 
 ## Acceptance criteria
-- [ ] Given the panel is open, then "Report settings" (role `body_strong`) and the button share **one header row**, button at the right end: icon ›, tooltip and accessible name "Hide report settings", 32 × 32 px
-- [ ] Given the panel is open, when the button is clicked, then the panel shrinks to a strip and the **same button stays fully visible at the top of the strip**: icon ‹, tooltip and accessible name "Show report settings", width and height ≥ 24 px (32 × 32 preferred)
-- [ ] Given the panel is collapsed, when the button is clicked, then the panel opens again
-- [ ] Given the panel is collapsed and SnapDoc restarts (a new `SettingsPanel` with the same QSettings), then the strip and its button are visible and ≥ 24 px wide
-- [ ] Given the ⋯ More menu, then it has a checkable "Report settings" item (checked = panel open) that toggles the panel and stays in step when the button is used
-- [ ] Given the splitter, when the settings panel or the step list is dragged to the edge, then it can't reach 0 px (`setCollapsible(index, False)` for both side panes)
-- [ ] Given keyboard only, when the user tabs to the button and presses Space, then the panel toggles
-- [ ] No keyboard shortcut is added for this toggle
-- [ ] Existing `test_settings_panel_collapses_and_remembers` (tests/test_gui.py) still passes; keep the attribute name `chevron`
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given the panel is open, then "Report settings" (role `body_strong`) and the button share **one header row**, button at the right end: icon ›, tooltip and accessible name "Hide report settings", 32 × 32 px
+- [x] Given the panel is open, when the button is clicked, then the panel shrinks to a strip and the **same button stays fully visible at the top of the strip**: icon ‹, tooltip and accessible name "Show report settings", width and height ≥ 24 px (32 × 32 preferred)
+- [x] Given the panel is collapsed, when the button is clicked, then the panel opens again
+- [x] Given the panel is collapsed and SnapDoc restarts (a new `SettingsPanel` with the same QSettings), then the strip and its button are visible and ≥ 24 px wide
+- [x] Given the ⋯ More menu, then it has a checkable "Report settings" item (checked = panel open) that toggles the panel and stays in step when the button is used
+- [x] Given the splitter, when the settings panel or the step list is dragged to the edge, then it can't reach 0 px (`setCollapsible(index, False)` for both side panes)
+- [x] Given keyboard only, when the user tabs to the button and presses Space, then the panel toggles
+- [x] No keyboard shortcut is added for this toggle
+- [x] Existing `test_settings_panel_collapses_and_remembers` (tests/test_gui.py) still passes; keep the attribute name `chevron`
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md, docs/UI_FIX_REQUIREMENTS.md (R2 only)

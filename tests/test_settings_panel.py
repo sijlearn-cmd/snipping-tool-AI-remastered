@@ -67,3 +67,75 @@ def test_set_settings_shows_layout_values(panel, tmp_path):
     assert panel.f_per_page.currentData() == 2
     assert panel.f_logo_name.text() == "acme.png"
     assert panel.settings is s
+
+
+# ---- card 51: one always-visible collapse/expand button ----
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtWidgets import QLabel  # noqa: E402
+
+
+def _shown(panel):
+    panel.show()
+    panel.resize(320, 600)
+    return panel
+
+
+def test_header_row_has_title_and_button(panel):
+    _shown(panel)
+    title = panel.title_label
+    assert title.text() == "Report settings" and title.property("role") == "body_strong"
+    assert isinstance(title, QLabel)
+    btn = panel.chevron
+    assert (btn.width(), btn.height()) == (32, 32)
+    assert btn.arrowType() == Qt.RightArrow
+    assert btn.toolTip() == btn.accessibleName() == "Hide report settings"
+    assert btn.geometry().right() > title.geometry().right()  # button at the right end
+    assert abs(btn.geometry().center().y() - title.geometry().center().y()) <= 16  # one row
+
+
+def test_collapsed_button_is_visible_and_clickable(panel, qapp):
+    from snapdoc.gui import theme
+
+    theme.apply_theme(qapp, "dark")  # the real style sheet adds group box padding: it must still fit
+    try:
+        _check_collapsed_button(panel)
+    finally:
+        qapp.setStyleSheet("")
+
+
+def _check_collapsed_button(panel):
+    _shown(panel)
+    panel.chevron.click()
+    assert panel.is_collapsed() and panel.chevron.isVisible()
+    assert panel.chevron.width() >= 24 and panel.chevron.height() >= 24
+    assert panel.chevron.arrowType() == Qt.LeftArrow
+    assert panel.rect().contains(panel.chevron.geometry())  # not clipped by the strip
+    assert panel.chevron.geometry().top() < 40  # at the top of the strip
+    panel.chevron.click()
+    assert not panel.is_collapsed() and panel.body.isVisible()
+
+
+def test_collapsed_state_after_restart_shows_button(panel, qtbot):
+    panel.chevron.click()
+    again = SettingsPanel(templates.available(None), panel.qs)
+    qtbot.addWidget(again)
+    _shown(again)
+    assert again.is_collapsed() and again.chevron.isVisible()
+    assert again.chevron.width() >= 24 and again.chevron.height() >= 24
+
+
+def test_button_tooltips_follow_state(panel):
+    panel.chevron.click()
+    assert panel.chevron.toolTip() == panel.chevron.accessibleName() == "Show report settings"
+    panel.chevron.click()
+    assert panel.chevron.toolTip() == panel.chevron.accessibleName() == "Hide report settings"
+
+
+def test_button_works_by_keyboard(panel, qtbot):
+    _shown(panel)
+    assert panel.chevron.focusPolicy() & Qt.TabFocus
+    panel.chevron.setFocus()
+    qtbot.keyClick(panel.chevron, Qt.Key_Space)
+    assert panel.is_collapsed()
+    qtbot.keyClick(panel.chevron, Qt.Key_Space)
+    assert not panel.is_collapsed()
