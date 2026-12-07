@@ -14,6 +14,7 @@ from PIL import Image
 
 from snapdoc.env_info import env_rows
 from snapdoc.export import templates
+from snapdoc.export.image_quality import prepare_file
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.imaging.render import rendered_path
 from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step
@@ -148,13 +149,16 @@ def step_pages(n: int, per_page: int) -> list[list[int]]:
 
 
 @contextmanager
-def prepared_images(steps: list[Step]) -> Iterator[list[str]]:
+def prepared_images(steps: list[Step], quality: str = "original") -> Iterator[list[str]]:
     """Image files to embed, one per step, with annotations and operations applied.
 
-    Rendered copies live in a temporary folder that is deleted after the export.
+    Marks and redaction are drawn at full size first, then the picture is shrunk to `quality`
+    (see image_quality.py). `original` (the default) leaves every file unchanged.
+    Rendered and shrunk copies live in a temporary folder that is deleted after the export.
     """
     with tempfile.TemporaryDirectory(prefix="snapdoc-export-") as tmp:
-        yield [rendered_path(step, Path(tmp)) for step in steps]
+        work = Path(tmp)
+        yield [str(prepare_file(Path(rendered_path(step, work)), quality, work)) for step in steps]
 
 
 def resolve_template(settings: ReportSettings, template: ReportTemplate | None) -> ReportTemplate:

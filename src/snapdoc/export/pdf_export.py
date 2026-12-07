@@ -31,7 +31,7 @@ def export_pdf(
 ) -> str:
     """Write a PDF report. Layout values come from the template (see export/templates.py)."""
     t = resolve_template(s, template)
-    with prepared_images(steps) as images:
+    with prepared_images(steps, s.image_quality) as images:
         return _build(steps, images, s, t, out_path)
 
 
