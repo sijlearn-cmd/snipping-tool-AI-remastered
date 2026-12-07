@@ -252,3 +252,22 @@ def test_all_fields_still_round_trip(panel):
     panel.f_wm_on.setChecked(False)
     assert (s.tester, s.footer_text, s.watermark_on) == ("Bob", "F2", False)
     assert (s.title, s.test_case_id, s.steps_per_page, s.cover_page) == ("T", "TC-1", 2, True)
+
+
+def test_image_quality_dropdown_lists_choices(panel):
+    from snapdoc.export.image_quality import QUALITIES
+
+    labels = [panel.f_quality.itemText(i) for i in range(panel.f_quality.count())]
+    assert labels == [q.label for q in QUALITIES.values()]
+    assert "Markdown and JSON keep the original" in panel.f_quality.toolTip()
+
+
+def test_image_quality_loads_and_saves(panel):
+    s = ReportSettings(image_quality="high")
+    panel.set_settings(s)
+    assert panel.f_quality.currentText() == "High"
+    changed = []
+    panel.changed.connect(lambda: changed.append(1))
+    panel.f_quality.setCurrentIndex(panel.f_quality.findData("original"))
+    assert s.image_quality == "original"
+    assert changed == [1]

@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from snapdoc import APP_NAME
 from snapdoc.export.common import logo_file
+from snapdoc.export.image_quality import DEFAULT_QUALITY, QUALITIES
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.gui.theme import set_role
 from snapdoc.model import ReportSettings
@@ -105,6 +106,7 @@ class SettingsPanel(QGroupBox):
         self._field(report, "Tester", self.f_tester)
         self._field(report, "Environment", self.f_env)
         self._field(report, "Description", self.f_desc)
+        self._field(report, "Image quality", self.f_quality)
         layout = self._box("Layout", col)
         self._field(layout, "Header", self.f_header)
         self._field(layout, "Footer", self.f_footer)
@@ -138,6 +140,7 @@ class SettingsPanel(QGroupBox):
         self.f_desc.textChanged.connect(self._on_edit)
         self.f_template.currentIndexChanged.connect(self._on_edit)
         self.f_per_page.currentIndexChanged.connect(self._on_edit)
+        self.f_quality.currentIndexChanged.connect(self._on_edit)
         for w in (self.f_wm_on, self.f_ts, self.f_pn, self.f_env_info, self.f_cover, self.f_toc):
             w.toggled.connect(self._on_edit)
 
@@ -170,6 +173,13 @@ class SettingsPanel(QGroupBox):
         self.f_per_page.setToolTip("Screenshots on each page of the Word / PDF report")
         self.f_per_page.addItem("1", 1)
         self.f_per_page.addItem("2", 2)
+
+        self.f_quality = QComboBox()
+        self.f_quality.setToolTip(
+            "Word, PDF and HTML reports. Markdown and JSON keep the original screenshots."
+        )
+        for q in QUALITIES.values():
+            self.f_quality.addItem(q.label, q.id)
 
     def _box(self, title: str, parent: QVBoxLayout) -> QVBoxLayout:
         """A titled box (rounded by the theme) inside the scrolling column; returns its layout."""
@@ -263,6 +273,7 @@ class SettingsPanel(QGroupBox):
         s.cover_page = self.f_cover.isChecked()
         s.table_of_contents = self.f_toc.isChecked()
         s.steps_per_page = self.f_per_page.currentData() or 1
+        s.image_quality = self.f_quality.currentData() or DEFAULT_QUALITY
 
     def set_settings(self, s: ReportSettings) -> None:
         """Show these settings; later edits are written into the same object."""
@@ -285,9 +296,16 @@ class SettingsPanel(QGroupBox):
         self.f_cover.setChecked(s.cover_page)
         self.f_toc.setChecked(s.table_of_contents)
         self.f_per_page.setCurrentIndex(max(0, self.f_per_page.findData(s.steps_per_page)))
+        self.f_quality.setCurrentIndex(max(0, self.f_quality.findData(s.image_quality)))
         self.f_logo_warning.hide()
         self._show_logo()
         self._loading = False
+
+    def set_image_quality(self, quality_id: str) -> None:
+        """Pick a quality choice (used by the Export menu); goes through the normal edit path."""
+        i = self.f_quality.findData(quality_id)
+        if i >= 0:
+            self.f_quality.setCurrentIndex(i)  # triggers _on_edit -> settings + changed
 
     def set_watermark_on(self, on: bool) -> None:
         if self.f_wm_on.isChecked() != on:

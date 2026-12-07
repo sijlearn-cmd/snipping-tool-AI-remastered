@@ -83,8 +83,10 @@ def test_first_run_shows_one_accent_split_button(window):
 
 def test_menu_lists_formats_with_icons(window):
     menu = window.actions["export"].menu()
-    assert [a.text() for a in menu.actions()] == ["Word", "PDF", "HTML", "Markdown", "JSON"]
-    assert all(not a.icon().isNull() for a in menu.actions())
+    # The Quality sub-menu and its separator (card 60) follow the formats.
+    formats = [a for a in menu.actions() if not a.isSeparator() and a.menu() is None]
+    assert [a.text() for a in formats] == ["Word", "PDF", "HTML", "Markdown", "JSON"]
+    assert all(not a.icon().isNull() for a in formats)
 
 
 def test_main_click_uses_last_format(window, qs, save_to):
