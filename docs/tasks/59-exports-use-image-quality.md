@@ -12,14 +12,14 @@ so that a 7-step Standard report is about 2-4 MB, while Markdown and JSON keep t
 creep back. See [REPORT_SIZE_REQUIREMENTS.md](../REPORT_SIZE_REQUIREMENTS.md) R3 and R7.
 
 ## Acceptance criteria
-- [ ] Given `prepared_images(steps, quality)`, then each yielded path is the rendered image (marks and redaction applied) passed through `image_quality.prepare_file(..., quality, tmp)`; `quality` defaults to `"original"`, so callers that don't pass it are unchanged
-- [ ] Given an edited step (a mark) and `standard`, then the mark is drawn at full size first and shrunk after (test: the exported image is ≤ 1600 px wide and the mark's colour is present)
-- [ ] Given Word, PDF and HTML export, then they pass `settings.image_quality`
-- [ ] Given Markdown and JSON export, then their images folder still holds the full-size rendered screenshots (no change)
-- [ ] Given 7 generated 2560 × 1440 screenshots with a noisy photo area (helper in the test), when exported at `standard`, then Word ≤ 5 MB, PDF ≤ 6 MB, HTML ≤ 5 MB (size budget)
-- [ ] Given the same steps at `original`, then Word is at least 3× bigger than at `standard` (proves the setting is used)
-- [ ] Given the CLI (`snapdoc-report` / `cli.py`), then it uses the settings default (`standard`) with no new flag (a flag can be a later card)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given `prepared_images(steps, quality)`, then each yielded path is the rendered image (marks and redaction applied) passed through `image_quality.prepare_file(..., quality, tmp)`; `quality` defaults to `"original"`, so callers that don't pass it are unchanged
+- [x] Given an edited step (a mark) and `standard`, then the mark is drawn at full size first and shrunk after (test: the exported image is ≤ 1600 px wide and the mark's colour is present)
+- [x] Given Word, PDF and HTML export, then they pass `settings.image_quality`
+- [x] Given Markdown and JSON export, then their images folder still holds the full-size rendered screenshots (no change)
+- [x] Given 7 generated 2560 × 1440 screenshots with a noisy photo area (helper in the test), when exported at `standard`, then Word ≤ 5 MB, PDF ≤ 6 MB, HTML ≤ 5 MB (size budget)
+- [x] Given the same steps at `original`, then Word is at least 3× bigger than at `standard` (proves the setting is used)
+- [x] Given the CLI (`snapdoc-report` / `cli.py`), then it uses the settings default (`standard`) with no new flag (a flag can be a later card)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md
