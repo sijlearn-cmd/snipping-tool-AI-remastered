@@ -64,7 +64,9 @@ def render(out: Path, scale: int) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         qs = QSettings(str(Path(tmp) / "settings.ini"), QSettings.IniFormat)
         win = mw.MainWindow(base_dir=Path(tmp), qsettings=qs, global_hotkeys=False)
-        win.resize(1280, 800)
+        win.setFixedSize(
+            1280, 800
+        )  # fixed, so a wider minimum size (font differences) cannot change the picture size
         win.show()
         for n, cap in enumerate(CAPTIONS):
             win.add_image(sample_image(n), cap)
