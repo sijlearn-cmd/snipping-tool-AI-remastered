@@ -275,6 +275,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
         "New session",
         "Open session…",
         "Theme",
+        "Report settings",
     ]
     items = {a.text(): a for a in window.theme_menu.actions()}
     assert list(items) == ["Light", "Dark", "System"]
@@ -699,3 +700,18 @@ def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs)
         "Confidential",
     )
     assert s.title != "Run 1" and s.watermark_text != "SECRET" and not s.watermark_on
+
+
+def test_more_menu_toggles_report_settings(window):
+    more = window.actions["more"].menu()
+    item = next(a for a in more.actions() if a.text() == "Report settings")
+    assert item.isCheckable() and item.isChecked()
+    item.trigger()
+    assert window.settings_panel.is_collapsed() and not item.isChecked()
+    window.settings_panel.chevron.click()  # the button keeps the menu item in step
+    assert not window.settings_panel.is_collapsed() and item.isChecked()
+
+
+def test_splitter_side_panes_not_collapsible(window):
+    split = window.centralWidget()
+    assert [split.isCollapsible(i) for i in range(split.count())] == [False, True, False]

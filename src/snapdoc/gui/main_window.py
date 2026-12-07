@@ -224,6 +224,16 @@ class MainWindow(QMainWindow):
             a.setChecked(name == current)
             a.toggled.connect(lambda on, n=name: self._set_theme(n) if on else None)
 
+    def _build_settings_menu_item(self) -> None:
+        """More > Report settings (checked = panel open): a backup for the panel's own button."""
+        panel = self.settings_panel
+        item = self.actions["more"].menu().addAction("Report settings")
+        item.setCheckable(True)
+        item.setChecked(not panel.is_collapsed())
+        item.triggered.connect(lambda open_: panel.set_collapsed(not open_))
+        panel.collapsedChanged.connect(lambda collapsed: item.setChecked(not collapsed))
+        self.report_settings_item = item
+
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]
 
@@ -280,8 +290,11 @@ class MainWindow(QMainWindow):
         split = QSplitter(Qt.Horizontal)
         for w in (self.steps_panel, self.editor, self.settings_panel):
             split.addWidget(w)
+        split.setCollapsible(0, False)  # the side panes can't be dragged to 0 px
+        split.setCollapsible(2, False)
         split.setSizes([300, 680, 320])
         self.setCentralWidget(split)
+        self._build_settings_menu_item()
         self.statusBar()
 
     # ---------- steps (see step_flow.py) ----------

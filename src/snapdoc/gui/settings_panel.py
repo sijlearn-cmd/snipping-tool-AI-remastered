@@ -33,15 +33,17 @@ from snapdoc.gui.theme import set_role
 from snapdoc.model import ReportSettings
 
 COLLAPSED_KEY = "ui/settings_collapsed"  # QSettings key: is the panel folded to a strip?
-STRIP_WIDTH = 40  # px wide when collapsed
+STRIP_WIDTH = 48  # px wide when collapsed: the 32 px button plus the group box border and padding
+BUTTON_SIZE = 32  # px, the collapse/expand button (square)
 LOGO_FILTER = "Images (*.png *.jpg *.jpeg)"
 
 
 class SettingsPanel(QGroupBox):
     changed = Signal()
+    collapsedChanged = Signal(bool)  # True when folded to the strip
 
     def __init__(self, templates: dict[str, ReportTemplate], qs: QSettings | None = None):
-        super().__init__("Report settings")
+        super().__init__()  # no group box title: the header row below shows it
         self.qs = qs or QSettings(APP_NAME, APP_NAME)
         self.settings = ReportSettings()
         self._templates = templates
@@ -53,24 +55,38 @@ class SettingsPanel(QGroupBox):
         return self._collapsed
 
     def set_collapsed(self, collapsed: bool, save: bool = True) -> None:
-        """Fold the panel to a thin strip (only the chevron stays) or open it again; remembered."""
+        """Fold the panel to a thin strip (only the button stays) or open it again; remembered."""
         self._collapsed = collapsed
         self.body.setVisible(not collapsed)
-        self.setTitle("" if collapsed else "Report settings")
+        self.title_label.setVisible(not collapsed)
+        self.layout().setContentsMargins(*((2, 2, 2, 2) if collapsed else (9, 9, 9, 9)))
+        # the theme's group box padding would squeeze the strip to nothing: drop it while folded (no colours here)
+        self.setStyleSheet("QGroupBox { padding: 0px; margin-top: 0px; }" if collapsed else "")
         self.chevron.setArrowType(Qt.LeftArrow if collapsed else Qt.RightArrow)
-        self.chevron.setToolTip("Show report settings" if collapsed else "Hide report settings")
+        label = "Show report settings" if collapsed else "Hide report settings"
+        self.chevron.setToolTip(label)
+        self.chevron.setAccessibleName(label)
         self.setMaximumWidth(STRIP_WIDTH if collapsed else 16777215)  # 16777215 = Qt's "no limit"
         if save:
             self.qs.setValue(COLLAPSED_KEY, collapsed)
+        self.collapsedChanged.emit(collapsed)
 
     def _build(self, templates: dict[str, ReportTemplate]) -> None:
         outer = QVBoxLayout(self)
+        header = QHBoxLayout()  # one row: title on the left, the toggle button at the right end
+        self.title_label = QLabel("Report settings")
+        set_role(self.title_label, "body_strong")
         self.chevron = QToolButton()
         self.chevron.setAutoRaise(True)
+        self.chevron.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
+        self.chevron.setFocusPolicy(Qt.TabFocus)
         self.chevron.clicked.connect(lambda: self.set_collapsed(not self._collapsed))
-        outer.addWidget(self.chevron, 0, Qt.AlignRight)
+        header.addWidget(self.title_label, 1)
+        header.addWidget(self.chevron, 0, Qt.AlignRight)
+        outer.addLayout(header)
         self.body = QWidget()
         outer.addWidget(self.body, 1)
+        outer.addStretch(0)  # while folded, pushes the button to the top of the strip
         f = QFormLayout(self.body)
         f.setContentsMargins(0, 0, 0, 0)
         f.setSpacing(8)
