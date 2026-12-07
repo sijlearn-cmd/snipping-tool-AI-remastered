@@ -13,19 +13,19 @@ owner's decisions: [REPORT_SIZE_REQUIREMENTS.md](../REPORT_SIZE_REQUIREMENTS.md)
 pure function only; card 59 wires it into the exporters, card 60 adds the controls.
 
 ## Acceptance criteria
-- [ ] Given `ReportSettings()`, then `image_quality == "standard"`
-- [ ] Given `ReportSettings.from_dict({})` (an old session) or `{"image_quality": "nonsense"}`, then `image_quality == "standard"`
-- [ ] Given `export/image_quality.py`, then `QUALITIES` is data (an ordered registry, not if/else chains) with these ids, labels and rules, in this order:
+- [x] Given `ReportSettings()`, then `image_quality == "standard"`
+- [x] Given `ReportSettings.from_dict({})` (an old session) or `{"image_quality": "nonsense"}`, then `image_quality == "standard"`
+- [x] Given `export/image_quality.py`, then `QUALITIES` is data (an ordered registry, not if/else chains) with these ids, labels and rules, in this order:
       `original` "Original" (unchanged), `high` "High" (fit within 1600 × 2200 px, RGB PNG),
       `compact` "Full size, compact" (full size, 256-colour PNG), `standard` "Standard (recommended)" (fit within 1600 × 2200 px, 256-colour PNG); `DEFAULT_QUALITY = "standard"`
-- [ ] Given a 2560 × 1440 image and `standard`, when `shrink_image(img, "standard")` runs, then the result is 1600 × 900, mode `P` with at most 256 colours
-- [ ] Given an 800 × 600 image and `high` or `standard`, then the size stays 800 × 600 (never enlarges)
-- [ ] Given `original`, then `prepare_file(path, "original", workdir)` returns `path` itself (no copy, no re-encode)
-- [ ] Given any other choice, then `prepare_file` writes a new PNG (optimize on) in `workdir` and returns its path; the source file is unchanged
-- [ ] Given a 7-image generated set (like the requirements' method), then `standard` total bytes ≤ 25 % of `original` total bytes
-- [ ] Given `estimate_bytes(paths, quality, sample=3)`, then it shrinks at most 3 of the images in memory and scales by the count; for `original` it returns the sum of file sizes; result within ±40 % of the real total on the generated set
-- [ ] Given `export/image_quality.py`, then it imports no Qt and is under 150 lines
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given a 2560 × 1440 image and `standard`, when `shrink_image(img, "standard")` runs, then the result is 1600 × 900, mode `P` with at most 256 colours
+- [x] Given an 800 × 600 image and `high` or `standard`, then the size stays 800 × 600 (never enlarges)
+- [x] Given `original`, then `prepare_file(path, "original", workdir)` returns `path` itself (no copy, no re-encode)
+- [x] Given any other choice, then `prepare_file` writes a new PNG (optimize on) in `workdir` and returns its path; the source file is unchanged
+- [x] Given a 7-image generated set (like the requirements' method), then `standard` total bytes ≤ 25 % of `original` total bytes
+- [x] Given `estimate_bytes(paths, quality, sample=3)`, then it shrinks at most 3 of the images in memory and scales by the count; for `original` it returns the sum of file sizes; result within ±40 % of the real total on the generated set
+- [x] Given `export/image_quality.py`, then it imports no Qt and is under 150 lines
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md

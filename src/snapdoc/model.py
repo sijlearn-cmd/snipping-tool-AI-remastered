@@ -17,6 +17,11 @@ if TYPE_CHECKING:  # imported only for type hints, so model.py stays dependency-
     from snapdoc.imaging.registry import Unknown
 
 
+# Ids of the image-quality choices; kept in step with export/image_quality.QUALITIES by a test
+# (the model must not import export).
+IMAGE_QUALITY_IDS = ("original", "high", "compact", "standard")
+
+
 def _now() -> str:
     return _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -68,6 +73,7 @@ class ReportSettings:
     table_of_contents: bool = False  # list of steps after the summary
     steps_per_page: int = 1  # 1, or 2 screenshots per page
     logo_path: str = ""  # per-report logo; overrides the template's logo
+    image_quality: str = "standard"  # one of IMAGE_QUALITY_IDS (card 58)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -76,4 +82,6 @@ class ReportSettings:
     def from_dict(cls, d: dict | None) -> ReportSettings:
         # Ignore unknown keys so older/newer session files still load.
         known = {k: v for k, v in (d or {}).items() if k in cls.__dataclass_fields__}
+        if known.get("image_quality") not in IMAGE_QUALITY_IDS:
+            known.pop("image_quality", None)  # unknown or missing: fall back to the default
         return cls(**known)

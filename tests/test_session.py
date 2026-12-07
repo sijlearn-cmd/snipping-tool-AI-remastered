@@ -127,3 +127,16 @@ def test_extra_round_trip(tmp_path):
 
 def test_old_settings_get_empty_test_case_id(tmp_path):
     assert ReportSettings.from_dict({"title": "Old"}).test_case_id == ""
+
+
+def test_image_quality_round_trips(tmp_path):
+    s = _session(tmp_path)
+    s.settings.image_quality = "compact"
+    session.save(s)
+    assert session.load(s.folder).settings.image_quality == "compact"
+
+
+def test_old_session_defaults_to_standard():
+    assert ReportSettings().image_quality == "standard"
+    assert ReportSettings.from_dict({"title": "Old"}).image_quality == "standard"
+    assert ReportSettings.from_dict({"image_quality": "nonsense"}).image_quality == "standard"
