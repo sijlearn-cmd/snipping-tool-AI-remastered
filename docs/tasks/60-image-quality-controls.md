@@ -13,15 +13,15 @@ of a command; Word and Acrobat use one saved setting with named choices. See
 [REPORT_SIZE_REQUIREMENTS.md](../REPORT_SIZE_REQUIREMENTS.md) §2 and R4.
 
 ## Acceptance criteria
-- [ ] Given the settings panel's Report box, then it has an `Image quality` drop-down (label above the field, like the others) listing the four `QUALITIES` labels in registry order, with a tooltip "Word, PDF and HTML reports. Markdown and JSON keep the original screenshots."
-- [ ] Given a session with `image_quality = "high"`, when it loads, then the drop-down shows "High"; when the user picks another choice, then `ReportSettings.image_quality` changes through the panel's normal edit path (and the session autosaves, like other settings)
-- [ ] Given the Export split button's menu, then below the formats (after a separator) there is a `Quality` sub-menu with the four choices as checkable, exclusive actions, the current one ticked
-- [ ] Given the menu opens, then each choice shows an estimate, e.g. `Standard (recommended)  ≈ 2.5 MB`, from `image_quality.estimate_bytes` over the current steps' rendered images; with no steps, no size is shown
-- [ ] Given the user picks a choice in the sub-menu, then the settings panel's drop-down shows the same choice (one source of truth: both edit `ReportSettings.image_quality` via `Document`/the panel, never a second copy in QSettings)
-- [ ] Given the estimate is slow for many steps, then it samples at most 3 images (card 58's `sample`) and the menu opens in under ~0.5 s for 50 steps
-- [ ] Given `tests/test_architecture.py`, then it still passes (no hex colours, gui-only Qt, file size limits); `settings_panel.py` may pass 300 lines (warning only), but the menu code goes into a new `gui/quality_menu.py`, not into `main_window.py`
-- [ ] Given `docs/USER_GUIDE.md`, then the export section explains the four choices in one short table and says the screenshots in the session are never changed
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; attach `scripts/render_ui.py` pictures (both themes) of the settings panel and, if it can be grabbed, the Export menu
+- [x] Given the settings panel's Report box, then it has an `Image quality` drop-down (label above the field, like the others) listing the four `QUALITIES` labels in registry order, with a tooltip "Word, PDF and HTML reports. Markdown and JSON keep the original screenshots."
+- [x] Given a session with `image_quality = "high"`, when it loads, then the drop-down shows "High"; when the user picks another choice, then `ReportSettings.image_quality` changes through the panel's normal edit path (and the session autosaves, like other settings)
+- [x] Given the Export split button's menu, then below the formats (after a separator) there is a `Quality` sub-menu with the four choices as checkable, exclusive actions, the current one ticked
+- [x] Given the menu opens, then each choice shows an estimate, e.g. `Standard (recommended)  ≈ 2.5 MB`, from `image_quality.estimate_bytes` over the current steps' rendered images; with no steps, no size is shown
+- [x] Given the user picks a choice in the sub-menu, then the settings panel's drop-down shows the same choice (one source of truth: both edit `ReportSettings.image_quality` via `Document`/the panel, never a second copy in QSettings)
+- [x] Given the estimate is slow for many steps, then it samples at most 3 images (card 58's `sample`) and the menu opens in under ~0.5 s for 50 steps
+- [x] Given `tests/test_architecture.py`, then it still passes (no hex colours, gui-only Qt, file size limits); `settings_panel.py` may pass 300 lines (warning only), but the menu code goes into a new `gui/quality_menu.py`, not into `main_window.py`
+- [x] Given `docs/USER_GUIDE.md`, then the export section explains the four choices in one short table and says the screenshots in the session are never changed
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; attach `scripts/render_ui.py` pictures (both themes) of the settings panel and, if it can be grabbed, the Export menu
 
 ## Files to read
 - CLAUDE.md

@@ -30,6 +30,7 @@ from snapdoc.gui import icons, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import FORMAT_LABELS, last_format, remember_format, run_export
+from snapdoc.gui.quality_menu import QualityMenu
 from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
 from snapdoc.gui.settings_panel import SettingsPanel
@@ -288,6 +289,9 @@ class MainWindow(QMainWindow):
         self.steps_panel.autoFitRequested.connect(self.step_flow.auto_fit)
         self.settings_panel = SettingsPanel(self.templates)
         self.settings_panel.changed.connect(self._on_settings_changed)
+        self.quality_menu = QualityMenu(
+            self.actions["export"].menu(), lambda: self.doc.steps, self.settings_panel
+        )
         split = QSplitter(Qt.Horizontal)
         for w in (self.steps_panel, self.editor, self.settings_panel):
             split.addWidget(w)
