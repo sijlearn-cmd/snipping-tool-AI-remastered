@@ -106,6 +106,21 @@ probably open in another program (Word, Acrobat...): close it and retry.
 - **JSON:** the same run as data, for scripts and test-management tools (not for reading). It
   comes with an `images/` folder next to it; keep the two together.
 
+### Image quality (file size)
+Word, PDF and HTML reports shrink the screenshots so the file stays small enough to email. Pick the
+choice in **Report settings > Image quality**, or in the Export button's arrow menu under **Quality**
+(it shows roughly how big the report will be). The same choice is used until you change it.
+
+| Choice | What it does |
+|---|---|
+| Original | Every pixel, nothing changed. Biggest file. |
+| High | Fits within 1600 x 2200 px, every colour. |
+| Full size, compact | Full size, 256 colours. |
+| Standard (recommended) | Fits within 1600 x 2200 px, 256 colours. Smallest file. |
+
+The screenshots in your session are never changed, only the copies put in the report. Markdown and JSON
+always keep the original screenshots.
+
 ## Sessions (save and open)
 - Your work **saves automatically** after every change to `Documents/SnapDoc/sessions/<date_time>/`,
   with a backup copy (`session.json.bak`) that is used if the main file gets damaged.
