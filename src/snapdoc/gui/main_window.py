@@ -29,7 +29,14 @@ from snapdoc.export import templates
 from snapdoc.gui import icons, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
-from snapdoc.gui.export_flow import FORMAT_LABELS, last_format, remember_format, run_export
+from snapdoc.gui.export_flow import (
+    FORMAT_LABELS,
+    SizeNotice,
+    last_format,
+    remember_format,
+    run_export,
+    size_message,
+)
 from snapdoc.gui.quality_menu import QualityMenu
 from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
@@ -300,7 +307,10 @@ class MainWindow(QMainWindow):
         split.setSizes([300, 680, 320])
         self.setCentralWidget(split)
         self._build_settings_menu_item()
-        self.statusBar()
+        self.size_notice = SizeNotice()
+        self.size_notice.reexportRequested.connect(self._reexport_at_standard)
+        self.statusBar().addPermanentWidget(self.size_notice)
+        self._last_export: tuple[str, str] | None = None  # (kind, path) for the notice's button
 
     # ---------- steps (see step_flow.py) ----------
     def add_image(self, img: Image.Image, caption: str = "") -> None:
@@ -353,7 +363,23 @@ class MainWindow(QMainWindow):
         if path:
             remember_format(self.qs, kind)
             self._update_export_label()
-            self._status(f"Exported {path}")
+            self._show_export_size(kind, path)
+
+    def _show_export_size(self, kind: str, path: str) -> None:
+        quality = self.doc.settings.image_quality
+        self._last_export = (kind, path)
+        self._status(size_message(path, kind, quality))
+        self.size_notice.show_for(path, kind, quality)
+
+    def _reexport_at_standard(self) -> None:
+        if not self._last_export:
+            return
+        kind, path = self._last_export
+        self.settings_panel.set_image_quality("standard")
+        self.size_notice.hide()
+        template = self.templates.get(self.doc.settings.template, templates.STANDARD)
+        if run_export(self, self.doc, kind, template, self.qs, self.base_dir, path=path):
+            self._show_export_size(kind, path)
 
     def _update_export_label(self) -> None:
         self.actions["export"].setText(f"Export {FORMAT_LABELS[last_format(self.qs)]}")

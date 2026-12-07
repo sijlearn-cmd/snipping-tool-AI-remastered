@@ -4,15 +4,25 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtCore import QSettings, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QWidget,
+)
 
 from snapdoc import APP_NAME
 from snapdoc.document import Document
 from snapdoc.export import export as export_report
 from snapdoc.export.common import DEFAULT_TITLE, safe_filename
+from snapdoc.export.image_quality import DEFAULT_QUALITY, QUALITIES
 from snapdoc.export.templates import ReportTemplate
+from snapdoc.gui.quality_menu import format_size
 
 FORMATS = {
     "docx": (".docx", "Word document (*.docx)"),
@@ -25,6 +35,11 @@ FORMATS = {
 FORMAT_LABELS = {"docx": "Word", "pdf": "PDF", "html": "HTML", "md": "Markdown", "json": "JSON"}
 LAST_FORMAT_KEY = "export/last_format"
 DEFAULT_FORMAT = "docx"
+
+# Our choice: Outlook's default attachment limit is 20 MB (Gmail's is 25 MB). Decimal MB, as file sizes show in Explorer.
+EMAIL_LIMIT_BYTES = 20_000_000
+# Markdown and JSON write the screenshots untouched into an images folder, so the quality choice doesn't apply.
+ORIGINAL_KINDS = ("md", "json")
 
 
 def last_format(qs: QSettings) -> str:
@@ -39,10 +54,65 @@ def remember_format(qs: QSettings, kind: str) -> None:
         qs.setValue(LAST_FORMAT_KEY, kind)
 
 
+def size_message(path: str, kind: str, quality_id: str) -> str:
+    """'Exported report.pdf, 2.4 MB (Standard)' for the status bar."""
+    if kind in ORIGINAL_KINDS:
+        label = "original screenshots"
+    else:
+        label = QUALITIES.get(quality_id, QUALITIES[DEFAULT_QUALITY]).label.split(" (")[0]
+    size = format_size(Path(path).stat().st_size).removeprefix("≈ ")
+    return f"Exported {Path(path).name}, {size} ({label})"
+
+
+class SizeNotice(QWidget):
+    """Non-blocking 'file too big to email' bar (sits in the status bar; never a modal dialog)."""
+
+    reexportRequested = Signal()
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.label = QLabel()
+        self.reexport_btn = QPushButton("Re-export at Standard")
+        self.reexport_btn.setObjectName("reexport_standard")
+        self.close_btn = QPushButton("×")
+        self.close_btn.setObjectName("size_notice_close")
+        self.close_btn.setToolTip("Dismiss")
+        self.close_btn.setFixedWidth(28)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(6, 0, 6, 0)
+        for w in (self.label, self.reexport_btn, self.close_btn):
+            row.addWidget(w)
+        self.reexport_btn.clicked.connect(self.reexportRequested)
+        self.close_btn.clicked.connect(self.hide)
+        self.hide()
+
+    def show_for(self, path: str, kind: str, quality_id: str) -> None:
+        """Show the notice if the exported file is over the limit; hide it otherwise."""
+        size = Path(path).stat().st_size
+        if size <= EMAIL_LIMIT_BYTES:
+            self.hide()
+            return
+        text = f"This file is {size / 1_000_000:.0f} MB, which may be too big to email."
+        can_shrink = kind not in ORIGINAL_KINDS and quality_id != DEFAULT_QUALITY
+        if not can_shrink:
+            text += " Try fewer steps or crop the screenshots."
+        self.label.setText(text)
+        self.reexport_btn.setVisible(can_shrink)
+        self.show()
+
+
 def run_export(
-    parent: QWidget, doc: Document, kind: str, template: ReportTemplate, qs: QSettings, base_dir: Path
+    parent: QWidget,
+    doc: Document,
+    kind: str,
+    template: ReportTemplate,
+    qs: QSettings,
+    base_dir: Path,
+    path: str | None = None,
 ) -> str | None:
-    """Returns the saved path, or None if cancelled or failed (the user has been told why)."""
+    """Returns the saved path, or None if cancelled or failed (the user has been told why).
+
+    Pass `path` to skip the save dialog (used to re-export to the same file)."""
     if not doc.steps:
         QMessageBox.information(parent, APP_NAME, "Capture at least one screenshot first.")
         return None
@@ -50,7 +120,8 @@ def run_export(
     out_dir = Path(qs.value("last_export_dir", str(base_dir)))
     out_dir.mkdir(parents=True, exist_ok=True)
     default = out_dir / (safe_filename(doc.settings.title or DEFAULT_TITLE) + ext)
-    path, _ = QFileDialog.getSaveFileName(parent, f"Export {kind.upper()}", str(default), label)
+    if path is None:
+        path, _ = QFileDialog.getSaveFileName(parent, f"Export {kind.upper()}", str(default), label)
     if not path:
         return None
     if not path.lower().endswith(ext):

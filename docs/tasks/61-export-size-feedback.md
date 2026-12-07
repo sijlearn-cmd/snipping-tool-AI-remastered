@@ -12,13 +12,13 @@ email, so that I don't find out from a bounced email.
 big to email). See [REPORT_SIZE_REQUIREMENTS.md](../REPORT_SIZE_REQUIREMENTS.md) R5.
 
 ## Acceptance criteria
-- [ ] Given an export succeeds, then the status bar shows `Exported <file name>, <size> (<quality label>)` for ~8 s, e.g. `Exported report.pdf, 2.4 MB (Standard)`; for Markdown and JSON it says `(original screenshots)`
-- [ ] Given the exported file is over 20 MB and the choice isn't Standard, then a non-blocking notice (not a modal `QMessageBox`) says `This file is 23 MB, which may be too big to email.` with a `Re-export at Standard` button and a close button
-- [ ] Given the user presses `Re-export at Standard`, then the setting changes to Standard (the settings panel shows it) and the same format is exported again to the same path
-- [ ] Given the file is over 20 MB at Standard, then the notice says the size and suggests fewer steps or cropping, with no re-export button
-- [ ] Given a cancelled or failed export, then no size message is shown
-- [ ] Given the 20 MB limit, then it is one named constant with a comment (Outlook's default limit; Gmail is 25 MB)
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
+- [x] Given an export succeeds, then the status bar shows `Exported <file name>, <size> (<quality label>)` for ~8 s, e.g. `Exported report.pdf, 2.4 MB (Standard)`; for Markdown and JSON it says `(original screenshots)`
+- [x] Given the exported file is over 20 MB and the choice isn't Standard, then a non-blocking notice (not a modal `QMessageBox`) says `This file is 23 MB, which may be too big to email.` with a `Re-export at Standard` button and a close button
+- [x] Given the user presses `Re-export at Standard`, then the setting changes to Standard (the settings panel shows it) and the same format is exported again to the same path
+- [x] Given the file is over 20 MB at Standard, then the notice says the size and suggests fewer steps or cropping, with no re-export button
+- [x] Given a cancelled or failed export, then no size message is shown
+- [x] Given the 20 MB limit, then it is one named constant with a comment (Outlook's default limit; Gmail is 25 MB)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass
 
 ## Files to read
 - CLAUDE.md
