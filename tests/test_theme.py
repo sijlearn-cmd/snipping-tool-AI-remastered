@@ -113,3 +113,230 @@ def test_apply_theme_sets_current_tokens_and_font(qapp):
     theme.apply_theme(qapp, "light")
     assert theme.current_tokens() == theme.LIGHT
     qapp.setStyleSheet("")
+
+
+# ---- card 54: flat buttons, menu chevrons, check-box tick, thin dividers -------------------------
+
+from PySide6.QtCore import QSize, Qt  # noqa: E402
+from PySide6.QtGui import QColor  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QCheckBox,
+    QHBoxLayout,
+    QMenu,
+    QPushButton,
+    QSplitter,
+    QToolButton,
+    QWidget,
+)
+
+NAMES = ("light", "dark")
+
+
+def _hold(qapp, name: str, *widgets: QWidget) -> tuple[QWidget, dict[str, str]]:
+    """Put widgets in a themed row, show it offscreen and return it with the theme tokens."""
+    theme.apply_theme(qapp, name)
+    host = QWidget()
+    lay = QHBoxLayout(host)
+    lay.setContentsMargins(12, 12, 12, 12)
+    for w in widgets:
+        lay.addWidget(w)
+    for w in widgets:
+        w.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # the 2 px focus ring has its own test
+    host.resize(host.sizeHint().expandedTo(QSize(200, 80)))
+    host.show()
+    qapp.processEvents()
+    return host, theme.current_tokens()
+
+
+def _px(widget: QWidget, x: int, y: int) -> str:
+    img = widget.grab().toImage()
+    return QColor(img.pixel(x, y)).name()
+
+
+def _inset(widget: QWidget, dx: int = 2, dy: int = 2) -> tuple[int, int]:
+    """A point just inside the widget's top-left corner (where a border would be), in host pixels."""
+    return widget.x() + dx, widget.y() + dy
+
+
+def _flat_tool_button() -> QToolButton:
+    b = QToolButton()
+    b.setText("Tool")
+    return b
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_tool_button_flat_at_rest(qapp, name):
+    b = _flat_tool_button()
+    host, t = _hold(qapp, name, b)
+    # The corner is where a 1 px border would be; the pixel next to the left edge, the window colour.
+    assert _px(host, b.x(), b.y() + b.height() // 2) == t["window"]
+    assert _px(host, b.x() + 3, b.y() + 3) == t["window"]
+    b.setDown(True)
+    qapp.processEvents()
+    assert _px(host, *_inset(b, 3, 3)) == t["pressed"]
+    b.setDown(False)
+    host.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_tool_button_checked_uses_accent_subtle(qapp, name):
+    b = _flat_tool_button()
+    b.setCheckable(True)
+    b.setChecked(True)
+    host, t = _hold(qapp, name, b)
+    assert _px(host, *_inset(b, 3, 3)) == t["accent_subtle"]
+    host.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_push_button_keeps_border(qapp, name):
+    b = QPushButton("Pass")
+    host, t = _hold(qapp, name, b)
+    assert _px(host, b.x() + b.width() // 2, b.y()) == t["border"]
+    host.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_flat_push_button_matches_tool_button(qapp, name):
+    p = QPushButton("Tool")
+    p.setFlat(True)
+    tb = _flat_tool_button()
+    host, t = _hold(qapp, name, p, tb)
+    assert _px(host, p.x() + p.width() // 2, p.y()) == t["window"]
+    assert _px(host, p.x() + 3, p.y() + 3) == t["window"]
+    p.setDown(True)
+    tb.setDown(True)
+    qapp.processEvents()
+    assert _px(host, *_inset(p, 3, 3)) == _px(host, *_inset(tb, 3, 3)) == t["pressed"]
+    p.setDown(False)
+    tb.setDown(False)
+    host.close()
+    qapp.setStyleSheet("")
+
+
+def _menu_button(text: str) -> QToolButton:
+    b = QToolButton()
+    b.setText(text)
+    b.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    b.setMenu(QMenu(b))
+    return b
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_menu_button_has_no_corner_triangle(qapp, name):
+    withtext = _menu_button("No delay")
+    dots = _menu_button("")  # the ⋯ buttons: no label, so no arrow at all
+    host, t = _hold(qapp, name, withtext, dots)
+    # Corner triangle area (bottom-right of the button) shows no ink on the flat background.
+    for b in (withtext, dots):
+        x, y = b.x() + b.width() - 5, b.y() + b.height() - 5
+        assert _px(host, x, y) == t["window"]
+
+    # The label button has a chevron (some non-background pixel; the line is anti-aliased) in its right-hand part; ⋯ has none.
+    def ink(b: QToolButton) -> int:
+        img = host.grab().toImage()
+        right = range(b.x() + b.width() - 18, b.x() + b.width() - 2)
+        return sum(
+            1
+            for x in right
+            for y in range(b.y(), b.y() + b.height())
+            if QColor(img.pixel(x, y)).name() != t["window"]
+        )
+
+    plain = _flat_tool_button()
+    plain.setText("No delay")
+    plain.setMinimumWidth(120)
+    host2, _ = _hold(qapp, name, plain)
+    img2 = host2.grab().toImage()
+    plain_ink = sum(
+        1
+        for x in range(plain.x() + plain.width() - 18, plain.x() + plain.width() - 2)
+        for y in range(plain.y(), plain.y() + plain.height())
+        if QColor(img2.pixel(x, y)).name() != t["window"]
+    )
+    assert plain_ink == 0, "a button without a menu shows no chevron"
+    assert ink(withtext) > 0, "the label button shows a chevron at its right edge"
+    assert ink(dots) == 0
+    host2.close()
+    host.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_checked_checkbox_shows_tick(qapp, name):
+    cb = QCheckBox("Show time")
+    cb.setChecked(True)
+    host, t = _hold(qapp, name, cb)
+    img = host.grab().toImage()
+    box = [
+        (x, y)
+        for x in range(cb.x(), cb.x() + 20)
+        for y in range(cb.y(), cb.y() + cb.height())
+        if QColor(img.pixel(x, y)).name() == t["accent_fill"]
+    ]
+    assert box, "the checked box is filled with accent_fill"
+    xs = [p[0] for p in box]
+    ys = [p[1] for p in box]
+    tick = [
+        QColor(img.pixel(x, y)).name()
+        for x in range(min(xs), max(xs) + 1)
+        for y in range(min(ys), max(ys) + 1)
+        if QColor(img.pixel(x, y)).name() == t["on_accent"]
+    ]
+    assert len(tick) >= 4, "a white tick is drawn inside the box"
+    assert contrast_ratio(t["on_accent"], t["accent_fill"]) >= 3
+    # An unchecked box has no fill and no tick.
+    cb.setChecked(False)
+    qapp.processEvents()
+    img = host.grab().toImage()
+    assert all(QColor(img.pixel(x, y)).name() != t["accent_fill"] for x, y in box)
+    host.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_splitter_handle_is_thin_line(qapp, name):
+    sp = QSplitter(Qt.Orientation.Horizontal)
+    sp.addWidget(QWidget())
+    sp.addWidget(QWidget())
+    sp.resize(200, 60)
+    theme.apply_theme(qapp, name)
+    t = theme.current_tokens()
+    sp.show()
+    qapp.processEvents()
+    handle = sp.handle(1)
+    assert handle.width() >= 4, "keeps a drag area of at least 4 px"
+    img = sp.grab().toImage()
+    y = sp.height() // 2
+    row = [QColor(img.pixel(x, y)).name() for x in range(handle.x(), handle.x() + handle.width())]
+    assert row.count(t["divider"]) == 1, "exactly one 1 px divider line"
+    sp.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_markup_group_separator_is_one_pixel_divider(qapp, name):
+    from snapdoc.gui.markup_bar import _divider
+
+    line = _divider()
+    host, t = _hold(qapp, name, line)
+    assert line.width() == 1
+    assert _px(host, line.x(), line.y() + line.height() // 2) == t["divider"]
+    host.close()
+    qapp.setStyleSheet("")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_focus_ring_is_two_px_focus_colour(qapp, name):
+    b = _flat_tool_button()
+    host, t = _hold(qapp, name, b)
+    b.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+    b.setFocus()
+    qapp.processEvents()
+    assert _px(host, b.x() + b.width() // 2, b.y()) == t["focus"]
+    assert _px(host, b.x() + b.width() // 2, b.y() + 1) == t["focus"]
+    host.close()
+    qapp.setStyleSheet("")
