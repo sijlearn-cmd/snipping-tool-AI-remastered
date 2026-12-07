@@ -14,13 +14,15 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
-    QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -35,6 +37,7 @@ from snapdoc.model import ReportSettings
 COLLAPSED_KEY = "ui/settings_collapsed"  # QSettings key: is the panel folded to a strip?
 STRIP_WIDTH = 48  # px wide when collapsed: the 32 px button plus the group box border and padding
 BUTTON_SIZE = 32  # px, the collapse/expand button (square)
+MIN_BODY_WIDTH = 300  # px, the narrowest the scrolling boxes get
 LOGO_FILTER = "Images (*.png *.jpg *.jpeg)"
 
 
@@ -59,7 +62,7 @@ class SettingsPanel(QGroupBox):
         self._collapsed = collapsed
         self.body.setVisible(not collapsed)
         self.title_label.setVisible(not collapsed)
-        self.layout().setContentsMargins(*((2, 2, 2, 2) if collapsed else (9, 9, 9, 9)))
+        self.layout().setContentsMargins(*((2, 2, 2, 2) if collapsed else (4, 4, 4, 4)))
         # the theme's group box padding would squeeze the strip to nothing: drop it while folded (no colours here)
         self.setStyleSheet("QGroupBox { padding: 0px; margin-top: 0px; }" if collapsed else "")
         self.chevron.setArrowType(Qt.LeftArrow if collapsed else Qt.RightArrow)
@@ -73,6 +76,7 @@ class SettingsPanel(QGroupBox):
 
     def _build(self, templates: dict[str, ReportTemplate]) -> None:
         outer = QVBoxLayout(self)
+        outer.setContentsMargins(4, 4, 4, 4)
         header = QHBoxLayout()  # one row: title on the left, the toggle button at the right end
         self.title_label = QLabel("Report settings")
         set_role(self.title_label, "body_strong")
@@ -84,12 +88,60 @@ class SettingsPanel(QGroupBox):
         header.addWidget(self.title_label, 1)
         header.addWidget(self.chevron, 0, Qt.AlignRight)
         outer.addLayout(header)
-        self.body = QWidget()
+        self.body = QScrollArea()  # the three boxes scroll here; the header row above never does
+        self.body.setWidgetResizable(True)
+        self.body.setFrameShape(QFrame.NoFrame)
+        self.body.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         outer.addWidget(self.body, 1)
         outer.addStretch(0)  # while folded, pushes the button to the top of the strip
-        f = QFormLayout(self.body)
-        f.setContentsMargins(0, 0, 0, 0)
-        f.setSpacing(8)
+        self._make_fields(templates)
+        content = QWidget()
+        col = QVBoxLayout(content)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(8)
+        report = self._box("Report", col)
+        self._field(report, "Title", self.f_title)
+        self._field(report, "Test case ID", self.f_case)
+        self._field(report, "Tester", self.f_tester)
+        self._field(report, "Environment", self.f_env)
+        self._field(report, "Description", self.f_desc)
+        layout = self._box("Layout", col)
+        self._field(layout, "Header", self.f_header)
+        self._field(layout, "Footer", self.f_footer)
+        self._field(layout, "Template", self.f_template)
+        layout.addWidget(self.f_cover)
+        layout.addWidget(self.f_toc)
+        self._field(layout, "Screenshots per page", self.f_per_page)
+        self._field(layout, "Logo", self._build_logo_row())
+        for box in (self.f_ts, self.f_pn, self.f_env_info):
+            layout.addWidget(box)
+        wm = self._box("Watermark", col)
+        wm.addWidget(self.f_wm_on)
+        self._field(wm, "Watermark text", self.f_wm_text)
+        col.addStretch(1)  # spare height goes to the bottom, not into the rows
+        self.body.setWidget(content)
+        # no horizontal scrolling: the long check box texts may use the pane's width but must not force it wider
+        for cb in content.findChildren(QCheckBox):
+            cb.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.body.setMinimumWidth(MIN_BODY_WIDTH)
+
+        for w in (
+            self.f_title,
+            self.f_case,
+            self.f_tester,
+            self.f_env,
+            self.f_header,
+            self.f_footer,
+            self.f_wm_text,
+        ):
+            w.textChanged.connect(self._on_edit)
+        self.f_desc.textChanged.connect(self._on_edit)
+        self.f_template.currentIndexChanged.connect(self._on_edit)
+        self.f_per_page.currentIndexChanged.connect(self._on_edit)
+        for w in (self.f_wm_on, self.f_ts, self.f_pn, self.f_env_info, self.f_cover, self.f_toc):
+            w.toggled.connect(self._on_edit)
+
+    def _make_fields(self, templates: dict[str, ReportTemplate]) -> None:
         self.f_title = QLineEdit()
         self.f_tester = QLineEdit()
         self.f_case = QLineEdit()
@@ -112,44 +164,29 @@ class SettingsPanel(QGroupBox):
         self.f_ts = QCheckBox("Show capture time on each step")
         self.f_pn = QCheckBox("Page numbers in footer")
         self.f_env_info = QCheckBox("Include OS, screens and SnapDoc version")
-        f.addRow("Title", self.f_title)
-        f.addRow("Test case ID", self.f_case)
-        f.addRow("Tester", self.f_tester)
-        f.addRow("Environment", self.f_env)
-        f.addRow("Description", self.f_desc)
-        f.addRow("Header", self.f_header)
-        f.addRow("Footer", self.f_footer)
         self.f_cover = QCheckBox("Cover page")
         self.f_toc = QCheckBox("Table of contents")
         self.f_per_page = QComboBox()
         self.f_per_page.setToolTip("Screenshots on each page of the Word / PDF report")
         self.f_per_page.addItem("1", 1)
         self.f_per_page.addItem("2", 2)
-        f.addRow("Template", self.f_template)
-        f.addRow("", self.f_cover)
-        f.addRow("", self.f_toc)
-        f.addRow("Screenshots per page", self.f_per_page)
-        f.addRow("Logo", self._build_logo_row())
-        f.addRow("", self.f_wm_on)
-        f.addRow("Watermark text", self.f_wm_text)
-        f.addRow("", self.f_ts)
-        f.addRow("", self.f_pn)
-        f.addRow("", self.f_env_info)
-        for w in (
-            self.f_title,
-            self.f_case,
-            self.f_tester,
-            self.f_env,
-            self.f_header,
-            self.f_footer,
-            self.f_wm_text,
-        ):
-            w.textChanged.connect(self._on_edit)
-        self.f_desc.textChanged.connect(self._on_edit)
-        self.f_template.currentIndexChanged.connect(self._on_edit)
-        self.f_per_page.currentIndexChanged.connect(self._on_edit)
-        for w in (self.f_wm_on, self.f_ts, self.f_pn, self.f_env_info, self.f_cover, self.f_toc):
-            w.toggled.connect(self._on_edit)
+
+    def _box(self, title: str, parent: QVBoxLayout) -> QVBoxLayout:
+        """A titled box (rounded by the theme) inside the scrolling column; returns its layout."""
+        box = QGroupBox(title)
+        set_role(box, "body_strong")
+        # tighter than the theme's 12 px padding so the longest check box fits a 320 px pane (no colours here)
+        box.setStyleSheet("QGroupBox { padding: 4px; padding-top: 10px; }")
+        v = QVBoxLayout(box)
+        v.setSpacing(6)
+        parent.addWidget(box)
+        return v
+
+    @staticmethod
+    def _field(box: QVBoxLayout, label: str, widget: QWidget) -> None:
+        """Label above its field (check boxes carry their own text and are added directly)."""
+        box.addWidget(QLabel(label))
+        box.addWidget(widget)
 
     def _build_logo_row(self) -> QWidget:
         row = QWidget()
