@@ -111,13 +111,13 @@ labelled sources). Pictures of today's app: [round7-evidence](../design/round7-e
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [51 Settings panel: one always-visible collapse/expand button](51-settings-toggle-button.md) | S | — | — (bug) |
-| [ ] todo | [52 Colour pop-over: solid background in both themes](52-colour-popover-solid.md) | S | — | — (bug) |
-| [ ] todo | [53 Window keeps its place, size and state after a capture](53-window-keeps-place.md) | S | — | — (bug) |
-| [ ] todo | [57 UI render script: pictures of the real window for UI PRs](57-render-ui-script.md) | S | — | — (process) |
-| [ ] todo | [54 Theme: flat buttons, menu chevrons, check-box tick, 1 px dividers](54-theme-flat-buttons.md) | M | 57 (pictures) | UI revamp (fixes) |
-| [ ] todo | [55 Step list and editor: compact rows, 2-line captions, icons follow the theme](55-compact-step-list.md) | M | 57 (pictures) | UI revamp (fixes) |
-| [ ] todo | [56 Settings panel: three boxes, labels above fields](56-settings-three-boxes.md) | M | 51, 57 (pictures) | UI revamp (fixes) |
+| [x] done | [51 Settings panel: one always-visible collapse/expand button](51-settings-toggle-button.md) | S | — | — (bug) |
+| [x] done | [52 Colour pop-over: solid background in both themes](52-colour-popover-solid.md) | S | — | — (bug) |
+| [x] done | [53 Window keeps its place, size and state after a capture](53-window-keeps-place.md) | S | — | — (bug) |
+| [x] done | [57 UI render script: pictures of the real window for UI PRs](57-render-ui-script.md) | S | — | — (process) |
+| [x] done | [54 Theme: flat buttons, menu chevrons, check-box tick, 1 px dividers](54-theme-flat-buttons.md) | M | 57 (pictures) | UI revamp (fixes) |
+| [x] done | [55 Step list and editor: compact rows, 2-line captions, icons follow the theme](55-compact-step-list.md) | M | 57 (pictures) | UI revamp (fixes) |
+| [x] done | [56 Settings panel: three boxes, labels above fields](56-settings-three-boxes.md) | M | 51, 57 (pictures) | UI revamp (fixes) |
 
 Why this order: 51-53 fix bugs that hurt every session, so they go first. 57 runs beside them so that 54-56 can attach
 before/after pictures for the owner to compare with the mockup (Round 6's gap). 56 rebuilds the same file as 51, so it waits.
