@@ -8,7 +8,13 @@ from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QColorDialog, QToolButton
 
-from snapdoc.colours import HIGHLIGHT_PALETTE, PALETTE, WIDTH_PRESETS, colour_name
+from snapdoc.colours import (
+    HIGHLIGHT_PALETTE,
+    PALETTE,
+    WIDTH_PRESETS,
+    colour_name,
+    contrast_ratio,
+)
 from snapdoc.gui import theme
 from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.tools import Style
@@ -195,3 +201,57 @@ def test_width_custom_uses_dialog(bar, monkeypatch):
 
 def test_chip_and_width_button_are_toolbuttons(bar):
     assert isinstance(bar.chip, QToolButton) and isinstance(bar.width_btn, QToolButton)
+
+
+# ---------- card 52: solid pop-over ----------
+def _open_in_theme(bar, name):
+    theme.apply_theme(QApplication.instance(), name)
+    bar.chip.click()
+    return bar.popover
+
+
+@pytest.fixture
+def restore_light():
+    yield
+    theme.apply_theme(QApplication.instance(), "light")
+
+
+@pytest.mark.parametrize("name", ["light", "dark"])
+def test_popover_background_is_opaque_panel(bar, name, restore_light):
+    pop = _open_in_theme(bar, name)
+    img = pop.grab().toImage()
+    panel = QColor(theme.current_tokens()["panel"])
+    for x, y in [(6, 6), (img.width() // 2, 6), (img.width() - 7, img.height() - 7), (6, img.height() - 7)]:
+        c = img.pixelColor(x, y)
+        assert c.alpha() == 255 and c.rgb() == panel.rgb(), (x, y, c.name())
+    edge = img.pixelColor(img.width() // 2, 0)  # 1 px border row
+    assert edge.alpha() == 255 and edge.rgb() == QColor(theme.current_tokens()["border"]).rgb()
+    assert not pop.testAttribute(Qt.WA_TranslucentBackground)
+
+
+@pytest.mark.parametrize("name", ["light", "dark"])
+def test_popover_text_contrast(bar, name, restore_light):
+    pop = _open_in_theme(bar, name)
+    t = theme.current_tokens()
+    assert contrast_ratio(t["muted"], t["panel"]) >= 4.5  # "Colour" and "Recent"
+    assert contrast_ratio(t["text"], t["panel"]) >= 4.5  # "Custom colour…" and hex text
+    css = pop.styleSheet()
+    assert f"QLabel{{color:{t['muted']}" in css and f"QToolButton{{color:{t['text']}" in css
+    assert f"QLineEdit{{background:{t['panel']};color:{t['text']}" in css
+
+
+def test_popover_follows_theme_switch(bar, restore_light):
+    light = _open_in_theme(bar, "light").grab().toImage().pixelColor(6, 6)
+    bar.popover.close()
+    dark = _open_in_theme(bar, "dark").grab().toImage().pixelColor(6, 6)
+    assert light.rgb() == QColor(theme.LIGHT["panel"]).rgb()
+    assert dark.rgb() == QColor(theme.DARK["panel"]).rgb()
+
+
+def test_invalid_hex_keeps_popover_opaque(bar):
+    bar.chip.click()
+    bar.popover.hex_edit.setText("zzz")
+    QTest.keyClick(bar.popover.hex_edit, Qt.Key_Return)
+    assert theme.current_tokens()["danger"] in bar.popover.hex_edit.styleSheet()
+    c = bar.popover.grab().toImage().pixelColor(6, 6)
+    assert c.alpha() == 255 and c.rgb() == QColor(theme.current_tokens()["panel"]).rgb()
