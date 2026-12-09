@@ -153,6 +153,13 @@ class Document:
         self.record_snapshot(step_id)
         self.get(step_id).annotations.append(annotation)
 
+    def add_annotations(self, step_id: str, annotations: list[Annotation]) -> None:
+        """Add several marks as ONE undo step. An empty list changes nothing and records nothing."""
+        if not annotations:
+            return
+        self.record_snapshot(step_id)
+        self.get(step_id).annotations.extend(annotations)
+
     def move_annotation(self, step_id: str, index: int, dx: int, dy: int) -> None:
         """Shift one mark by (dx, dy) screenshot pixels. Unknown kinds are left alone."""
         marks = self.get(step_id).annotations
