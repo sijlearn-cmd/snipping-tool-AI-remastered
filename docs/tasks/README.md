@@ -149,9 +149,9 @@ redaction). Owner's answers (2026-12-09, §8): optional downloads OK; privacy ro
 | [x] done | [63 ADR 0004: local OCR engine and download](63-adr-local-ocr.md) | M | — | — (Round 9: privacy and text) |
 | [x] done | [64 Sensitive-data finder (no UI)](64-sensitive-data-finder.md) | M | — | — (Round 9: privacy and text) |
 | [x] done | [65 Redaction review model (no UI)](65-redaction-review-model.md) | S | 64 | — (Round 9: privacy and text) |
-| [ ] todo | [66 OCR engine module](66-ocr-engine-module.md) | M | 63 | — (Round 9: privacy and text) |
-| [ ] todo | [67 Download the OCR files with a checksum](67-ocr-model-download.md) | S | 63 | — (Round 9: privacy and text) |
-| [ ] todo | [68 "Find sensitive data" in the editor](68-find-sensitive-data.md) | M | 64, 65, 66 | — (Round 9: privacy and text) |
+| [x] done | [66 OCR engine module](66-ocr-engine-module.md) | M | 63 | — (Round 9: privacy and text) |
+| [x] done | [67 Download the OCR files with a checksum](67-ocr-model-download.md) | S | 63 | — (Round 9: privacy and text) |
+| [x] done | [68 "Find sensitive data" in the editor](68-find-sensitive-data.md) | M | 64, 65, 66 | — (Round 9: privacy and text) |
 | [ ] todo | [69 Offer the OCR download when it's missing](69-ocr-setup-prompt.md) | S | 67, 68 | — (Round 9: privacy and text) |
 | [ ] todo | [70 Copy the text from a step](70-copy-text.md) | S | 66, 69 | — (Round 9: privacy and text) |
 | [ ] todo | [71 Find sensitive data on every step at once](71-sensitive-data-all-steps.md) | M | 68, 69 | — (Round 9: privacy and text) |
