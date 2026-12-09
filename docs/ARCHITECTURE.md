@@ -46,8 +46,7 @@ Rules:
    `ReportTemplate` (`export/templates.py`). Exporters contain no layout numbers of their own.
 5. **One job per file.** When a file grows, split it by job (like `gui/step_flow.py` out of
    `main_window.py`), not by squeezing lines. `tests/test_architecture.py` fails above 1000 lines
-   (Pylint's default `too-many-lines`, an industry standard) and warns above 300 (this project's own
-   guideline, because small files are cheaper for an AI agent to read; not an industry standard).
+   (Pylint's default `too-many-lines`, an industry standard).
 
 ## Data flow of one capture
 

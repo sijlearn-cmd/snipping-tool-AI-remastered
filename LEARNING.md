@@ -130,7 +130,7 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
 - **Dependabot**: opens pull requests when a library has an update, so security fixes aren't missed.
 - **CHANGELOG + Semantic Versioning**: `MAJOR.MINOR.PATCH`. New features bump MINOR (0.2 → 0.3),
   bug fixes bump PATCH, incompatible changes bump MAJOR.
-- **Size guard**: a test fails when a file passes 300 lines, forcing a split before a file becomes
+- **Size guard**: a test fails when a file passes 1000 lines, forcing a split before a file becomes
   a "hotspot" that every change (and every AI session) has to read.
 
 ## 14. Zoom and pan: two coordinate systems
@@ -225,11 +225,9 @@ PC"). Paid signing certificates remove that warning; until then, testers click *
   at start-up, before the window shows, so it never flashes the wrong colours.
 - The **Fusion** style gives the same base look on Windows, macOS and Linux, so the stylesheet does too.
 
-## 23. File size: industry standard vs. project guideline
+## 23. File size: the 1000-line limit
 - **Industry standard:** Pylint (a common Python checker) warns when a file passes **1000 lines**
   (rule `too-many-lines`). There is no universal number; 1000 is simply the best-known default.
-- **Project guideline (not a standard):** pytest prints a *warning* above **300 lines**, because
-  small files are cheaper for an AI agent to read. A warning nudges; it never blocks.
 - **Best practice: split by job, not by squeezing.** A long file usually does several jobs.
   `main_window.py` did two (wiring the window *and* editing steps), so step editing moved to
   `gui/step_flow.py`. Packing lines tighter to pass a check (which we did once) fixes the number,
