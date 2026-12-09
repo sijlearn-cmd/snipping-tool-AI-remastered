@@ -13,11 +13,11 @@ size: S
 Write `docs/adr/0005-system-hotkeys.md` in the layout of ADR 0004 (Status, Date, Decided by, Context, Options, Decision, Consequences). Options to compare at least: (a) keep pynput `GlobalHotKeys`; (b) `RegisterHotKey` through `ctypes` on a small thread with its own message loop, pynput elsewhere; (c) Qt native event filter on the main window's handle (`QAbstractNativeEventFilter`, `WM_HOTKEY`). For each: does the key reach the app under test, can it report "already registered" (`ERROR_HOTKEY_ALREADY_REGISTERED`, 1409), threads, testing without Windows, packaging (no new dependency). Also decide: what happens on macOS/Linux (pynput as today), and whether the recorder's click listener stays on pynput (it should: it needs mouse clicks, not keys). Cite Microsoft's `RegisterHotKey` docs.
 
 ## Acceptance criteria
-- [ ] Given the ADR, then it lists at least the three options above with pros and cons, and one decision with the reason.
-- [ ] Given the decision, then it names the module (`src/snapdoc/hotkey_win.py`), its public functions, how a clash is reported to the GUI, and the fallback on other platforms.
-- [ ] Given the ADR, then each claim about Windows behaviour is marked as a standard (with source), confirmed, or likely.
-- [ ] Given the owner hasn't seen it, then the PR description starts with "Owner decision needed" only if the ADR changes what the owner asked for (F-keys stay default either way).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the ADR, then it lists at least the three options above with pros and cons, and one decision with the reason.
+- [x] Given the decision, then it names the module (`src/snapdoc/hotkey_win.py`), its public functions, how a clash is reported to the GUI, and the fallback on other platforms.
+- [x] Given the ADR, then each claim about Windows behaviour is marked as a standard (with source), confirmed, or likely.
+- [x] Given the owner hasn't seen it, then the PR description starts with "Owner decision needed" only if the ADR changes what the owner asked for (F-keys stay default either way).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
