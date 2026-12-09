@@ -41,7 +41,7 @@ mockup), `docs/DEVELOPER_GUIDE.md` / `docs/USER_GUIDE.md` (beginners / testers).
 
 Design rules: only `gui/` imports Qt; the GUI changes data only through `Document`; edits and
 templates are data (registries in `imaging/`, `export/templates.py`); one job per file — split by job, not
-by squeezing (test fails >1000 lines = Pylint default; warns >300 = project guideline, not a standard).
+by squeezing (test fails >1000 lines = Pylint default).
 All four are enforced or explained in `docs/ARCHITECTURE.md` / `tests/test_architecture.py`.
 
 Commands (after `pip install -e ".[dev]"`):
@@ -95,7 +95,6 @@ Gotchas:
   so never write found text to session.json, logs or exports.
 - `sensitive.DETECTORS` is data: add a detector there, not in the GUI. Card numbers pass a Luhn check; IBANs pass mod 97.
 - The all-steps sensitive-data search is wired in `gui/redaction_wiring.py` (steps, goto, `allRedactionsAccepted`).
-- `gui/step_flow.py` is 316 lines (card 70 added Copy text); split it when the next step-edit feature lands (warn only).
 
 ## Playbook settings
 - Coaching: on
