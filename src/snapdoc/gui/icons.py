@@ -242,6 +242,11 @@ def _theme(p: QPainter) -> None:  # a circle, half filled = light/dark
     p.drawPie(QRectF(g(2.5, 2.5), g(17.5, 17.5)), 90 * 16, 180 * 16)
 
 
+def _mini(p: QPainter) -> None:  # a window with a small bar docked at its corner
+    box(p, 2.5, 3.5, 15, 13)
+    box(p, 9, 10, 8.5, 6.5, r=1)
+
+
 _DRAWERS: dict[str, Draw] = {
     "capture-full": _capture_full,
     "capture-region": _capture_region,
@@ -267,6 +272,7 @@ _DRAWERS: dict[str, Draw] = {
     "capture-options": _capture_options,
     "export": _export,
     "more": _more,
+    "mini": _mini,
     "undo": lambda p: _curved_arrow(p, mirror=False),
     "redo": lambda p: _curved_arrow(p, mirror=True),
     "clear-marks": _clear_marks,
