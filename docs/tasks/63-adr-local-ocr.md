@@ -15,7 +15,7 @@ privacy first. Facts found 2026-12-09 (check them again): `onnxruntime` 1.32 Win
 switched to local PaddleOCR. The Windows build is already about 220 MB.
 
 ## Acceptance criteria
-- [ ] Given `docs/adr/0004-local-ocr.md`, then it uses the layout of ADR 0002 (Status, Date, Decided by, Context,
+- [x] Given `docs/adr/0004-local-ocr.md`, then it uses the layout of ADR 0002 (Status, Date, Decided by, Context,
       Options with good and bad points, Decision, Consequences) and decides all seven points:
       1. the engine;
       2. what ships in the installer and what is downloaded on first use, with sizes in MB;
@@ -30,12 +30,12 @@ switched to local PaddleOCR. The Windows build is already about 220 MB.
       (Pillow text at 11, 13 and 16 px; light and dark) holding an email, a phone number, a card number, an IBAN and an
       API key, runs every installed engine, and prints per engine: share of those values read exactly (%), seconds per
       image, and install size. The ADR quotes this table.
-- [ ] Given the options, then the ADR compares at least RapidOCR (ONNX), Windows.Media.Ocr and Tesseract, and says which
+- [x] Given the options, then the ADR compares at least RapidOCR (ONNX), Windows.Media.Ocr and Tesseract, and says which
       were measured in this session and which were not (Windows OCR can't run in a Linux container).
-- [ ] Given the licences, then the ADR names the licence of the engine code **and** of the model files.
-- [ ] Given the decision would add more than 40 MB to the installer, or needs anything the owner hasn't approved (a cloud
+- [x] Given the licences, then the ADR names the licence of the engine code **and** of the model files.
+- [x] Given the decision would add more than 40 MB to the installer, or needs anything the owner hasn't approved (a cloud
       service, a paid licence), then the PR description says so in its first line ("Owner decision needed: …").
-- [ ] `.claude/agents/architect.md` exists, copied from the playbook's `templates/agents/architect.md` (first architect card).
+- [x] `.claude/agents/architect.md` exists, copied from the playbook's `templates/agents/architect.md` (first architect card).
 - [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
