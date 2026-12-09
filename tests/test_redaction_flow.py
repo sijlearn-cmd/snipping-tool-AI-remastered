@@ -123,6 +123,7 @@ def test_unavailable_message(qtbot, setup, monkeypatch):
         raise ocr.OcrUnavailable("no engine")
 
     monkeypatch.setattr(redaction_flow.ocr, "recognize", boom)
+    monkeypatch.setattr(redaction_flow, "ensure_ocr", lambda _parent: True)  # no modal dialog
     _find(qtbot, ed)
     assert ed.redaction_flow.last_message == "Text recognition isn't installed"
     assert not ed.redaction_flow.bar.isVisible() and step.annotations == []

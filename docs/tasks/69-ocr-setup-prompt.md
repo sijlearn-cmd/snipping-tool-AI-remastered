@@ -12,17 +12,17 @@ If card 67 was marked "not needed" (the ADR ships everything in the installer), 
 "isn't installed" message with a short explanation; skip the download criteria.
 
 ## Acceptance criteria
-- [ ] `src/snapdoc/gui/ocr_setup.py`: `ensure_ocr(parent) -> bool`. If `ocr.available()`, it returns True at once.
-- [ ] Given text recognition is missing, when `ensure_ocr` runs, then a dialog says what it is for, the download size in MB
+- [x] `src/snapdoc/gui/ocr_setup.py`: `ensure_ocr(parent) -> bool`. If `ocr.available()`, it returns True at once.
+- [x] Given text recognition is missing, when `ensure_ocr` runs, then a dialog says what it is for, the download size in MB
       (`ocr_models.total_bytes()`), the host it comes from, and that screenshots never leave the PC, with **Download** and
       **Cancel**. Cancel returns False and changes nothing.
-- [ ] Given **Download**, then the files download off the UI thread with a progress bar; on success `ensure_ocr` returns True.
-- [ ] Given the download fails (no network, checksum), then the dialog shows the plain message from `ocr_models`, including the
+- [x] Given **Download**, then the files download off the UI thread with a progress bar; on success `ensure_ocr` returns True.
+- [x] Given the download fails (no network, checksum), then the dialog shows the plain message from `ocr_models`, including the
       folder where files can be copied by hand, and returns False.
-- [ ] Given "Find sensitive data" with text recognition missing, then `ensure_ocr` is called instead of card 68's status
+- [x] Given "Find sensitive data" with text recognition missing, then `ensure_ocr` is called instead of card 68's status
       message, and the search continues only if it returns True.
-- [ ] GUI tests monkeypatch the dialog (a modal box hangs the test run, CLAUDE.md gotcha).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] GUI tests monkeypatch the dialog (a modal box hangs the test run, CLAUDE.md gotcha).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

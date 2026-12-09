@@ -12,6 +12,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QPushButton, QWidget
 
 from snapdoc import ocr
+from snapdoc.gui.ocr_setup import ensure_ocr
 from snapdoc.imaging.render import render_step
 from snapdoc.redaction_review import Review
 from snapdoc.sensitive import Finding, find_sensitive
@@ -89,6 +90,10 @@ class RedactionFlow(QObject):
         if step is None:
             return
         self.drop()
+        if not ocr.available() and not ensure_ocr(self.editor):
+            self._say(UNAVAILABLE)
+            self.finished.emit()
+            return
         self._token += 1
         self._say(LOOKING)
         # Redactions already on the step are applied; no operations, so boxes are in original pixels.
