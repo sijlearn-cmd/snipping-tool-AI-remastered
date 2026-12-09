@@ -156,7 +156,7 @@ redaction). Owner's answers (2026-12-09, §8): optional downloads OK; privacy ro
 | [x] done | [70 Copy the text from a step](70-copy-text.md) | S | 66, 69 | — (Round 9: privacy and text) |
 | [x] done | [71 Find sensitive data on every step at once](71-sensitive-data-all-steps.md) | M | 68, 69 | — (Round 9: privacy and text) |
 | [x] done | [72 Docs for text recognition and sensitive data](72-privacy-docs.md) | S | 70, 71 | — (Round 9: privacy and text) |
-| todo | [73 Wire the all-steps sensitive-data search](73-wire-all-steps-search.md) | S | 71, 69 | — (Round 9 follow-up: card 71 gap) |
+| [x] done | [73 Wire the all-steps sensitive-data search](73-wire-all-steps-search.md) | S | 71, 69 | — (Round 9 follow-up: card 71 gap) |
 
 Why this order: 63 decides the engine and the download (an ADR), while 64 builds the finder as pure logic that needs no
 engine. 65 (review model) needs 64's `Finding`; 66 (engine) and 67 (download) need the ADR. 68 joins them in the editor;

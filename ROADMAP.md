@@ -83,7 +83,6 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
 Research, ranked gaps and the owner's answers: [docs/SHAREX_GAP_ANALYSIS.md](docs/SHAREX_GAP_ANALYSIS.md).
 - [x] **Privacy and text: local text recognition, find and redact sensitive data, copy text** (L)
   *Task cards:* Cards [63](docs/tasks/63-adr-local-ocr.md)-[72](docs/tasks/72-privacy-docs.md) (Round 9).
-  *Open follow-up:* the "Find sensitive data on all steps" menu item (card 71) is not wired in the app yet (`step_flow`/main window must set `RedactionFlow.steps_provider`, `goto_step` and handle `allRedactionsAccepted`); needs a small card.
   *Why:* evidence goes to people who must not see customer data or secrets; Snagit and Snipping Tool now find them
   automatically. SnapDoc does it on the PC, proposes, and lets the tester decide.
 - [ ] **Modern feel: custom hotkeys, post-capture quick bar and mini mode, settings moved into Export, layout fixes** (L)

@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **All-steps sensitive-data search now works:** "Find sensitive data on all steps" checks every step, Next step › selects the step in the list, and Redact all selected adds one black mark set per step (one undo step each) with a single autosave.
 - **OCR decision (ADR 0004):** text recognition will use RapidOCR, downloaded on first use (about 95 MB, pinned and hash-checked); screenshots never leave the PC. `scripts/ocr_spike.py` measures OCR engines on made-up screenshots.
 - **Sensitive-data finder (logic only):** `find_sensitive` spots emails, card numbers, IBANs, phone numbers, IP addresses, JWTs and API keys in recognised text and returns where each sits, ready for auto-redact once text recognition lands.
 - **Redaction review model:** suggested redactions are held in memory (`Review`), accepted or dropped one by one, and added as black Redact marks in one undo step; the found text is never saved to session.json.

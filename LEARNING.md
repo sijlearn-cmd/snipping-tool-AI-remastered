@@ -447,6 +447,9 @@ The all-steps search reads one step, waits for the answer signal, then starts th
 ## 86. Write docs for what the code does today (card 72)
 A user guide should promise only what works. Features still being built are marked "(coming soon)", so a tester is never told to click something that does nothing. Checking each claim against the code, not memory, keeps the guide honest.
 
+## 87. Wiring is its own job (card 73)
+A feature can be built but unplugged: `RedactionFlow` needed its steps and a listener from outside. A small `redaction_wiring.py` plugs them in, so the already-long `step_flow.py` does not grow.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
