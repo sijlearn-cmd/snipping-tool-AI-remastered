@@ -2,7 +2,6 @@
 
 import subprocess
 import sys
-import warnings
 
 import pytest
 
@@ -27,10 +26,8 @@ def test_no_gui_imports(module):
 
 
 # File size. Industry standard: Pylint's `too-many-lines` (C0302) warns above 1000 lines by default,
-# so that is the hard limit here. Project guideline (NOT an industry standard): above 300 lines we
-# only *warn*, as a nudge to split the file by job, because small files are cheaper for an AI agent to read.
+# so that is the hard limit here. Split a file by job, not by squeezing lines (docs/ARCHITECTURE.md rule 5).
 MAX_LINES = 1000
-SPLIT_HINT_LINES = 300
 
 
 def _source_line_counts() -> dict[str, int]:
@@ -45,16 +42,6 @@ def _source_line_counts() -> dict[str, int]:
 def test_no_source_file_is_too_big():
     too_big = {f: n for f, n in _source_line_counts().items() if n > MAX_LINES}
     assert not too_big, f"Split these files by job (>{MAX_LINES} lines, Pylint's default): {too_big}"
-
-
-def test_large_files_get_a_split_hint():
-    """Never fails: lists files over the project guideline in pytest's warnings summary."""
-    for f, n in _source_line_counts().items():
-        if n > SPLIT_HINT_LINES:
-            warnings.warn(
-                f"{f} has {n} lines (guideline {SPLIT_HINT_LINES}): consider splitting it by job",
-                stacklevel=1,
-            )
 
 
 # Design tokens live only in gui/theme.py (ADR 0003, card 49).
