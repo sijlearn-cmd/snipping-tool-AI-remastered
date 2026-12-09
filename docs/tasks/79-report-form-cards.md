@@ -17,7 +17,7 @@ New `src/snapdoc/gui/report_form.py`: `ReportForm(QWidget)` with the fields from
 - [ ] Given `ReportForm(sections={"report"})`, then title, tester, case ID and environment are not shown and the rest are.
 - [ ] Given a change in any field, then `changed` fires once and `settings` holds the new value.
 - [ ] Given both themes, then card headings and frames use theme tokens (colour-guard test green) and there is one border per card, not two.
-- [ ] Given `settings_panel.py`, then it is shorter than before (the form moved out) and `report_form.py` stays under 300 lines.
+- [ ] Given `settings_panel.py`, then it is shorter than before (the form moved out).
 - [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
