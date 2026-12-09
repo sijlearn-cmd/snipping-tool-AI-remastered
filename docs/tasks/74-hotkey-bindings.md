@@ -20,14 +20,14 @@ New `src/snapdoc/hotkeys.py` (no Qt, no pynput):
 - `load(values: Mapping[str, str]) -> dict[str, Hotkey]` / `dump(bindings) -> dict[str, str]` for QSettings keys `hotkeys/<action>`; missing or broken values fall back to the `fkeys` preset.
 
 ## Acceptance criteria
-- [ ] Given no saved keys, when `load({})` runs, then every action gets its F-key default (F9 full, F10 region, Shift+F10 repeat, F11 window, F8 record).
-- [ ] Given the `printscreen` preset, then every action has a key and no two actions share one.
-- [ ] Given `"shift+f10"`, `"Shift+F10"` and `"F10+Shift"`, when parsed, then all three give the same `Hotkey` with text `"Shift+F10"`; given `"Ctrl+"` or `""`, then `parse` returns None.
-- [ ] Given region and window both on F10, when `duplicates` runs, then it returns that pair.
-- [ ] Given Shift+F10, when `windows_warning` runs, then it names the context menu; given Ctrl+Shift+3, then it returns None.
-- [ ] Given a saved value that doesn't parse, when `load` runs, then that action falls back to its default and the others keep their saved keys.
-- [ ] Given Shift+F10, then `to_pynput` returns `"<shift>+<f10>"`.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given no saved keys, when `load({})` runs, then every action gets its F-key default (F9 full, F10 region, Shift+F10 repeat, F11 window, F8 record).
+- [x] Given the `printscreen` preset, then every action has a key and no two actions share one.
+- [x] Given `"shift+f10"`, `"Shift+F10"` and `"F10+Shift"`, when parsed, then all three give the same `Hotkey` with text `"Shift+F10"`; given `"Ctrl+"` or `""`, then `parse` returns None.
+- [x] Given region and window both on F10, when `duplicates` runs, then it returns that pair.
+- [x] Given Shift+F10, when `windows_warning` runs, then it names the context menu; given Ctrl+Shift+3, then it returns None.
+- [x] Given a saved value that doesn't parse, when `load` runs, then that action falls back to its default and the others keep their saved keys.
+- [x] Given Shift+F10, then `to_pynput` returns `"<shift>+<f10>"`.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
