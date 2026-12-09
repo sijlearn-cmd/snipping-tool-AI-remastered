@@ -36,6 +36,7 @@ class StepFlow:
         w.steps_panel.copyCaptionRequested.connect(self.copy_caption)
         w.editor.captionEdited.connect(self.on_caption_edited)
         w.editor.annotationAdded.connect(self.on_annotation_added)
+        w.editor.annotationsAdded.connect(self.on_annotations_added)
         w.editor.annotationMoved.connect(self.on_annotation_moved)
         w.editor.annotationDeleted.connect(self.on_annotation_deleted)
         w.editor.annotationRestyled.connect(self.on_annotation_restyled)
@@ -209,6 +210,13 @@ class StepFlow:
             self._set_crop(annotation)
         elif step := self.current_step():
             self.w.doc.add_annotation(step.id, annotation)
+            self.w.editor.refresh()
+            self._changed()
+
+    def on_annotations_added(self, marks: list) -> None:
+        """Several marks (accepted redactions) go in as one undo step."""
+        if step := self.current_step():
+            self.w.doc.add_annotations(step.id, marks)
             self.w.editor.refresh()
             self._changed()
 

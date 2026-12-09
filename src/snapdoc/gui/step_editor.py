@@ -15,6 +15,7 @@ from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.markup_bar import MarkupBar, typing_in_text_field
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
+from snapdoc.gui.redaction_flow import RedactionFlow
 from snapdoc.gui.theme import set_role
 from snapdoc.gui.tools import SelectTool, Style, TextRequest, Tool, default_tools
 from snapdoc.imaging.annotations import Annotation, Highlight, next_badge_number
@@ -63,6 +64,7 @@ class StepEditor(QWidget):
     annotationAdded = Signal(object)  # Annotation for the current step
     annotationMoved = Signal(int, int, int)  # mark index, dx, dy in screenshot pixels (Select tool)
     annotationDeleted = Signal(int)  # mark index (Select tool)
+    annotationsAdded = Signal(list)  # several marks at once = one undo step (Find sensitive data)
     annotationRestyled = Signal(int, object, object)  # mark index, colour or None, width or None
     clearAnnotations = Signal()
     undoRequested = Signal()
@@ -107,6 +109,9 @@ class StepEditor(QWidget):
         self.text_popup.returnPressed.connect(self._commit_text)
         self.text_popup.cancelled.connect(self._cancel_text)
         self._text_request: TextRequest | None = None
+        self.redaction_flow = RedactionFlow(self)
+        self.redaction_flow.redactionsAccepted.connect(self.annotationsAdded)
+        lay.addWidget(self.redaction_flow.bar)
         lay.addWidget(self.preview, 1)
         self.info = QLabel("")
         set_role(self.info, "caption")
@@ -247,6 +252,7 @@ class StepEditor(QWidget):
     def set_step(self, step: Step | None) -> None:
         if hasattr(self, "text_popup"):
             self._cancel_text()  # an unfinished label belongs to the old step
+            self.redaction_flow.drop()  # so do proposed redactions
         self.step = step
         enabled = step is not None
         widgets = (
