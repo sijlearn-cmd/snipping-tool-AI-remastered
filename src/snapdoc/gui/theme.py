@@ -93,6 +93,8 @@ QMenu, QGroupBox { background: $panel; color: $text; border: 1px solid $border;
     border-radius: ${radius_overlay}px; }
 QGroupBox { margin-top: 1.2em; padding: ${space_m}px; }
 QGroupBox::title { subcontrol-origin: margin; left: ${space_m}px; color: $muted; }
+QGroupBox[card="true"] { background: $panel; border: 1px solid $divider; border-radius: ${radius_overlay}px; margin-top: 1.4em; padding: ${space_xs}px; padding-top: ${space_m}px; }
+QGroupBox[card="true"]::title { subcontrol-origin: margin; left: ${space_s}px; color: $text; }
 QAbstractItemView::item:selected, QMenu::item:selected { background: $accent_fill; color: $on_accent; }
 QAbstractItemView::item:hover:!selected { background: $hover; }
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {
