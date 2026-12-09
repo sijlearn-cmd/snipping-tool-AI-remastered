@@ -13,18 +13,18 @@ found text is never written to `session.json`. Accepted ones become ordinary Red
 blur keep some of the original pixels, black keeps none.
 
 ## Acceptance criteria
-- [ ] `src/snapdoc/redaction_review.py`: `Review(step_id, findings)` with `proposals` (finding + `accepted`, default True),
+- [x] `src/snapdoc/redaction_review.py`: `Review(step_id, findings)` with `proposals` (finding + `accepted`, default True),
       `toggle(i)`, `accept_all()`, `reject_all()`, `hit(x, y) -> int | None` (the proposal under an image point, topmost
       first), `counts() -> tuple[int, int]` (accepted, total) and `to_marks(pad=2) -> list[Redact]`.
-- [ ] Given 3 findings, then 3 are accepted; after `toggle(1)`, `counts()` is (2, 3) and `to_marks()` returns 2 Redact
+- [x] Given 3 findings, then 3 are accepted; after `toggle(1)`, `counts()` is (2, 3) and `to_marks()` returns 2 Redact
       marks with `mode == "black"`, each 2 px bigger on every side and never below x 0 or y 0.
-- [ ] Given a point inside the second finding only, then `hit` returns 1; outside all, None.
-- [ ] Given `Document.add_annotations(step_id, marks)` with 3 marks, then the step has 3 more marks and **one** undo
+- [x] Given a point inside the second finding only, then `hit` returns 1; outside all, None.
+- [x] Given `Document.add_annotations(step_id, marks)` with 3 marks, then the step has 3 more marks and **one** undo
       removes all three; given an empty list, nothing changes and no undo step is recorded.
-- [ ] Given a step whose review has accepted proposals added, when the session is saved, then `session.json` holds the
+- [x] Given a step whose review has accepted proposals added, when the session is saved, then `session.json` holds the
       marks' rectangles and no finding text.
-- [ ] `redaction_review.py` imports no Qt and is under 150 lines.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] `redaction_review.py` imports no Qt and is under 150 lines.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

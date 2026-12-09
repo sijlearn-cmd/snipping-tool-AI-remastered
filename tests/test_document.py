@@ -241,3 +241,19 @@ def test_duplicate_and_replace_survive_save_and_reopen(doc):
     assert again.ids() == doc.ids()
     assert Image.open(again.get(copy.id).image_path).size == (10, 10)
     assert Image.open(again.get(first.id).image_path).size == (40, 30)
+
+
+def test_add_annotations_single_undo(doc):
+    s = doc.add_image(Image.new("RGB", (50, 50)))
+    doc.add_annotation(s.id, Box(9, 9, 1, 1))
+    doc.add_annotations(s.id, [Box(1, 0, 5, 5), Box(2, 0, 5, 5), Box(3, 0, 5, 5)])
+    assert len(s.annotations) == 4
+    assert doc.undo(s.id)
+    assert [m.x for m in s.annotations] == [9]
+
+
+def test_add_annotations_empty_is_noop(doc):
+    s = doc.add_image(Image.new("RGB", (50, 50)))
+    doc.add_annotations(s.id, [])
+    assert s.annotations == []
+    assert not doc.undo(s.id)
