@@ -274,6 +274,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
     assert [a.text() for a in more.actions() if not a.isSeparator()] == [
         "New session",
         "Open session…",
+        "Mini mode",
         "Theme",
         "Report settings",
     ]
