@@ -43,3 +43,5 @@ Write the tests it names first, run ruff check . && ruff format --check . && myp
 tick the acceptance criteria, write your notes to changes/79-report-form-cards.md (not CHANGELOG.md, not the board),
 and open a PR titled "refactor: report form as flat setting cards (card 79)".
 ```
+
+> Note (orchestrator, 2026-12-09): the first sonnet session stalled twice asking for a go-ahead; the card was rerun on opus (playbook usage.md).

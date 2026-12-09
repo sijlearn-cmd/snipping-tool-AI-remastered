@@ -448,6 +448,18 @@ A user guide should promise only what works. Features still being built are mark
 ## 87. Wiring is its own job (card 73)
 A feature can be built but unplugged: `RedactionFlow` needed its steps and a listener from outside. A small `redaction_wiring.py` plugs them in, so the already-long `step_flow.py` does not grow.
 
+## 88. Keys as data (card 74)
+Instead of writing "F10" inside the code that listens for it, we keep a table of action to key text. Presets, clash checks and saving all work on that table, so changing a key never means editing the capture code.
+
+## 89. Listening vs owning a key (card 75)
+A keyboard *listener* (pynput) hears every key but can't stop it reaching other apps. A *system hotkey* (Windows `RegisterHotKey`) asks the OS to own one key combo: only SnapDoc gets it, and the OS says "already taken" (error 1409) if another app owns it first.
+
+## 90. Reusable widgets by composition (card 79)
+A widget that does one job (the report form) can be built once and placed inside other widgets, like the settings panel or a dialog. The panel keeps its old names by passing them on to the form, so nothing that used the panel has to change. A `sections` argument lets each place show only the rows it needs.
+
+## 91. A window with no parent (card 88)
+A Qt window that has a parent hides when the parent hides. The mini bar has no parent, so it stays on screen while the main window is hidden. Its saved position is checked against the connected screens, so an unplugged monitor can't strand it off-screen.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
