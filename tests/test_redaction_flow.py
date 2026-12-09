@@ -170,3 +170,126 @@ def test_outline_colours_come_from_theme(qtbot, setup):
     _three(ed)
     _find(qtbot, ed)
     ed.preview.grab()  # paints the overlay without raising
+
+
+# ---------- card 71: all steps ----------
+def _all_setup(qtbot, tmp_path, n=5):
+    doc = Document(tmp_path)
+    steps = [doc.add_image(Image.new("RGB", (400, 200), "white"), f"s{i}") for i in range(n)]
+    ed = StepEditor()
+    qtbot.addWidget(ed)
+    ed.resize(900, 700)
+    ed.show()
+    ed.set_step(steps[0])
+    flow = ed.redaction_flow
+    flow.steps_provider = lambda: list(doc.steps)
+    flow.goto_step = lambda sid: ed.set_step(doc.get(sid))
+    batches = []
+    flow.allRedactionsAccepted.connect(
+        lambda batch: (batches.append(batch), [doc.add_annotations(sid, marks) for sid, marks in batch])
+    )
+    return ed, doc, steps, flow, batches
+
+
+def _find_all(qtbot, flow):
+    with qtbot.waitSignal(flow.finished, timeout=10000):
+        flow.find_all()
+
+
+def _by_call(*per_call):
+    """An engine whose n-th call answers per_call[n] (steps are read one after another)."""
+    calls = iter(per_call)
+    return lambda _img: list(next(calls, ()))
+
+
+def test_all_steps_progress_and_summary(qtbot, tmp_path):
+    ed, _doc, steps, flow, _b = _all_setup(qtbot, tmp_path)
+    seen = []
+    flow.progress.connect(lambda i, n: seen.append((i, n)))
+    ocr.set_engine(
+        _by_call(
+            [_line(EMAIL, 10, 10), _line("bob@example.org", 10, 60)],
+            [],
+            [_line("carol@example.net", 10, 10), _line("dan@example.net", 10, 60)],
+            [],
+            [],
+        )
+    )
+    _find_all(qtbot, flow)
+    assert seen == [(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]
+    assert flow.label.text() == "Sensitive data: 4 found on 2 of 5 steps"
+    assert flow.redact_all_btn.isVisible() and flow.next_btn.isVisible() and flow.dismiss_btn.isVisible()
+    assert not flow.cancel_btn.isVisible()
+    qtbot.waitUntil(lambda: len(ed.preview.overlay) == 2)
+    assert ed.step is steps[0]
+
+
+def test_step_change_keeps_all_steps_review(qtbot, tmp_path):
+    ed, _doc, steps, flow, _b = _all_setup(qtbot, tmp_path)
+    ocr.set_engine(_by_call([_line(EMAIL, 10, 10)], [], [_line("carol@example.net", 10, 10)], [], []))
+    _find_all(qtbot, flow)
+    ed.set_step(steps[2])
+    qtbot.waitUntil(lambda: flow.review is not None and flow.review.step_id == steps[2].id)
+    assert flow.bar.isVisible() and len(ed.preview.overlay) == 1
+    ed.preview.overlayClicked.emit(0)  # toggle on step 3
+    ed.set_step(steps[1])  # no findings here
+    qtbot.waitUntil(lambda: flow.review is None)
+    assert flow.bar.isVisible() and ed.preview.overlay == []
+    flow.next_btn.click()  # next step with findings after step 2 is step 3
+    qtbot.waitUntil(lambda: flow.review is not None and flow.review.step_id == steps[2].id)
+    assert flow.review.counts() == (0, 1)  # the toggle was kept
+    assert flow.label.text() == "Sensitive data: 2 found on 2 of 5 steps"
+
+
+def test_redact_all_selected_one_undo_per_step(qtbot, tmp_path):
+    ed, doc, steps, flow, batches = _all_setup(qtbot, tmp_path)
+    ocr.set_engine(
+        _by_call(
+            [_line(EMAIL, 10, 10), _line("bob@example.org", 10, 60)],
+            [],
+            [_line("carol@example.net", 10, 10)],
+            [],
+            [],
+        )
+    )
+    _find_all(qtbot, flow)
+    ed.preview.overlayClicked.emit(1)  # deselect bob on step 1
+    flow.redact_all_btn.click()
+    assert len(batches) == 1  # one signal, so the owner autosaves once
+    assert [sid for sid, _m in batches[0]] == [steps[0].id, steps[2].id]
+    assert len(steps[0].annotations) == 1 and len(steps[2].annotations) == 1
+    assert all(
+        isinstance(a, Redact) and a.mode == "black" for s in (steps[0], steps[2]) for a in s.annotations
+    )
+    assert not flow.bar.isVisible() and flow.review is None
+    assert doc.undo(steps[0].id) and steps[0].annotations == []  # one undo step per step
+    assert doc.undo(steps[2].id) and steps[2].annotations == []
+
+
+def test_same_value_on_three_steps(qtbot, tmp_path):
+    ed, _doc, steps, flow, batches = _all_setup(qtbot, tmp_path, n=4)
+    ocr.set_engine(
+        _by_call(
+            [_line("Alice@Example.com", 10, 10)],
+            [_line("alice@example.com", 20, 40)],
+            [],
+            [_line("ALICE@EXAMPLE.COM", 5, 5)],
+        )
+    )
+    _find_all(qtbot, flow)
+    assert flow.label.text() == "Sensitive data: 3 found on 3 of 4 steps"
+    flow.redact_all_btn.click()
+    assert [sid for sid, _m in batches[0]] == [steps[0].id, steps[1].id, steps[3].id]
+
+
+def test_cancel_keeps_checked_steps(qtbot, tmp_path):
+    ed, _doc, steps, flow, batches = _all_setup(qtbot, tmp_path, n=3)
+    ocr.set_engine(
+        _by_call([_line(EMAIL, 10, 10)], [_line("bob@example.org", 10, 10)], [_line("c@example.net", 1, 1)])
+    )
+    flow.progress.connect(lambda i, _n: flow.cancel_btn.click() if i == 2 else None)  # while step 2 is read
+    _find_all(qtbot, flow)
+    assert flow.label.text() == "Sensitive data: 1 found on 1 of 3 steps"
+    assert not flow.cancel_btn.isVisible()
+    flow.redact_all_btn.click()
+    assert [sid for sid, _m in batches[0]] == [steps[0].id]

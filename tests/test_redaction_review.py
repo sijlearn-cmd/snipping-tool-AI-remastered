@@ -54,3 +54,12 @@ def test_session_has_no_finding_text(tmp_path):
     raw = (d.folder / "session.json").read_text(encoding="utf-8")
     assert "SECRET" not in raw
     assert len(json.loads(raw)["steps"][0]["annotations"]) == 3
+
+
+def test_summary_counts():
+    from snapdoc.redaction_review import summary
+
+    a, b, empty = Review("a", findings()), Review("b", findings()[:1]), Review("c", [])
+    a.toggle(0)
+    assert summary([a, b, empty]) == (4, 2, 3)  # findings, steps with findings, selected
+    assert summary([]) == (0, 0, 0)

@@ -7,6 +7,7 @@ stays here and is never saved: only the accepted rectangles become ordinary blac
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from snapdoc.imaging.annotations import Redact
@@ -57,3 +58,14 @@ class Review:
             x, y = max(0, f.x - pad), max(0, f.y - pad)
             marks.append(Redact(x, y, f.x + f.w + pad - x, f.y + f.h + pad - y, "black"))
         return marks
+
+
+def summary(reviews: Iterable[Review]) -> tuple[int, int, int]:
+    """(findings, steps with findings, selected) over the reviews of several steps."""
+    found = steps = selected = 0
+    for r in reviews:
+        accepted, total = r.counts()
+        found += total
+        selected += accepted
+        steps += 1 if total else 0
+    return found, steps, selected
