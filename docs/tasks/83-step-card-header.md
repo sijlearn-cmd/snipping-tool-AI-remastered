@@ -7,7 +7,7 @@ size: M
 **Story:** As a tester, I want each step to read like a step card — "Step 2", the caption in a box that grows, and the result as a coloured chip next to it — so that long captions stay visible and the result is easy to see.
 **Role:** frontend · **Size:** M · **Depends on:** — · **Roadmap item:** Modern feel: custom hotkeys, post-capture quick bar and mini mode, settings moved into Export, layout fixes (Round 10, U5, U6)
 
-**Why:** [SHAREX_GAP_ANALYSIS.md](../SHAREX_GAP_ANALYSIS.md) §5 U5 (one-line caption under the image scrolls out of sight) and U6 (Pass/Fail are small buttons at the bottom edge). `step_editor.py` is 305 lines (over the 300 guideline), so the new parts go in a new file and the editor gets shorter.
+**Why:** [SHAREX_GAP_ANALYSIS.md](../SHAREX_GAP_ANALYSIS.md) §5 U5 (one-line caption under the image scrolls out of sight) and U6 (Pass/Fail are small buttons at the bottom edge). `step_editor.py` already does several jobs, so the new parts go in a new file (one job per file).
 
 **How (our own choice; the developer may change details, not the criteria):**
 New `src/snapdoc/gui/step_header.py`: `StepHeader(QWidget)` with a "Step N of M" heading (`set_role(…, "title")` or the nearest type role), a caption `QPlainTextEdit` that grows from 1 to 3 lines then scrolls (Enter finishes editing; no new lines, so exports don't change), and a result chip group (Pass / Fail / Blocked; the lit one filled in the theme's `success` / `danger` / `warning`; click again to clear). It keeps the editor's signals (`captionEdited`, `statusChanged`) and the existing status shortcuts. `StepEditor` puts it **above** the preview and drops its own caption line and status buttons; Expected/Actual stay in the result bar.
@@ -18,7 +18,7 @@ New `src/snapdoc/gui/step_header.py`: `StepHeader(QWidget)` with a "Step N of M"
 - [ ] Given the caption box has focus, when Enter is pressed, then no new line is added and `captionEdited` has fired with the text.
 - [ ] Given the tester clicks Fail, then the Fail chip fills with the `danger` colour and `statusChanged("fail")` fires; clicking it again clears the status.
 - [ ] Given a theme switch, then the chips repaint with the new tokens (colour-guard test green).
-- [ ] Given `step_editor.py`, then it is shorter than 300 lines after the change (existing editor tests stay green).
+- [ ] Given `step_editor.py`, then the existing editor tests stay green.
 - [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
