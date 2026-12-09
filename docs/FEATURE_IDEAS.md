@@ -2,6 +2,8 @@
 
 Researched December 2026 from Snagit, ShareX, Greenshot, Windows Snipping Tool, Microsoft Steps Recorder, Scribe and Tango.
 Same table as a spreadsheet: [`feature_ideas.csv`](feature_ideas.csv) (opens in Excel).
+**Newer (2026-12-09):** ShareX 22 feature-by-feature gap analysis, market snapshot, 12 ranked gaps with "build it
+better" designs and a UI review: [SHAREX_GAP_ANALYSIS.md](SHAREX_GAP_ANALYSIS.md).
 
 Effort is for SnapDoc (PySide6 + Pillow): **S** ≈ one small session, **M** ≈ one or two, **L** = needs splitting or new dependencies.
 
