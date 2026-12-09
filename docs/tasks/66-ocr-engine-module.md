@@ -12,22 +12,22 @@ Design: [ADR 0004](../adr/0004-local-ocr.md) (read it first). If the ADR names t
 the ADR and say so in the PR.
 
 ## Acceptance criteria
-- [ ] `src/snapdoc/ocr.py`: `available() -> bool`; `recognize(img, models: Path | None = None) -> list[TextBox]` (boxes in
+- [x] `src/snapdoc/ocr.py`: `available() -> bool`; `recognize(img, models: Path | None = None) -> list[TextBox]` (boxes in
       the image's own pixels, in reading order; `models=None` = the location the ADR names); `OcrUnavailable` (a plain
       message) when the engine or its files are missing; `set_engine(engine)` as a test seam.
-- [ ] Given `import snapdoc.ocr`, then the engine library is **not** imported yet (it loads on the first `recognize`).
-- [ ] Given a fake engine set with `set_engine`, when `recognize` runs, then the fake's lines come back as `TextBox`es with
+- [x] Given `import snapdoc.ocr`, then the engine library is **not** imported yet (it loads on the first `recognize`).
+- [x] Given a fake engine set with `set_engine`, when `recognize` runs, then the fake's lines come back as `TextBox`es with
       whole-pixel boxes, in reading order.
-- [ ] Given no engine installed, then `available()` is False and `recognize` raises `OcrUnavailable`; the app still starts.
-- [ ] Given the real engine installed (the test is skipped otherwise, `pytest.importorskip`), when `recognize` runs on a
+- [x] Given no engine installed, then `available()` is False and `recognize` raises `OcrUnavailable`; the app still starts.
+- [x] Given the real engine installed (the test is skipped otherwise, `pytest.importorskip`), when `recognize` runs on a
       Pillow-drawn image with "Sign in jane@example.com" at 16 px, then one `TextBox` contains "jane@example.com" and its
       box overlaps where it was drawn.
-- [ ] `pyproject.toml` gets the extra the ADR names (for example `ocr = [...]`); `packaging/snapdoc.spec` includes what the
+- [x] `pyproject.toml` gets the extra the ADR names (for example `ocr = [...]`); `packaging/snapdoc.spec` includes what the
       ADR says ships in the installer (CLAUDE.md gotcha: libraries that read their own files need `collect_data_files`).
       The Windows build job stays green.
-- [ ] If the ADR asks one CI job to install the real engine, `.github/workflows/tests.yml` does so (a 5th file, allowed).
-- [ ] `ocr.py` imports no Qt and is under 300 lines.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] If the ADR asks one CI job to install the real engine, `.github/workflows/tests.yml` does so (a 5th file, allowed).
+- [x] `ocr.py` imports no Qt and is under 300 lines.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
