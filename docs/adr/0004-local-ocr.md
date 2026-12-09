@@ -32,20 +32,30 @@ downloads; the app is a PyInstaller folder (Python 3.12, `build-windows.yml`), n
    - Licences: code Apache-2.0; models (`tessdata`) Apache-2.0.
 4. **A cloud OCR service** (Azure, Google). Rejected at once: screenshots would leave the PC (privacy first).
 
-**Measured in this session: none.** Installing an engine (`pip install rapidocr_onnxruntime`,
-`apt-get install tesseract-ocr`) was refused by this cloud session's permission check, so the spike could
-not run an engine. Windows OCR can't run in a Linux container in any case. Sizes and hashes below were read
-from PyPI's JSON API on 2026-12-09. `scripts/ocr_spike.py` is ready; its output in this session:
+**Measured on 2026-12-09** by running `python scripts/ocr_spike.py --save out/` in a cloud session.
+Machine: a Linux container, 4 CPU cores (Intel Xeon @ 2.30 GHz), no GPU, Python 3.13. This is **not the
+owner's Windows PC**, so speeds there may differ. The script draws three made-up 1920 x 1080 screenshots
+(text at 11, 13 and 16 px; light and dark) and checks how many sensitive-looking values are read exactly.
 
 | Engine | Values read exactly | Seconds per image | Install size |
 |---|---|---|---|
-| RapidOCR 1.x (onnxruntime) | not installed | - | - |
+| RapidOCR 1.x (onnxruntime) | 100% | 0.61 | 442 MB |
 | RapidOCR 3.x | not installed | - | - |
 | Tesseract | not installed | - | - |
 | Windows.Media.Ocr | not installed | - | - |
 
-The first card that installs the engine (66) runs the spike and pastes the real table here before
-this ADR is relied on. If RapidOCR reads under 80% of the values at 13 px, reopen this decision.
+What the numbers say, in plain words:
+- **Accuracy:** RapidOCR read every value exactly, including the 11 px and 13 px screens. The 80% bar at
+  13 px is met, so this decision stays open for no reason.
+- **Speed:** 0.61 s per 1920 x 1080 image (average over the three screens; the whole run, including model
+  loading, took about 3.3 s). The **3 s per image budget is met** with a wide margin on this 4-core CPU.
+- **Size:** 442 MB is the size of the packages `pip` installed in this container (ONNX Runtime, OpenCV
+  and NumPy for Linux, Python 3.13), counted by the script. It is **not** the Windows pack of about 95 MB
+  in the Decision below, which is read from PyPI file sizes and was not measured here.
+- **Version:** `pip` chose `rapidocr_onnxruntime` 1.2.3 here (Python 3.13). The Decision pins 1.4.4 for
+  Python 3.12 (cp312). The pinned version was not run, so card 66 should repeat the spike with it.
+- Not measured: RapidOCR 3.x, Tesseract and Windows.Media.Ocr (not installed here; Windows OCR cannot run
+  in Linux).
 
 ## Decision
 1. **Engine:** RapidOCR with ONNX Runtime (`rapidocr_onnxruntime` 1.4.4, PP-OCR models inside).
