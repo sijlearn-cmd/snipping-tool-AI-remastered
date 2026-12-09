@@ -1,6 +1,6 @@
 # ShareX gap analysis and market research (December 2026)
 
-- Status: proposed. Written by a BA session on 2026-12-09. Accepted when the owner says yes or merges this file.
+- Status: accepted (owner's answers in §8, 2026-12-09). Written by a BA session on 2026-12-09.
 - Input: the ShareX README (`develop` branch, read 2026-12-09), web research (sources in §9), SnapDoc's
   [ROADMAP.md](../ROADMAP.md), [FEATURE_IDEAS.md](FEATURE_IDEAS.md), a look at the code, and pictures of the
   current window made with `scripts/render_ui.py`.
@@ -316,28 +316,34 @@ Variable, so text widths differ: check U1 on Windows.
 | QR code, index folder, remote storage, clipboard viewer, borderless window, monitor test, network monitor | Unrelated to test evidence |
 | Full after-capture workflows and running external programs | Power-user complexity is ShareX's most common complaint; the quick bar covers the need |
 
-## 7. Proposed order (rounds)
+## 7. Order of rounds (owner's choice, 2026-12-09)
 
-Ordered by: visible wins first (the owner says it looks outdated), then what unblocks other work, then the risky
-items behind a spike or ADR.
+The owner chose privacy first (answer 5 in §8). After that: visible wins, then what unblocks other work, then the
+risky items behind a spike or ADR.
 
 | Round | Theme | Items | New dependency? |
 |---|---|---|---|
-| 9 | Modern feel | U3, U1, U4-U6, U2 (settings to Export), G1 hotkeys, G2 quick bar and mini mode, U7 Mica | No |
-| 10 | Smarter capture | UI Automation module, G3 smart captions, G5 picker (magnifier, snap, pointer), "open session folder" | Maybe `comtypes` (UI Automation) |
-| 11 | Privacy and text | ADR (OCR engine), G4 OCR, sensitive-data finder, review UI, redact everywhere | Yes: OCR runtime + model (optional download) |
+| 9 | Privacy and text | ADR (OCR engine), G4 OCR, sensitive-data finder, review UI, redact everywhere, copy text | Yes: OCR runtime + model (optional download) |
+| 10 | Modern feel | U3, U1, U4-U6, U2 (settings to Export), G1 hotkeys, G2 quick bar and mini mode, U7 Mica | No |
+| 11 | Smarter capture | UI Automation module, G3 smart captions, G5 picker (magnifier, snap, pointer), "open session folder" | Maybe `comtypes` (UI Automation) |
 | 12 | Motion | ADR (recording), G6 step clips, instant replay, GIF, trim | Yes: capture + encoder |
-| 13 | Long pages and proof | G7 scrolling (spike first), G8 compare, G10 hash, G9 marks, G11 pin, G12 ruler | No (numpy already used) |
+| 13 | Long pages and proof | G7 scrolling (spike first), G8 compare, G10 hash, G9 marks, G11 pin, G12 ruler | No (Pillow only) |
 
-Each round is written as cards that meet the Definition of Ready before work starts.
+Each round is written as cards that meet the Definition of Ready before work starts. Round 9's cards: 63-70
+([board](tasks/README.md)).
 
-## 8. Questions for the owner
+## 8. Owner's answers (2026-12-09)
 
-1. **Installer size:** OK to offer OCR (about 10-90 MB) and recording as optional downloads?
-2. **Hotkeys:** keep F-keys as the default, or move to the Print Screen family like Snipping Tool and ShareX?
-3. **Settings:** move most report settings into the Export dialog (bigger change), or only fix U3-U6?
-4. **Instant replay:** comfortable with a memory-only screen buffer if it is off by default?
-5. **Order:** is Round 9 (modern feel) the right start, or should privacy (Round 11) come first?
+The owner replied "yes" to questions 1-4 and not to 5. Where a question offered two options, "yes" is read as the
+first one; the owner can change any of these.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | OK to offer OCR (about 10-90 MB) and recording as optional downloads? | **Yes** |
+| 2 | Keep F-keys as the default hotkeys, or move to the Print Screen family? | **Keep F-keys** as the default, with the presets and the conflict check of G1 (read from "yes") |
+| 3 | Move most report settings into the Export dialog, or only fix U3-U6? | **Move them into the Export dialog** (read from "yes") |
+| 4 | A memory-only instant-replay buffer, off by default? | **Yes** |
+| 5 | Start with Round "modern feel", or privacy first? | **Privacy first** (not "yes" to modern feel) |
 
 ## 9. Sources (read 2026-12-09)
 

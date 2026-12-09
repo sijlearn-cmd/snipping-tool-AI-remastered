@@ -140,6 +140,31 @@ Why this order: 58 adds the choices as data and a pure function, so 59 (exporter
 61 needs both (the real size and the controls). 62 changes `pdf_export.py`, which 59 also touches, so it waits for 59.
 Parallel waves (no shared files inside a wave): **58** → **59, 60** → **61, 62**.
 
+### Round 9: Privacy and text (cards 63-72)
+Requirements: [ShareX gap analysis](../SHAREX_GAP_ANALYSIS.md) §4 G4 (local text recognition and one-click sensitive-data
+redaction). Owner's answers (2026-12-09, §8): optional downloads OK; privacy round first.
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] todo | [63 ADR 0004: local OCR engine and download](63-adr-local-ocr.md) | M | — | — (Round 9: privacy and text) |
+| [ ] todo | [64 Sensitive-data finder (no UI)](64-sensitive-data-finder.md) | M | — | — (Round 9: privacy and text) |
+| [ ] todo | [65 Redaction review model (no UI)](65-redaction-review-model.md) | S | 64 | — (Round 9: privacy and text) |
+| [ ] todo | [66 OCR engine module](66-ocr-engine-module.md) | M | 63 | — (Round 9: privacy and text) |
+| [ ] todo | [67 Download the OCR files with a checksum](67-ocr-model-download.md) | S | 63 | — (Round 9: privacy and text) |
+| [ ] todo | [68 "Find sensitive data" in the editor](68-find-sensitive-data.md) | M | 64, 65, 66 | — (Round 9: privacy and text) |
+| [ ] todo | [69 Offer the OCR download when it's missing](69-ocr-setup-prompt.md) | S | 67, 68 | — (Round 9: privacy and text) |
+| [ ] todo | [70 Copy the text from a step](70-copy-text.md) | S | 66, 69 | — (Round 9: privacy and text) |
+| [ ] todo | [71 Find sensitive data on every step at once](71-sensitive-data-all-steps.md) | M | 68, 69 | — (Round 9: privacy and text) |
+| [ ] todo | [72 Docs for text recognition and sensitive data](72-privacy-docs.md) | S | 70, 71 | — (Round 9: privacy and text) |
+
+Why this order: 63 decides the engine and the download (an ADR), while 64 builds the finder as pure logic that needs no
+engine. 65 (review model) needs 64's `Finding`; 66 (engine) and 67 (download) need the ADR. 68 joins them in the editor;
+69 adds the download prompt to 68's flow; 70 (copy text) and 71 (all steps) both use 69's prompt but touch different files.
+72 writes the docs last. If the ADR ships everything in the installer, 67 is "not needed" and 69 shrinks (see the cards).
+Parallel waves (no shared files inside a wave): **63, 64** → **65, 66, 67** → **68** → **69** → **70, 71** → **72**.
+Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 63 waits for the owner if its PR starts with
+"Owner decision needed".
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
@@ -156,6 +181,7 @@ Parallel waves (no shared files inside a wave): **58** → **59, 60** → **61, 
 - **UI revamp:** 40 + 41 → 42 → 43 → 44; 40 + 41 → 45; 40 → 46; 45 + 46 → 47; 40 → 48; 42, 43, 45, 47, 48 → 49; all → 50.
 - **UI fixes:** 51 → 56; 57 → 54, 55, 56 (pictures for review only); 52 and 53 independent.
 - **Report file size:** 58 → 59 → 62; 58 → 60; 59 + 60 → 61.
+- **Privacy and text:** 64 → 65; 63 → 66, 67; 64 + 65 + 66 → 68; 67 + 68 → 69; 69 → 70, 71; 70 + 71 → 72.
 
 ## Already done by PR #1 (0.3.0), so there are no cards for these
 - pytest suite (120 tests incl. offscreen GUI), ruff, mypy, CI: *was "add pytest + characterization tests"*
