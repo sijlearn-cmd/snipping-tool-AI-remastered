@@ -30,6 +30,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Step edits (add/import/move/delete, caption, status, notes, marks) | `gui/step_flow.py` |
 | Preview zoom/pan maths (no Qt) | `src/snapdoc/viewport.py` |
 | Region overlay | `gui/region_selector.py` |
+| Text recognition (OCR) / sensitive data (find, review, one-time download) | OCR: `src/snapdoc/ocr.py`, `ocr_models.py`, `ocr_types.py`; sensitive data: `src/snapdoc/sensitive.py`, `redaction_review.py`, `gui/redaction_flow.py`, `gui/ocr_setup.py` |
 | App entry, logging, `--self-test` | `src/snapdoc/gui/app.py`, `src/snapdoc/selftest.py` |
 | Windows app + installer, CI | `packaging/`, `.github/workflows/` |
 | Tests (one file per module) | `tests/test_<module>.py`, fixtures in `tests/conftest.py` |
@@ -87,6 +88,16 @@ Gotchas:
   Toolbar icons need `ActionSpec.icon`; `env_info` never reads the host name (privacy).
 - Marks are anti-aliased by supersampling in `draw_all` (`imaging/smooth.py`): numeric size/position fields must be in `GEOMETRY_FIELDS` or the test fails.
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
+- OCR is an optional one-time download (about 95 MB from `files.pythonhosted.org`, SHA-256 pinned; ADR 0004).
+  `snapdoc.ocr` imports its engine only on first use, so the app runs without it. Heavy work runs in a
+  `QRunnable`; results come back by signal, with a token that drops answers for a step the tester left.
+- Found sensitive text lives only in memory (`redaction_review.Review`). Only the black Redact marks are saved,
+  so never write found text to session.json, logs or exports.
+- `sensitive.DETECTORS` is data: add a detector there, not in the GUI. Card numbers pass a Luhn check; IBANs pass mod 97.
+- Card 71 gap: the "Find sensitive data on all steps" ⋯ menu item shows, but `RedactionFlow.steps_provider`,
+  `goto_step` and the `allRedactionsAccepted` handler are not connected in `step_flow`/`main_window` yet.
+  Do not document it as working until that follow-up card lands.
+- `gui/step_flow.py` is 316 lines (card 70 added Copy text); split it when the next step-edit feature lands (warn only).
 
 ## Playbook settings
 - Coaching: on

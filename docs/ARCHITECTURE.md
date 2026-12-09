@@ -138,6 +138,17 @@ Files: `model.py`, `session.py`, `gui/step_editor.py`, exporters
    If the session format changes meaning, bump `FORMAT_VERSION` and note it there.
 2. Show/edit it in `StepEditor`; add a `Document` setter; print it in both exporters.
 
+### Add a sensitive-data detector (e.g. a licence plate)
+Files: `src/snapdoc/sensitive.py` (one entry), `tests/test_sensitive.py` (one or more tests)
+1. Add one `Detector(id, label, pattern, check)` to `DETECTORS`. `id` is a short, stable key (never
+   reuse one); `label` is the name the tester reads; `pattern` is a compiled regex; `check` is an
+   optional function that confirms a match, like `_luhn` for card numbers, so dates and order numbers
+   are not flagged.
+2. Nothing else changes. `find_sensitive()` uses every entry when no `kinds` are passed, and the
+   "Find sensitive data" check on a step uses that call, so the new kind is picked up automatically.
+3. In `tests/test_sensitive.py`, add a test with one value the detector must find and one lookalike it
+   must not find, following the tests already there.
+
 ## Saved file format
 `Documents/SnapDoc/sessions/<date_time>/`: lossless PNGs plus `session.json`
 (format version 2; version 1 files still load). `session.json.bak` holds the previous save and is

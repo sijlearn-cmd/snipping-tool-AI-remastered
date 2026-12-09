@@ -9,16 +9,16 @@ know what SnapDoc does with my screenshots.
 **Role:** docs · **Size:** S · **Depends on:** 70, 71 · **Roadmap item:** — (Round 9: privacy and text, gap G4)
 
 ## Acceptance criteria
-- [ ] Given `docs/USER_GUIDE.md`, then a "Find and hide sensitive data" section covers: the ⋯ menu commands (this step, all
+- [x] Given `docs/USER_GUIDE.md`, then a "Find and hide sensitive data" section covers: the ⋯ menu commands (this step, all
       steps), what it looks for (email, card, IBAN, phone, IP address, tokens and API keys), selecting and dropping
       proposals, that redactions are black and can be undone, Copy text, the one-time download (size, host), and that
       screenshots and text never leave the PC. It also says the tester stays responsible: the finder can miss values.
-- [ ] Given `docs/ARCHITECTURE.md`, then a recipe "Add a sensitive-data detector" (one entry in `sensitive.DETECTORS` + a test).
-- [ ] Given `CLAUDE.md`, then the file map gains one row (OCR: `ocr.py`, `ocr_models.py`, `ocr_types.py`; sensitive data:
+- [x] Given `docs/ARCHITECTURE.md`, then a recipe "Add a sensitive-data detector" (one entry in `sensitive.DETECTORS` + a test).
+- [x] Given `CLAUDE.md`, then the file map gains one row (OCR: `ocr.py`, `ocr_models.py`, `ocr_types.py`; sensitive data:
       `sensitive.py`, `redaction_review.py`, `gui/redaction_flow.py`, `gui/ocr_setup.py`) and Gotchas gains the lines the
       cards' `changes/` notes asked for, briefly.
 - [ ] `.claude/agents/docs.md` exists, copied from the playbook's `templates/agents/docs.md` (first docs card).
-- [ ] Every link in the changed docs resolves; ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Every link in the changed docs resolves; ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

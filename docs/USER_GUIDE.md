@@ -76,6 +76,50 @@ Above the preview is one row of tools. Click one, or press its letter key.
 Marks are stored separately. Your original screenshot is never changed; marks are added only
 in the preview and the exported report, so you can always remove them.
 
+## Find and hide sensitive data
+SnapDoc can look for personal or secret values in a screenshot, so you can black them out before
+you share the report. You stay responsible for the report: the finder can miss values, so always
+check each screenshot yourself.
+
+**Where to find it:** open the **⋯** menu of the mark-up row and choose one of these:
+
+- **Find sensitive data** checks the current step only.
+- **Find sensitive data on all steps** checks every step in one go. *(coming soon)*
+
+**What it looks for:**
+
+- email addresses
+- card numbers (checked with the card-number check, so dates and order numbers are not flagged)
+- IBAN bank account numbers
+- phone numbers
+- IP addresses
+- login tokens (JWT) and API keys
+
+**Choosing what to hide:**
+
+1. Each value it finds gets an outline on the screenshot, as a proposal. A label shows how many are
+   selected, for example "Sensitive data: 3 of 4 selected".
+2. Every proposal starts selected. Click an outline to unselect it; click it again to select it.
+3. Press **Redact selected** to add black boxes over the selected values.
+4. The black boxes are ordinary marks, added as one undo step, so **Undo** removes them, or you can
+   select one and delete it. Black is used because blurring or pixelating can leave parts of the
+   original readable.
+5. **Dismiss** forgets the proposals and changes nothing. **Cancel** stops a check that is running.
+
+**Redact all selected** applies the same choices to every step, and **Next step ›** moves through
+the steps one by one. These two belong to the all-steps check, which is *(coming soon)*.
+
+**Copy text:** right-click a step and choose **Copy text** to put the text shown in the screenshot on
+the clipboard, one line per row of text. Text you hid with a redaction, or cropped away, is not copied.
+
+**The one-time text-recognition download:** finding sensitive data needs a text-recognition pack.
+The first time you use it, SnapDoc asks you to download it. It is about 95 MB, and it comes only from
+`files.pythonhosted.org` (the Python package site). You download it once, it is checked against a
+fingerprint, and then it stays on your PC. If your network blocks that address, ask IT to allow it.
+
+**Your screenshots and text never leave your PC.** Text recognition runs on your computer. The only
+internet use is the one-time download above, and it sends nothing about your screenshots.
+
 ## Report settings
 On the right: **Title, Tester, Environment, Description, Header, Footer**, checkboxes
 for **Show capture time on each step** and **Page numbers in footer**, and **Template**.
