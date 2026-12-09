@@ -239,7 +239,6 @@ Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 75 waits f
   the manager session ticks the board and runs `python scripts/fold_changes.py` after a round.
 - Logic outside `gui/` with tests; `gui/` only wires (design rules in `docs/ARCHITECTURE.md`).
 - Screenshots are never modified; marks and operations are data applied at export.
-- Split files by job. Hard limit 1000 lines (Pylint's default, an industry standard); pytest warns above
-  300 (this project's own guideline for AI-friendly files, not a standard). `main_window.py` only wires:
+- Split files by job. Hard limit 1000 lines (Pylint's default, an industry standard). `main_window.py` only wires:
   put handlers in the `gui/*_flow.py` module for that job (capture, step edits, export, …).
 - Anything bigger than **M** gets split into a new card before work starts.
