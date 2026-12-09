@@ -14,12 +14,12 @@ size: M
 - New `src/snapdoc/gui/export_dialog.py`: `ExportDialog(settings, templates, kind)` with a format list (`export_flow.FORMATS`), `ReportForm(sections={"report"})`, and a sketch widget that paints `sketch(...)` with theme tokens and repaints on `changed`. `result() -> tuple[str, ReportSettings]`. Not wired into Export yet.
 
 ## Acceptance criteria
-- [ ] Given A4 portrait and 2 screenshots per page, when `sketch` runs, then it returns two screenshot slots inside the margins, one above the other, and a header and footer.
-- [ ] Given the watermark off, then there is no watermark box; given cover page on and `first_page=True`, then the sketch shows the cover layout.
-- [ ] Given the dialog, when the tester switches to Landscape (template) or ticks Watermark, then the sketch repaints with the new layout.
-- [ ] Given the dialog with Word selected, when OK, then `result()` returns `"docx"` and settings with the edited fields; Cancel returns nothing.
-- [ ] Given Markdown or JSON selected, then layout-only options (per page, cover, watermark, quality) are disabled with a tooltip saying they apply to Word, PDF and HTML.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given A4 portrait and 2 screenshots per page, when `sketch` runs, then it returns two screenshot slots inside the margins, one above the other, and a header and footer.
+- [x] Given the watermark off, then there is no watermark box; given cover page on and `first_page=True`, then the sketch shows the cover layout.
+- [x] Given the dialog, when the tester switches to Landscape (template) or ticks Watermark, then the sketch repaints with the new layout.
+- [x] Given the dialog with Word selected, when OK, then `result()` returns `"docx"` and settings with the edited fields; Cancel returns nothing.
+- [x] Given Markdown or JSON selected, then layout-only options (per page, cover, watermark, quality) are disabled with a tooltip saying they apply to Word, PDF and HTML.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
