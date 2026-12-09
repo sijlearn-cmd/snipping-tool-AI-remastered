@@ -9,15 +9,15 @@ report without retyping it.
 **Role:** frontend · **Size:** S · **Depends on:** 66, 69 · **Roadmap item:** — (Round 9: privacy and text, gap G4 point 5)
 
 ## Acceptance criteria
-- [ ] Given a step, when the tester right-clicks it in the step list, then **Copy text** sits after "Copy caption".
-- [ ] Given a step showing "Error 4012: session expired" (fake engine in tests), when **Copy text**, then the text is read off
+- [x] Given a step, when the tester right-clicks it in the step list, then **Copy text** sits after "Copy caption".
+- [x] Given a step showing "Error 4012: session expired" (fake engine in tests), when **Copy text**, then the text is read off
       the UI thread (status bar "Reading text…") and the clipboard holds the lines in reading order, one per line; the status
       bar says "Copied 3 lines of text".
-- [ ] Given a step with a black redaction over an email, when **Copy text**, then the email is **not** in the clipboard: text is
+- [x] Given a step with a black redaction over an email, when **Copy text**, then the email is **not** in the clipboard: text is
       read from `render_step(step)` (marks and crop applied), never from the original file.
-- [ ] Given no text found, then the status bar says "No text found on this step" and the clipboard is unchanged.
-- [ ] Given text recognition is missing, then `ocr_setup.ensure_ocr` is called first (card 69).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given no text found, then the status bar says "No text found on this step" and the clipboard is unchanged.
+- [x] Given text recognition is missing, then `ocr_setup.ensure_ocr` is called first (card 69).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

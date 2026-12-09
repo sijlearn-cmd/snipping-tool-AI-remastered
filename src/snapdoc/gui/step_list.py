@@ -123,6 +123,7 @@ class StepListPanel(QWidget):
     deleteRequested = Signal(list)  # ids of the selected steps
     copyImageRequested = Signal()  # copy the current step's marked-up image
     copyCaptionRequested = Signal()  # copy the current step's caption text
+    copyTextRequested = Signal()  # read the text off the current step's image and copy it
     duplicateRequested = Signal()
     replaceRequested = Signal()
     moveRequested = Signal(int)  # -1 = up, 1 = down
@@ -205,6 +206,7 @@ class StepListPanel(QWidget):
         menu = QMenu(self.list)
         menu.addAction("Copy image", self.copyImageRequested.emit)
         menu.addAction("Copy caption", self.copyCaptionRequested.emit)
+        menu.addAction("Copy text", self.copyTextRequested.emit)
         menu.addSeparator()
         menu.addAction("Duplicate", self.duplicateRequested.emit)
         menu.addAction("Replace image…", self.replaceRequested.emit)
