@@ -1,8 +1,9 @@
 # 0004. Local text recognition (OCR) engine and download
 
-- Status: proposed            (proposed → accepted when the owner merges; later "superseded by NNNN")
+- Status: accepted            (later "superseded by NNNN")
 - Date: 2026-12-09
 - Decided by: owner, with the architect agent (card 63; gap G4 in `docs/SHAREX_GAP_ANALYSIS.md`)
+- Owner, 2026-12-09: no size limit on the optional OCR download; ~95 MB accepted
 
 ## Context
 Round 9 (privacy first) adds "Find sensitive data": SnapDoc reads the text in each screenshot and proposes
@@ -101,8 +102,8 @@ start before the folder is added to `sys.path`. *Denial of service* — a huge i
 
 ## Consequences
 - Cards 64-71 build on `available()` / `recognize()`; card 66 writes the engine module, card 67 the downloader; card 66 also pastes the measured table.
-- The pack is about 95 MB, a little over the owner's "about 10-90 MB": the owner confirms on this PR, or asks
-  for the slimmer no-OpenCV card first.
+- The pack is about 95 MB; the owner removed the earlier "about 10-90 MB" limit and accepted it (2026-12-09).
+  The slimmer no-OpenCV pack stays an optional later card.
 - Updating RapidOCR or ONNX Runtime is a pack-version bump with new hashes; old pack folders are deleted.
 - PyInstaller is not used for the pack, so the main build stays about 220 MB and `snapdoc.spec` is unchanged.
 - If Microsoft supports Windows OCR for unpackaged apps later, or SnapDoc ships as MSIX, write a new ADR.
