@@ -1,0 +1,125 @@
+"""Local text recognition (OCR): find the text in a screenshot, on this PC only (ADR 0004).
+
+No Qt. The engine (RapidOCR + ONNX Runtime) is imported on the first `recognize`, never at
+import time, so SnapDoc starts and every other feature works without it. The engine files come
+from the optional download pack (card 67) in a per-user folder, or from the `ocr` extra in
+development. Nothing here touches the network.
+"""
+
+from __future__ import annotations
+
+import importlib
+import importlib.util
+import os
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from snapdoc.ocr_types import TextBox
+
+# What an engine returns for one image: (four corner points, text, confidence) per line.
+Line = tuple[Sequence[Sequence[float]], str, float]
+Engine = Callable[[Image.Image], Sequence[Line]]
+
+PACK_VERSION = "1"  # bump with the pack's wheels (ADR 0004); a new folder per version
+MAX_WIDTH = 1920  # wider images are scaled down first (ADR 0004: limits time and memory)
+_MODULE = "rapidocr_onnxruntime"
+_MESSAGE = (
+    "Text recognition is not available. It needs a one-time download (about 95 MB) of the "
+    "text recognition pack. Everything else in SnapDoc works without it."
+)
+
+_engine: Engine | None = None
+
+
+class OcrUnavailable(Exception):
+    """The engine or its files are missing; the message is safe to show to the tester."""
+
+
+def default_models_dir() -> Path:
+    """Per-user folder of the downloaded pack (no admin rights needed)."""
+    if sys.platform == "win32":
+        root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    else:
+        root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return root / "SnapDoc" / "ocr" / PACK_VERSION
+
+
+def set_engine(engine: Engine | None) -> None:
+    """Test seam: use `engine` instead of the real library (None puts the real one back)."""
+    global _engine
+    _engine = engine
+
+
+def _add_to_path(models: Path | None) -> None:
+    folder = models if models is not None else default_models_dir()
+    if folder.is_dir() and str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+        importlib.invalidate_caches()
+
+
+def available(models: Path | None = None) -> bool:
+    """True if an engine can run. Never loads the engine and never uses the network."""
+    if _engine is not None:
+        return True
+    _add_to_path(models)
+    try:
+        return importlib.util.find_spec(_MODULE) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _real_engine(models: Path | None) -> Engine:
+    _add_to_path(models)
+    try:
+        module = importlib.import_module(_MODULE)
+        ocr: Any = module.RapidOCR()
+        import numpy as np
+    except Exception as exc:  # missing files, broken wheels, no DLL: all mean "not available"
+        raise OcrUnavailable(_MESSAGE) from exc
+
+    def run(img: Image.Image) -> Sequence[Line]:
+        found, _elapsed = ocr(np.asarray(img.convert("RGB"))[:, :, ::-1])  # RapidOCR wants BGR
+        return [(box, str(text), float(score)) for box, text, score in (found or [])]
+
+    return run
+
+
+def _reading_order(boxes: list[TextBox]) -> list[TextBox]:
+    """Top to bottom; boxes whose vertical centres are close share a row, then left to right."""
+    rows: list[list[TextBox]] = []
+    for b in sorted(boxes, key=lambda t: (t.y + t.h / 2, t.x)):
+        if rows:
+            first = rows[-1][0]
+            if abs((b.y + b.h / 2) - (first.y + first.h / 2)) <= max(first.h, b.h) / 2:
+                rows[-1].append(b)
+                continue
+        rows.append([b])
+    return [b for row in rows for b in sorted(row, key=lambda t: t.x)]
+
+
+def recognize(img: Image.Image, models: Path | None = None) -> list[TextBox]:
+    """Text found in `img`, boxes in the image's own pixels, in reading order.
+
+    `models=None` means the default pack folder. Raises `OcrUnavailable` if there is no engine.
+    """
+    global _engine
+    if _engine is None:
+        _engine = _real_engine(models)
+    scale = 1.0
+    work = img
+    if img.width > MAX_WIDTH:
+        scale = img.width / MAX_WIDTH
+        work = img.resize((MAX_WIDTH, max(1, round(img.height / scale))), Image.Resampling.LANCZOS)
+    boxes: list[TextBox] = []
+    for quad, text, score in _engine(work):
+        if not text.strip():
+            continue
+        xs = [p[0] * scale for p in quad]
+        ys = [p[1] * scale for p in quad]
+        left, top = round(min(xs)), round(min(ys))
+        boxes.append(TextBox(text, left, top, round(max(xs)) - left, round(max(ys)) - top, float(score)))
+    return _reading_order(boxes)

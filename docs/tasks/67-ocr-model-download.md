@@ -12,20 +12,20 @@ Design: [ADR 0004](../adr/0004-local-ocr.md). **Only if the ADR downloads files 
 the installer, the orchestrator marks this card "not needed" on the board and card 69 drops its download part.
 
 ## Acceptance criteria
-- [ ] `src/snapdoc/ocr_models.py`: `MODEL_FILES` is data (name, url, sha256, size in bytes) copied from the ADR;
+- [x] `src/snapdoc/ocr_models.py`: `MODEL_FILES` is data (name, url, sha256, size in bytes) copied from the ADR;
       `model_dir() -> Path` (the ADR's per-user folder; the `SNAPDOC_OCR_DIR` environment variable overrides it, for tests);
       `is_installed() -> bool` (every file present with the right size);
       `download(progress=None, opener=None) -> None`; `total_bytes() -> int`.
-- [ ] Given files served by a fake opener, when `download` runs, then each file lands in `model_dir()`, `progress(done, total)`
+- [x] Given files served by a fake opener, when `download` runs, then each file lands in `model_dir()`, `progress(done, total)`
       reaches `total_bytes()`, and `is_installed()` is True.
-- [ ] Given a file whose SHA-256 doesn't match, then `ModelChecksumError` is raised and no partial file is left in
+- [x] Given a file whose SHA-256 doesn't match, then `ModelChecksumError` is raised and no partial file is left in
       `model_dir()` (write to a temporary name, rename only after the check).
-- [ ] Given the opener raises a network error, then `ModelDownloadError` with a plain message that names the host and the
+- [x] Given the opener raises a network error, then `ModelDownloadError` with a plain message that names the host and the
       folder where files can be copied by hand.
-- [ ] Given `is_installed()` is already True, then `download` opens nothing.
-- [ ] Given any run, then the fake opener saw only URLs listed in `MODEL_FILES` (nothing else is ever contacted).
-- [ ] No Qt; under 200 lines.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given `is_installed()` is already True, then `download` opens nothing.
+- [x] Given any run, then the fake opener saw only URLs listed in `MODEL_FILES` (nothing else is ever contacted).
+- [x] No Qt; under 200 lines.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
