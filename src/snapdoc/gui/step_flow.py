@@ -10,16 +10,38 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PIL import Image
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
-from snapdoc import APP_NAME, captioning
+from snapdoc import APP_NAME, captioning, ocr
+from snapdoc.gui.ocr_setup import ensure_ocr
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.imaging.operations import Crop, Resize
 from snapdoc.imaging.render import render_step
 
 if TYPE_CHECKING:
     from snapdoc.gui.main_window import MainWindow
+
+
+class _ReadSignals(QObject):
+    done = Signal(object, str)  # lines of text (a list), or [] with a plain error message
+
+
+class _ReadWorker(QRunnable):
+    """Reads the text off an image away from the UI thread (recognition can take seconds)."""
+
+    def __init__(self, img: Image.Image, signals: _ReadSignals) -> None:
+        super().__init__()
+        self.img = img
+        self.signals = signals
+
+    def run(self) -> None:
+        try:
+            lines = [b.text for b in ocr.recognize(self.img)]
+            self.signals.done.emit(lines, "")
+        except Exception as err:  # noqa: BLE001 - any failure becomes a plain status message
+            self.signals.done.emit([], str(err) or "Reading text failed")
 
 
 class StepFlow:
@@ -34,6 +56,7 @@ class StepFlow:
         w.steps_panel.deleteRequested.connect(self.delete_steps)
         w.steps_panel.copyImageRequested.connect(self.copy_image)
         w.steps_panel.copyCaptionRequested.connect(self.copy_caption)
+        w.steps_panel.copyTextRequested.connect(self.copy_text)
         w.editor.captionEdited.connect(self.on_caption_edited)
         w.editor.annotationAdded.connect(self.on_annotation_added)
         w.editor.annotationsAdded.connect(self.on_annotations_added)
@@ -180,6 +203,33 @@ class StepFlow:
         step = self.current_step()
         if step:
             QGuiApplication.clipboard().setText(step.caption)
+
+    def copy_text(self) -> None:
+        """Read the text off the current step (marks and crop applied, so redacted text stays hidden)."""
+        step = self.current_step()
+        if step is None:
+            return
+        w = self.w
+        if not ocr.available() and not ensure_ocr(w):
+            w.statusBar().showMessage("Text recognition is not available", 8000)
+            return
+        w.statusBar().showMessage("Reading text…")
+        signals = _ReadSignals()
+        self._read_signals = signals  # keep alive until the worker reports back
+        signals.done.connect(self._on_text_read)
+        QThreadPool.globalInstance().start(_ReadWorker(render_step(step), signals))
+
+    def _on_text_read(self, lines: list, error: str) -> None:
+        bar = self.w.statusBar()
+        if error:
+            bar.showMessage(error, 8000)
+        elif not lines:
+            bar.showMessage("No text found on this step", 8000)
+        else:
+            QGuiApplication.clipboard().setText("\n".join(lines))
+            bar.showMessage(
+                f"Copied {len(lines)} lines of text" if len(lines) != 1 else "Copied 1 line of text", 8000
+            )
 
     def on_order_changed(self, ids: list[str]) -> None:
         self.w.doc.reorder(ids)

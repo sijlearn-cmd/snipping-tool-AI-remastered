@@ -103,6 +103,7 @@ def test_context_menu_items(panel, make_png, qtbot):
     assert shown == [
         "Copy image",
         "Copy caption",
+        "Copy text",
         "-",
         "Duplicate",
         "Replace image…",

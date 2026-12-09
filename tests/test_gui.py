@@ -443,6 +443,7 @@ def test_context_menu_has_copy_and_step_commands(window):
     assert [a.text() for a in menu.actions() if a.text()] == [
         "Copy image",
         "Copy caption",
+        "Copy text",
         "Duplicate",
         "Replace image…",
         "Move up",
