@@ -26,6 +26,7 @@ class Preview(QWidget):
     zoomChanged = Signal(float)  # new zoom, 1.0 = 100 %
     annotationMoved = Signal(int, int, int)  # mark index, dx, dy in screenshot pixels (Select tool)
     annotationDeleted = Signal(int)  # mark index (Select tool + Delete / Backspace)
+    overlayClicked = Signal(int)  # index of the proposal outline that was clicked (find sensitive data)
 
     def __init__(self):
         super().__init__()
@@ -35,6 +36,8 @@ class Preview(QWidget):
         self.vp: Viewport | None = None
         self._pan_from: QPointF | None = None  # last mouse position while panning
         self._marks: list[Mark] = []
+        # Proposed redactions: (x, y, w, h, label, selected) in screenshot pixels.
+        self.overlay: list[tuple[int, int, int, int, str, bool]] = []
         self.setMinimumSize(320, 240)
         self.setMouseTracking(False)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -92,6 +95,11 @@ class Preview(QWidget):
         self._marks = marks
         self.update()
 
+    def set_overlay(self, items: list[tuple[int, int, int, int, str, bool]]) -> None:
+        """Show dashed outlines (x, y, w, h, label, selected) over the screenshot; [] clears them."""
+        self.overlay = list(items)
+        self.update()
+
     def set_tool(self, tool: Tool | None) -> None:
         if isinstance(tool, SelectTool):
             tool.marks, tool.selected = self._marks, None
@@ -125,6 +133,13 @@ class Preview(QWidget):
     def mousePressEvent(self, e):
         if not self.vp:
             return
+        if self.overlay and e.button() == Qt.LeftButton:
+            x, y = self.to_image(e.position())
+            for i in range(len(self.overlay) - 1, -1, -1):  # the last one drawn is on top
+                ox, oy, ow, oh = self.overlay[i][:4]
+                if ox <= x < ox + ow and oy <= y < oy + oh:
+                    self.overlayClicked.emit(i)
+                    return
         if self._starts_pan(e):
             self._pan_from = e.position()
             self.setCursor(Qt.ClosedHandCursor)
@@ -203,6 +218,8 @@ class Preview(QWidget):
             self._paint_selection(p, self.tool, tk)
         elif self.tool:
             self._paint_drag_outline(p, tk)
+        if self.overlay:
+            self._paint_overlay(p, tk)
         if self.wm:
             p.save()
             p.translate(r.center())
@@ -272,3 +289,16 @@ class Preview(QWidget):
         r = self.to_widget(b[0] + dx - pad, b[1] + dy - pad, b[2] + 2 * pad, b[3] + 2 * pad)
         p.setPen(QPen(QColor(tk["accent"]), 2, Qt.DashLine))
         p.drawRect(r)
+
+    def _paint_overlay(self, p: QPainter, tk: dict[str, str]) -> None:
+        """Proposed redactions: dashed `warning` outline when selected, faint when dropped, with a label."""
+        for x, y, w, h, label, selected in self.overlay:
+            colour = QColor(tk["warning"])
+            if not selected:
+                colour.setAlpha(90)
+            r = self.to_widget(x, y, w, h).adjusted(-2, -2, 2, 2)
+            p.setPen(QPen(colour, 2, Qt.DashLine))
+            p.setBrush(Qt.NoBrush)
+            p.drawRect(r)
+            p.setPen(colour)
+            p.drawText(r.left(), r.top() - 3, label)

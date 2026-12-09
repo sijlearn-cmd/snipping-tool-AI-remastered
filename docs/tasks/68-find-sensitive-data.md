@@ -12,23 +12,23 @@ current step and lets me accept them as redactions, so that evidence is safe to 
 SnapDoc proposes and the tester decides.
 
 ## Acceptance criteria
-- [ ] Given a step showing an email (fake engine in tests), when the tester picks **Find sensitive data** in the mark-up
+- [x] Given a step showing an email (fake engine in tests), when the tester picks **Find sensitive data** in the mark-up
       row's ⋯ menu, then text recognition runs off the UI thread (the window keeps responding; the status bar says
       "Looking for sensitive data…"), and each finding shows as a dashed outline with its label ("Email").
-- [ ] Given proposals on screen, then a bar above the preview reads "Sensitive data: 3 of 3 selected" with
+- [x] Given proposals on screen, then a bar above the preview reads "Sensitive data: 3 of 3 selected" with
       **Redact selected** and **Dismiss**; any active mark-up tool is put down, and clicking a proposal toggles it
       (selected = dashed outline in the theme's `warning` colour; dropped = faint outline).
-- [ ] Given 2 of 3 selected, when **Redact selected**, then 2 black Redact marks are added in **one** undo step, the session
+- [x] Given 2 of 3 selected, when **Redact selected**, then 2 black Redact marks are added in **one** undo step, the session
       autosaves, and the bar and outlines go away. **Dismiss** removes them with no change to the step.
-- [ ] Given no findings, then the status bar says "No sensitive data found on this step" and nothing else changes.
-- [ ] Given text recognition isn't available, then the status bar says "Text recognition isn't installed" (card 69 adds the
+- [x] Given no findings, then the status bar says "No sensitive data found on this step" and nothing else changes.
+- [x] Given text recognition isn't available, then the status bar says "Text recognition isn't installed" (card 69 adds the
       download prompt) and nothing else happens.
-- [ ] Given proposals are showing, when the tester selects another step, then the proposals are dropped.
-- [ ] Text recognition runs on `render_step(step, apply_operations=False)`, so redactions already on the step are applied
+- [x] Given proposals are showing, when the tester selects another step, then the proposals are dropped.
+- [x] Text recognition runs on `render_step(step, apply_operations=False)`, so redactions already on the step are applied
       and boxes are in the original screenshot's pixels.
-- [ ] Outline and bar colours come from theme tokens (the colour-guard test stays green); finding text is never written to
+- [x] Outline and bar colours come from theme tokens (the colour-guard test stays green); finding text is never written to
       the session, the log or an export.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
