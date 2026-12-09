@@ -13,12 +13,12 @@ size: M
 New `src/snapdoc/gui/report_form.py`: `ReportForm(QWidget)` with the fields from `SettingsPanel._make_fields`, grouped into flat cards (heading + rows, no nested borders, Windows 11 Settings style), `set_settings`, `settings`, `changed` signal, and a `sections` argument so a caller can show only some groups ("header": title, tester, case, environment; "report": description, template, layout, header/footer, watermark, logo, quality). `SettingsPanel` keeps its public API (`set_settings`, `set_image_quality`, `set_watermark_on`, `f_*` attributes used by tests and `quality_menu`) but builds its body from `ReportForm`. The card style is a `card` object name or property in the `theme.py` QSS (tokens only, no hex in the widget).
 
 ## Acceptance criteria
-- [ ] Given the settings panel, then it shows the same fields and values as before (existing `tests/test_settings_panel.py` stays green).
-- [ ] Given `ReportForm(sections={"report"})`, then title, tester, case ID and environment are not shown and the rest are.
-- [ ] Given a change in any field, then `changed` fires once and `settings` holds the new value.
-- [ ] Given both themes, then card headings and frames use theme tokens (colour-guard test green) and there is one border per card, not two.
-- [ ] Given `settings_panel.py`, then it is shorter than before (the form moved out).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the settings panel, then it shows the same fields and values as before (existing `tests/test_settings_panel.py` stays green).
+- [x] Given `ReportForm(sections={"report"})`, then title, tester, case ID and environment are not shown and the rest are.
+- [x] Given a change in any field, then `changed` fires once and `settings` holds the new value.
+- [x] Given both themes, then card headings and frames use theme tokens (colour-guard test green) and there is one border per card, not two.
+- [x] Given `settings_panel.py`, then it is shorter than before (the form moved out).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
