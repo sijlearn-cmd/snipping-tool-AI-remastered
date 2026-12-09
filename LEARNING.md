@@ -417,6 +417,36 @@ A modal dialog stops everything until it is closed. A small widget in the status
 ## 76. Copying a PNG into a PDF without unpacking it (card 62)
 ReportLab normally decodes each PNG into raw pixels and compresses them again, which throws away PNG's row filters and 256-colour palette. A PDF can hold PNG data as is (Flate with a "predictor"), so we copy the compressed bytes and only describe them to the PDF. Result: same size as the PNG, no new library.
 
+## 77. Optional downloads with pinned hashes (card 63)
+A big, optional part of an app can be downloaded only when a user first needs it, so the installer stays small. Pinning each file's exact name and SHA-256 hash means the app can prove it got the same bytes the team reviewed, which blocks a tampered or swapped download.
+
+## 78. Check digits (card 64)
+Card numbers use the Luhn check and IBANs use mod 97, so a pattern match is confirmed by a small sum. This keeps order numbers and dates from being flagged as secrets.
+
+## 79. Keep sensitive data out of the saved file (card 65)
+The found text lives only in a `Review` object in memory. Accepting turns each proposal into a plain black rectangle mark, so `session.json` holds coordinates, never the text. Black is used because pixelate and blur keep some of the original pixels.
+
+## 80. Lazy imports (card 66)
+A heavy library is imported inside the function that needs it, not at the top of the file. SnapDoc then starts fast and keeps working when the library is not installed.
+
+## 81. Checking a download before trusting it (card 67)
+A file is saved under a temporary name first, and its SHA-256 fingerprint is compared with the one we pinned. Only a match is renamed into place, so a damaged or swapped file never gets used.
+
+## 82. Work off the UI thread (card 68)
+Text recognition can take seconds. A `QRunnable` on `QThreadPool` does the slow work and sends its result back through a Qt signal, which Qt delivers on the UI thread. The worker never touches a widget, so the window keeps responding. A token number lets the flow ignore an answer that arrives after the tester moved to another step.
+
+## 83. Work off the UI thread (card 69)
+A download can take minutes, so it runs in a QRunnable on the thread pool and reports progress through Qt signals; the window never freezes and the worker never touches a widget.
+
+## 84. Doing slow work off the UI thread (card 70)
+Reading text from an image can take seconds. If it ran on the UI thread the window would freeze, so a QRunnable does the work in a thread pool and reports back with a signal. The status bar shows "Reading text…" meanwhile.
+
+## 85. Do slow work one piece at a time off the UI thread (card 71)
+The all-steps search reads one step, waits for the answer signal, then starts the next. The window stays responsive, progress is easy to show, and Cancel just ignores any answer that arrives late.
+
+## 86. Write docs for what the code does today (card 72)
+A user guide should promise only what works. Features still being built are marked "(coming soon)", so a tester is never told to click something that does nothing. Checking each claim against the code, not memory, keeps the guide honest.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
