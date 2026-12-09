@@ -156,12 +156,14 @@ redaction). Owner's answers (2026-12-09, §8): optional downloads OK; privacy ro
 | [x] done | [70 Copy the text from a step](70-copy-text.md) | S | 66, 69 | — (Round 9: privacy and text) |
 | [x] done | [71 Find sensitive data on every step at once](71-sensitive-data-all-steps.md) | M | 68, 69 | — (Round 9: privacy and text) |
 | [x] done | [72 Docs for text recognition and sensitive data](72-privacy-docs.md) | S | 70, 71 | — (Round 9: privacy and text) |
+| todo | [73 Wire the all-steps sensitive-data search](73-wire-all-steps-search.md) | S | 71, 69 | — (Round 9 follow-up: card 71 gap) |
 
 Why this order: 63 decides the engine and the download (an ADR), while 64 builds the finder as pure logic that needs no
 engine. 65 (review model) needs 64's `Finding`; 66 (engine) and 67 (download) need the ADR. 68 joins them in the editor;
 69 adds the download prompt to 68's flow; 70 (copy text) and 71 (all steps) both use 69's prompt but touch different files.
 72 writes the docs last. If the ADR ships everything in the installer, 67 is "not needed" and 69 shrinks (see the cards).
 Parallel waves (no shared files inside a wave): **63, 64** → **65, 66, 67** → **68** → **69** → **70, 71** → **72**.
+Follow-up: 73 connects card 71's all-steps search to the document and step list (it was built but not wired).
 Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 63 waits for the owner if its PR starts with
 "Owner decision needed".
 
@@ -181,7 +183,7 @@ Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 63 waits f
 - **UI revamp:** 40 + 41 → 42 → 43 → 44; 40 + 41 → 45; 40 → 46; 45 + 46 → 47; 40 → 48; 42, 43, 45, 47, 48 → 49; all → 50.
 - **UI fixes:** 51 → 56; 57 → 54, 55, 56 (pictures for review only); 52 and 53 independent.
 - **Report file size:** 58 → 59 → 62; 58 → 60; 59 + 60 → 61.
-- **Privacy and text:** 64 → 65; 63 → 66, 67; 64 + 65 + 66 → 68; 67 + 68 → 69; 69 → 70, 71; 70 + 71 → 72.
+- **Privacy and text:** 64 → 65; 63 → 66, 67; 64 + 65 + 66 → 68; 67 + 68 → 69; 69 → 70, 71; 70 + 71 → 72; 69 + 71 → 73.
 
 ## Already done by PR #1 (0.3.0), so there are no cards for these
 - pytest suite (120 tests incl. offscreen GUI), ruff, mypy, CI: *was "add pytest + characterization tests"*
