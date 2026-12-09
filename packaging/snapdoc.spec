@@ -27,6 +27,8 @@ excludes = [
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick",
     "PySide6.Qt3DCore", "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtPdf", "PySide6.QtMultimedia",
     "tkinter", "pytest",
+    # OCR engine: ships as a ~95 MB download pack, not in the installer (ADR 0004).
+    "rapidocr_onnxruntime", "onnxruntime", "cv2",
 ]
 
 a = Analysis(  # noqa: F821

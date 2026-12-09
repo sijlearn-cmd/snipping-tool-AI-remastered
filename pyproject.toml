@@ -34,6 +34,8 @@ dev = [
     "pre-commit>=3.7",
 ]
 build = ["pyinstaller>=6.5"]
+# Local text recognition (ADR 0004). Testers get these as a download pack, not through pip.
+ocr = ["rapidocr_onnxruntime==1.4.4"]
 
 [project.scripts]
 # After installing, typing `snapdoc` in a terminal runs snapdoc.gui.app:main
