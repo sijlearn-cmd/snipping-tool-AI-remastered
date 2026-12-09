@@ -95,7 +95,7 @@ def test_keys_ignored_while_typing_caption(qtbot, editor):
 
 def test_more_menu_clear_and_reset_crop(editor):
     texts = [a.text() for a in editor.more_btn.menu().actions()]
-    assert texts == ["Clear marks", "Reset crop", "Find sensitive data"]
+    assert texts == ["Clear marks", "Reset crop", "Find sensitive data", "Find sensitive data on all steps"]
     assert not editor.reset_crop_btn.isEnabled()
     seen = []
     editor.clearAnnotations.connect(lambda: seen.append("clear"))
