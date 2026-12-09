@@ -12,29 +12,29 @@ so that I don't miss one when I redact.
 text recognition (card 66) will supply; it needs no OCR engine, so it runs beside card 63.
 
 ## Acceptance criteria
-- [ ] `src/snapdoc/ocr_types.py`: frozen dataclass `TextBox(text: str, x: int, y: int, w: int, h: int, confidence: float = 1.0)`
+- [x] `src/snapdoc/ocr_types.py`: frozen dataclass `TextBox(text: str, x: int, y: int, w: int, h: int, confidence: float = 1.0)`
       with `sub_box(start, end) -> tuple[int, int, int, int]`: the rectangle of `text[start:end]`, by each character's share
       of the width, widened by one character on each side and clamped to the box.
-- [ ] Given `TextBox("Mail: jane@example.com", 100, 50, 220, 20)`, when `sub_box(6, 22)`, then the rectangle starts left of
+- [x] Given `TextBox("Mail: jane@example.com", 100, 50, 220, 20)`, when `sub_box(6, 22)`, then the rectangle starts left of
       where "j" falls, ends at x 320, and is 20 high; given a span at the start, then x is never less than 100.
-- [ ] `src/snapdoc/sensitive.py`: `DETECTORS` is data (an ordered registry: id, label, pattern, optional check), ids in this
+- [x] `src/snapdoc/sensitive.py`: `DETECTORS` is data (an ordered registry: id, label, pattern, optional check), ids in this
       order: `email`, `card`, `iban`, `phone`, `ipv4`, `jwt`, `api_key`. `Finding(kind, label, text, x, y, w, h)` and
       `find_sensitive(boxes, kinds=None) -> list[Finding]`, sorted top to bottom, then left to right.
-- [ ] Given "jane.doe@example.co.uk", then one `email` finding.
-- [ ] Given "4111 1111 1111 1111" (passes the Luhn check), then one `card`; given "4111 1111 1111 1112" (fails), then no
+- [x] Given "jane.doe@example.co.uk", then one `email` finding.
+- [x] Given "4111 1111 1111 1111" (passes the Luhn check), then one `card`; given "4111 1111 1111 1112" (fails), then no
       `card` and no `phone`.
-- [ ] Given "GB82 WEST 1234 5698 7654 32" (valid IBAN, mod 97), then one `iban`; with one digit changed, none.
-- [ ] Given "+44 20 7946 0958" or "(555) 123-4567", then one `phone`; given "2026-12-09", "12:45:30", "v1.32.0" or
+- [x] Given "GB82 WEST 1234 5698 7654 32" (valid IBAN, mod 97), then one `iban`; with one digit changed, none.
+- [x] Given "+44 20 7946 0958" or "(555) 123-4567", then one `phone`; given "2026-12-09", "12:45:30", "v1.32.0" or
       "1920 x 1080", then no `phone`.
-- [ ] Given "192.168.1.20", then one `ipv4`; given "999.1.1.1", none.
-- [ ] Given a token of three base64url parts starting `eyJ` (a JWT), then one `jwt`.
-- [ ] Given "AKIAIOSFODNN7EXAMPLE", "ghp_" + 36 letters/digits, "sk-" + 32 letters/digits, or "xoxb-" + digits and letters,
+- [x] Given "192.168.1.20", then one `ipv4`; given "999.1.1.1", none.
+- [x] Given a token of three base64url parts starting `eyJ` (a JWT), then one `jwt`.
+- [x] Given "AKIAIOSFODNN7EXAMPLE", "ghp_" + 36 letters/digits, "sk-" + 32 letters/digits, or "xoxb-" + digits and letters,
       then one `api_key` each. The key shapes are a tuple of (name, pattern), so a new one is one line.
-- [ ] Given one box holding two emails, then two findings, the first left of the second; given the same email in two boxes,
+- [x] Given one box holding two emails, then two findings, the first left of the second; given the same email in two boxes,
       then two findings, each inside its own box.
-- [ ] Given `kinds=["email"]`, then only emails are returned; given an unknown kind, `ValueError`.
-- [ ] Both files import no Qt and no OCR engine; each is under 300 lines. Findings are plain data, never saved by this module.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given `kinds=["email"]`, then only emails are returned; given an unknown kind, `ValueError`.
+- [x] Both files import no Qt and no OCR engine; each is under 300 lines. Findings are plain data, never saved by this module.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
