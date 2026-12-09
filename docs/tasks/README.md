@@ -152,10 +152,10 @@ redaction). Owner's answers (2026-12-09, §8): optional downloads OK; privacy ro
 | [x] done | [66 OCR engine module](66-ocr-engine-module.md) | M | 63 | — (Round 9: privacy and text) |
 | [x] done | [67 Download the OCR files with a checksum](67-ocr-model-download.md) | S | 63 | — (Round 9: privacy and text) |
 | [x] done | [68 "Find sensitive data" in the editor](68-find-sensitive-data.md) | M | 64, 65, 66 | — (Round 9: privacy and text) |
-| [ ] todo | [69 Offer the OCR download when it's missing](69-ocr-setup-prompt.md) | S | 67, 68 | — (Round 9: privacy and text) |
-| [ ] todo | [70 Copy the text from a step](70-copy-text.md) | S | 66, 69 | — (Round 9: privacy and text) |
-| [ ] todo | [71 Find sensitive data on every step at once](71-sensitive-data-all-steps.md) | M | 68, 69 | — (Round 9: privacy and text) |
-| [ ] todo | [72 Docs for text recognition and sensitive data](72-privacy-docs.md) | S | 70, 71 | — (Round 9: privacy and text) |
+| [x] done | [69 Offer the OCR download when it's missing](69-ocr-setup-prompt.md) | S | 67, 68 | — (Round 9: privacy and text) |
+| [x] done | [70 Copy the text from a step](70-copy-text.md) | S | 66, 69 | — (Round 9: privacy and text) |
+| [x] done | [71 Find sensitive data on every step at once](71-sensitive-data-all-steps.md) | M | 68, 69 | — (Round 9: privacy and text) |
+| [x] done | [72 Docs for text recognition and sensitive data](72-privacy-docs.md) | S | 70, 71 | — (Round 9: privacy and text) |
 
 Why this order: 63 decides the engine and the download (an ADR), while 64 builds the finder as pure logic that needs no
 engine. 65 (review model) needs 64's `Finding`; 66 (engine) and 67 (download) need the ADR. 68 joins them in the editor;
