@@ -26,7 +26,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QMainWindow, QSpinBox, QS
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
-from snapdoc.gui import icons, theme
+from snapdoc.gui import icons, redaction_wiring, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import (
@@ -290,6 +290,7 @@ class MainWindow(QMainWindow):
         self.steps_panel = StepListPanel()
         self.editor = StepEditor()
         self.step_flow.connect()
+        redaction_wiring.connect(self)
         self.steps_panel.duplicateRequested.connect(self.step_flow.duplicate_selected)
         self.steps_panel.replaceRequested.connect(self.step_flow.replace_selected_image)
         self.steps_panel.moveRequested.connect(self.step_flow.move_selected)

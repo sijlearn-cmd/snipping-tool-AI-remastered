@@ -30,7 +30,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Step edits (add/import/move/delete, caption, status, notes, marks) | `gui/step_flow.py` |
 | Preview zoom/pan maths (no Qt) | `src/snapdoc/viewport.py` |
 | Region overlay | `gui/region_selector.py` |
-| Text recognition (OCR) / sensitive data (find, review, one-time download) | OCR: `src/snapdoc/ocr.py`, `ocr_models.py`, `ocr_types.py`; sensitive data: `src/snapdoc/sensitive.py`, `redaction_review.py`, `gui/redaction_flow.py`, `gui/ocr_setup.py` |
+| Text recognition (OCR) / sensitive data (find, review, one-time download) | OCR: `src/snapdoc/ocr.py`, `ocr_models.py`, `ocr_types.py`; sensitive data: `src/snapdoc/sensitive.py`, `redaction_review.py`, `gui/redaction_flow.py`, `gui/redaction_wiring.py`, `gui/ocr_setup.py` |
 | App entry, logging, `--self-test` | `src/snapdoc/gui/app.py`, `src/snapdoc/selftest.py` |
 | Windows app + installer, CI | `packaging/`, `.github/workflows/` |
 | Tests (one file per module) | `tests/test_<module>.py`, fixtures in `tests/conftest.py` |
@@ -94,9 +94,7 @@ Gotchas:
 - Found sensitive text lives only in memory (`redaction_review.Review`). Only the black Redact marks are saved,
   so never write found text to session.json, logs or exports.
 - `sensitive.DETECTORS` is data: add a detector there, not in the GUI. Card numbers pass a Luhn check; IBANs pass mod 97.
-- Card 71 gap: the "Find sensitive data on all steps" ⋯ menu item shows, but `RedactionFlow.steps_provider`,
-  `goto_step` and the `allRedactionsAccepted` handler are not connected in `step_flow`/`main_window` yet.
-  Do not document it as working until that follow-up card lands.
+- The all-steps sensitive-data search is wired in `gui/redaction_wiring.py` (steps, goto, `allRedactionsAccepted`).
 - `gui/step_flow.py` is 316 lines (card 70 added Copy text); split it when the next step-edit feature lands (warn only).
 
 ## Playbook settings

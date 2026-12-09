@@ -26,21 +26,21 @@ the editor's `RedactionFlow` to the document and the step list. `step_flow.py` i
   one import).
 
 ## Acceptance criteria
-- [ ] Given a session with 3 steps and the fake OCR engine finding an email on steps 1 and 3, when the tester picks
+- [x] Given a session with 3 steps and the fake OCR engine finding an email on steps 1 and 3, when the tester picks
       **Find sensitive data on all steps**, then all 3 steps are checked and the bar reads
       "Sensitive data: 2 found on 2 of 3 steps" (the search no longer sees an empty list).
-- [ ] Given that review, when the tester presses **Next step ›**, then the step list selects step 3 and the editor shows it
+- [x] Given that review, when the tester presses **Next step ›**, then the step list selects step 3 and the editor shows it
       with its proposals.
-- [ ] Given **Redact all selected**, then steps 1 and 3 each get a black Redact mark, step 2 is unchanged, and
+- [x] Given **Redact all selected**, then steps 1 and 3 each get a black Redact mark, step 2 is unchanged, and
       `Document.undo(step_id)` on step 1 removes its mark in one go (one undo step per step).
-- [ ] Given **Redact all selected** across 2 steps, then `save_session` is called exactly once (monkeypatched counter).
-- [ ] Given a batch that names a step deleted during the review, then that entry is skipped and no error is raised.
-- [ ] Given the window is built, then `editor.redaction_flow.steps_provider` and `goto_step` are set (not `None`).
-- [ ] `docs/USER_GUIDE.md`: the two *(coming soon)* notes for the all-steps check (the menu item and the
+- [x] Given **Redact all selected** across 2 steps, then `save_session` is called exactly once (monkeypatched counter).
+- [x] Given a batch that names a step deleted during the review, then that entry is skipped and no error is raised.
+- [x] Given the window is built, then `editor.redaction_flow.steps_provider` and `goto_step` are set (not `None`).
+- [x] `docs/USER_GUIDE.md`: the two *(coming soon)* notes for the all-steps check (the menu item and the
       "Redact all selected / Next step ›" paragraph) are removed and the text describes it as working.
-- [ ] `CLAUDE.md`: the "Card 71 gap" line is replaced by one line naming `gui/redaction_wiring.py` as where the all-steps
+- [x] `CLAUDE.md`: the "Card 71 gap" line is replaced by one line naming `gui/redaction_wiring.py` as where the all-steps
       search is wired; the OCR / sensitive data row of the "Where things live" table lists `gui/redaction_wiring.py`.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; the 300-line warning list doesn't grow.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; the 300-line warning list doesn't grow.
 
 ## Files to read
 - CLAUDE.md
