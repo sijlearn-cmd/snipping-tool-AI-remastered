@@ -84,7 +84,7 @@ check each screenshot yourself.
 **Where to find it:** open the **⋯** menu of the mark-up row and choose one of these:
 
 - **Find sensitive data** checks the current step only.
-- **Find sensitive data on all steps** checks every step in one go. *(coming soon)*
+- **Find sensitive data on all steps** checks every step in one go.
 
 **What it looks for:**
 
@@ -107,7 +107,7 @@ check each screenshot yourself.
 5. **Dismiss** forgets the proposals and changes nothing. **Cancel** stops a check that is running.
 
 **Redact all selected** applies the same choices to every step, and **Next step ›** moves through
-the steps one by one. These two belong to the all-steps check, which is *(coming soon)*.
+the steps one by one. These two belong to the all-steps check.
 
 **Copy text:** right-click a step and choose **Copy text** to put the text shown in the screenshot on
 the clipboard, one line per row of text. Text you hid with a redaction, or cropped away, is not copied.
