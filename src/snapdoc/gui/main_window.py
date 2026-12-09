@@ -37,6 +37,7 @@ from snapdoc.gui.export_flow import (
     run_export,
     size_message,
 )
+from snapdoc.gui.mini_bar import MiniBar
 from snapdoc.gui.quality_menu import QualityMenu
 from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
@@ -110,7 +111,7 @@ MAIN_TOOLBAR = [
         group="more",
         align_right=True,
         text_beside=False,
-        menu=("new_session", "open_session", "-"),
+        menu=("new_session", "open_session", "mini", "-"),
     ),
     # the next two live in the "more" menu, not on the bar
     # the export formats live in the Export drop-down
@@ -121,6 +122,7 @@ MAIN_TOOLBAR = [
     ActionSpec("export_json", "JSON", "JSON: export .json plus an images folder", icon="json"),
     ActionSpec("new_session", "New session", "New session: start a new session", icon="new"),
     ActionSpec("open_session", "Open session…", "Open session: open a saved session", icon="open"),
+    ActionSpec("mini", "Mini mode", "Mini mode: fold SnapDoc into a slim floating capture bar", icon="mini"),
 ]
 
 
@@ -176,6 +178,7 @@ class MainWindow(QMainWindow):
             "export_json": lambda: self.export("json"),
             "new_session": self.sessions.confirm_new,
             "open_session": self.sessions.open_dialog,
+            "mini": self.enter_mini,
         }
 
     def _build_capture_controls(self):
@@ -218,6 +221,34 @@ class MainWindow(QMainWindow):
         self.actions["record"].toggled.connect(self._on_record_toggled)
         self.recorder_flow.toggled.connect(self.actions["record"].setChecked)  # F8 and refusals
         self._style_record_button()
+        self._build_mini_bar()
+
+    def _build_mini_bar(self) -> None:
+        """The floating bar (gui/mini_bar.py). Capture starts go through `_start_capture` so the bar
+        hides itself for the grab (also for hotkeys) and the main window stays hidden afterwards."""
+        self.mini_bar = MiniBar(self, self._handlers(), self.actions["record"], self.qs)
+        original = self.capture_flow.start
+
+        def start(mode: str, from_hotkey: bool = False) -> None:
+            if self.mini_bar.active and not self.capture_flow.busy:
+                self.mini_bar.hide_for_capture()
+            original(mode, from_hotkey)
+            if self.mini_bar.active and not self.capture_flow.busy:
+                self.mini_bar.schedule_reassert()  # refused early: nothing else will bring the bar back
+
+        self.capture_flow.start = start  # type: ignore[method-assign]
+
+    def enter_mini(self) -> None:
+        self.mini_bar.set_steps(len(self.doc.steps))
+        self.mini_bar.enter()
+
+    def leave_mini(self) -> None:
+        self.mini_bar.leave()
+
+    def showEvent(self, e) -> None:
+        super().showEvent(e)
+        if self.mini_bar.active:  # a capture put the window back: stay in mini mode
+            self.mini_bar.schedule_reassert()
 
     def _build_theme_menu(self) -> None:
         """Theme > Light / Dark / System radio items, built from theme.THEMES, inside the More menu."""
@@ -255,6 +286,7 @@ class MainWindow(QMainWindow):
         self.steps_panel.retint()
         self._style_record_button()
         self._style_export_button()
+        self.mini_bar.retint()
 
     def _update_delay_label(self, seconds: int) -> None:
         self.actions["capture_options"].setText(f"Delay {seconds} s" if seconds else "No delay")
@@ -354,6 +386,7 @@ class MainWindow(QMainWindow):
 
     def update_title(self):
         n = len(self.doc.steps) if self.doc else 0
+        self.mini_bar.set_steps(n)
         title = self.doc.settings.title if self.doc else ""
         self.setWindowTitle(f"{APP_NAME} — {title or 'Untitled'}  ({n} step{'s' if n != 1 else ''})")
 
@@ -386,6 +419,8 @@ class MainWindow(QMainWindow):
         self.actions["export"].setText(f"Export {FORMAT_LABELS[last_format(self.qs)]}")
 
     def closeEvent(self, e):
+        self.mini_bar.active = False
+        self.mini_bar.close()
         self.save_session()  # also covers a pending (debounced) autosave
         self.capture_flow.stop_hotkeys()
         self.recorder_flow.shutdown()

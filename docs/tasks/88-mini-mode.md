@@ -13,13 +13,13 @@ size: M
 New `src/snapdoc/gui/mini_bar.py`: `MiniBar(QWidget)`, frameless, always on top, draggable by its grip: Region · Window · Full · Record (checked while recording) · "Steps 12" · Export · ⤢ (back to the full window). Buttons call the same handlers as the toolbar (pass `window._handlers()` or the actions). Entering mini mode hides the main window; leaving it shows it again. Position saved in QSettings `ui/mini_pos` and kept on screen. New ⋯ menu item and an `ActionSpec` "Mini mode" (recipe "Add a toolbar button"), icon `mini` in `icons.py`.
 
 ## Acceptance criteria
-- [ ] Given the main window, when the tester picks Mini mode, then the main window hides and the mini bar shows at its saved position (or top-centre the first time).
-- [ ] Given the mini bar, when Region is clicked, then the same region capture starts as from the toolbar, and the step count goes up by one after it.
-- [ ] Given recording starts by F8, then the mini bar's Record button shows as checked.
-- [ ] Given ⤢, then the mini bar hides and the main window shows on the current step.
-- [ ] Given a saved position off every screen (a monitor was unplugged), then the bar opens on the primary screen.
-- [ ] Given both themes, then the bar uses theme tokens (colour-guard green) and every button has a tooltip.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the main window, when the tester picks Mini mode, then the main window hides and the mini bar shows at its saved position (or top-centre the first time).
+- [x] Given the mini bar, when Region is clicked, then the same region capture starts as from the toolbar, and the step count goes up by one after it.
+- [x] Given recording starts by F8, then the mini bar's Record button shows as checked.
+- [x] Given ⤢, then the mini bar hides and the main window shows on the current step.
+- [x] Given a saved position off every screen (a monitor was unplugged), then the bar opens on the primary screen.
+- [x] Given both themes, then the bar uses theme tokens (colour-guard green) and every button has a tooltip.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
