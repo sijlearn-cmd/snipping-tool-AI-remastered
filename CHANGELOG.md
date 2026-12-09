@@ -10,6 +10,11 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Hotkey bindings (logic only):** capture keys are now data in `snapdoc/hotkeys.py`, with three presets (F-keys, Print Screen, Ctrl+Shift+digits), a duplicate-key check and plain warnings for keys Windows or browsers already use. The GUI will use it in later cards.
+- **Hotkey decision (ADR 0005):** on Windows, capture hotkeys will use the system hotkey API (`RegisterHotKey`), so keys stop reaching the app under test and clashes with other apps are reported; macOS/Linux keep pynput.
+- **Report form as flat cards:** the report settings now live in a reusable `ReportForm` widget, drawn as flat cards with one border each; the settings panel uses it, and the Export dialog can reuse it next.
+- **Mini mode:** fold SnapDoc into a slim floating bar (Region, Window, Full, Record, step count, Export). Open it from the ⋯ menu; ⤢ brings the full window back. The bar remembers where you left it.
+- **OCR spike measured:** ADR 0004 now holds real numbers for RapidOCR (100% of values read, 0.61 s per 1920x1080 image on a 4-core Linux container, so the 3 s budget is met).
 - **All-steps sensitive-data search now works:** "Find sensitive data on all steps" checks every step, Next step › selects the step in the list, and Redact all selected adds one black mark set per step (one undo step each) with a single autosave.
 - **OCR decision (ADR 0004):** text recognition will use RapidOCR, downloaded on first use (about 95 MB, pinned and hash-checked); screenshots never leave the PC. `scripts/ocr_spike.py` measures OCR engines on made-up screenshots.
 - **Sensitive-data finder (logic only):** `find_sensitive` spots emails, card numbers, IBANs, phone numbers, IP addresses, JWTs and API keys in recognised text and returns where each sits, ready for auto-redact once text recognition lands.
