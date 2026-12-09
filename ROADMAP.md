@@ -79,6 +79,21 @@ Size: **S** = a few hours, **M** = about a day, **L** = several days.
   Suggest a caption from the screenshot. *Why:* saves typing on long runs; must stay opt-in
   because screenshots may contain sensitive data.
 
+## Phase 5 - Compete with ShareX 22 (gap analysis, 2026-12-09)
+Research, ranked gaps and the owner's answers: [docs/SHAREX_GAP_ANALYSIS.md](docs/SHAREX_GAP_ANALYSIS.md).
+- [ ] **Privacy and text: local text recognition, find and redact sensitive data, copy text** (L)
+  *Task cards:* Cards [63](docs/tasks/63-adr-local-ocr.md)-[72](docs/tasks/72-privacy-docs.md) (Round 9).
+  *Why:* evidence goes to people who must not see customer data or secrets; Snagit and Snipping Tool now find them
+  automatically. SnapDoc does it on the PC, proposes, and lets the tester decide.
+- [ ] **Modern feel: custom hotkeys, post-capture quick bar and mini mode, settings moved into Export, layout fixes** (L)
+  *Why:* the window still looks like a form; F-keys also trigger the app under test. Gap analysis G1, G2, U1-U8.
+- [ ] **Smarter capture: click captions from UI Automation, magnifier, snap to window or control, mouse pointer** (L)
+  *Why:* recorder captions are weaker than the retired Steps Recorder's. Gap analysis G3, G5.
+- [ ] **Motion: step clips (MP4/GIF) and instant replay of the last 30 s** (L) - replaces the Phase 4 recording item.
+  *Why:* timing bugs need video; instant replay catches a bug after it happened. Gap analysis G6.
+- [ ] **Long pages and proof: scrolling capture, before/after compare, more marks, pin, ruler** (L)
+  *Why:* gap analysis G7-G12 (evidence hash stays in Phase 4 "Audit info").
+
 ## Ideas / not now
 - **Out of scope (owner, 2026-12-02):** built-in Jira / Azure DevOps upload, and a Playwright hook (reports
   from automated-test screenshots). SnapDoc is a capture-and-report tool; teams attach the exported file
