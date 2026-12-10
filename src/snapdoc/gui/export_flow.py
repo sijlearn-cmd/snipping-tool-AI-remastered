@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import fields
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QUrl, Signal
@@ -101,6 +103,30 @@ class SizeNotice(QWidget):
         self.show()
 
 
+def _ask_options(
+    parent: QWidget,
+    doc: Document,
+    kind: str,
+    templates: dict[str, ReportTemplate],
+    on_settings_changed: Callable[[], None] | None,
+) -> str | None:
+    """Show the Export dialog; on OK copy its settings into `doc.settings`. Returns the chosen format, or None."""
+    from snapdoc.gui.export_dialog import ExportDialog  # lazy: export_dialog imports this module
+
+    dialog = ExportDialog(doc.settings, templates, kind, parent)
+    if not dialog.exec():
+        return None
+    choice = dialog.choice()
+    if choice is None:
+        return None
+    chosen_kind, new = choice
+    for f in fields(new):  # the same object the side panel edits, so update it in place
+        setattr(doc.settings, f.name, getattr(new, f.name))
+    if on_settings_changed:
+        on_settings_changed()
+    return chosen_kind
+
+
 def run_export(
     parent: QWidget,
     doc: Document,
@@ -109,13 +135,23 @@ def run_export(
     qs: QSettings,
     base_dir: Path,
     path: str | None = None,
+    templates: dict[str, ReportTemplate] | None = None,
+    on_settings_changed: Callable[[], None] | None = None,
 ) -> str | None:
     """Returns the saved path, or None if cancelled or failed (the user has been told why).
 
-    Pass `path` to skip the save dialog (used to re-export to the same file)."""
+    Shows the Export dialog first (format + report options), then the save dialog. Pass `path` to skip
+    both (used to re-export to the same file). A successful export remembers the format."""
     if not doc.steps:
         QMessageBox.information(parent, APP_NAME, "Capture at least one screenshot first.")
         return None
+    if path is None:
+        templates = templates or {doc.settings.template: template}
+        chosen = _ask_options(parent, doc, kind, templates, on_settings_changed)
+        if chosen is None:
+            return None
+        kind = chosen
+        template = templates.get(doc.settings.template, template)
     ext, label = FORMATS[kind]
     out_dir = Path(qs.value("last_export_dir", str(base_dir)))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -139,6 +175,7 @@ def run_export(
         return None
     finally:
         QApplication.restoreOverrideCursor()
+    remember_format(qs, kind)
     qs.setValue("last_export_dir", str(Path(path).parent))
     QDesktopServices.openUrl(QUrl.fromLocalFile(path))
     return path
