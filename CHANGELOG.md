@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Shortcuts dialog:** More › Shortcuts… lets you press new keys for each capture action or pick a preset (F-keys, Print Screen family, Ctrl+Shift+digits). Two actions on one key block Save; keys Windows or common apps already use show a warning; a key the system refuses keeps its old key and says so. Toolbar tooltips show the keys now in use.
+- **Toolbar fits small windows:** when the button labels don't fit, the toolbar switches to icons (the tooltips still name each button), and the Export button keeps its label longest. Labels come back when the window is wide again.
+- **Mica backdrop:** on Windows 11 (build 22621+) the window and toolbar use the soft Mica background; other systems look the same as before.
+- **First-run tips:** a thin strip above the mark-up row shows three tips (capture with your region key, caption, export) until you click **Got it**. It stays hidden after that.
 - **Capture and record use your saved keys:** the capture keys and the record key now come from the saved hotkey choice (defaults stay F9, F10, Shift+F10, F11 and F8). The status bar and the "capture a region first" and "Press … to stop" messages name the keys you actually use.
 - **Export opens the Export dialog:** clicking Export (or choosing a format) now shows the Export dialog first, with the last format selected. Press OK to see the save dialog; Cancel changes nothing. Options you change there (such as Watermark) update the side panel too. "Re-export at Standard" skips the dialog.
 - **Result colour on step rows:** each step in the list now has a 3 px coloured bar on its left edge (green Pass, red Fail, amber Blocked); rows with no result have none. The dot stays, and each row now has screen-reader text that names the result.

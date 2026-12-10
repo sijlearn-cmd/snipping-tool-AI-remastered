@@ -484,6 +484,18 @@ The edge is drawn in the row's `paint` method and reads the theme colour then, s
 ## 99. Giving focus back (card 87)
 Windows gives every window a number called a handle. The card notes the front window's handle before it appears, and asks Windows to bring that handle forward when you finish. The Windows calls are passed in as an object, so tests can use a fake one on Linux.
 
+## 100. Warning vs error (card 78)
+A warning tells the tester a key has another meaning (Shift+F10 opens a context menu) but lets them go on; an error (two actions on one key) stops Save. Keeping the two apart stops a form from nagging about things that still work.
+
+## 101. Event filters (card 85)
+An event filter is a small object that watches another widget's events, here its resize, without changing the widget's class. The toolbar uses one to measure how wide its buttons need to be and switch between icon-and-label and icon-only.
+
+## 102. Asking the OS for a look (card 89)
+Windows' compositor (DWM) can draw a window's background. We ask it through one API call; if it refuses, we change nothing, so the app never ends up half-styled.
+
+## 103. Remembering "seen it" (card 90)
+A first-run hint is just a yes/no flag in QSettings (`ui/first_run_done`). The widget reads it when it is built and writes it when the button is clicked, so a restart keeps the choice.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
