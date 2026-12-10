@@ -30,12 +30,38 @@ The bar across the top is grouped: **Region, Full screen, Window, Repeat, Record
 **capture options** menu, then **Import**, the **Export** button and a **⋯** menu at the right edge.
 - **Full screen:** press **F9** or click *Full screen*.
 - **Region:** press **F10** or click *Region*, then drag a box. **Esc** cancels.
+- **Repeat:** press **Shift+F10** or click *Repeat* to capture the same box as your last region, with no drag.
+  It stays greyed out until you have captured a region once.
+- **Window:** press **F11** or click *Window* to capture the window in front (Windows).
+- The keys above are the default. You can change them (see *Shortcuts* below).
 - **Capture options menu:** holds the **delay** and the **screen** (or *All screens*). Its label reads
   "No delay" or "Delay N s". Use a delay (0-10 s) to capture menus or tooltips: press capture, then open the menu.
 - **Record:** turns red and reads "Recording" while on; each click is captured.
 - F9/F10 work even while SnapDoc is minimized; you'll hear a beep per capture.
 - Every capture is saved as a lossless PNG at full resolution.
-- **Theme:** under **⋯ > Theme** choose Light, Dark or System.
+- **Theme:** under **⋯ > Theme** choose Light, Dark or System. On Windows 11 the window shows the soft
+  Mica background; on other systems it looks the same as before.
+
+### Quick card after a capture
+After each capture a small card pops up in the bottom-right corner of the screen you are on. It shows
+the thumbnail, a caption box and four buttons:
+- **✓ Pass** and **✕ Fail** set the result and close the card.
+- **Enter** in the caption box saves the caption and closes the card (no result is set).
+- **Mark up** brings SnapDoc forward on that step, so you can draw on it.
+- **Undo capture** deletes that step.
+
+The card never takes focus, so you can keep testing. It fades after 6 seconds, unless the pointer is over
+it or you are typing in the caption box. On Windows, the app you were testing comes back to the front after
+Pass, Fail, Enter or Undo. The card is on by default; turn it off under **⋯ > Show quick card after capture**.
+
+### Mini mode
+**⋯ > Mini mode** folds SnapDoc into a slim bar that floats on top of your other windows. It has
+**Region**, **Window**, **Full**, **Record**, a **Steps** count, **Export**, and **⤢** to bring the full window
+back. Drag the bar by its grip (⋮⋮); SnapDoc remembers where you left it.
+
+### First-run tips
+Until you click **Got it**, a thin strip above the mark-up row shows three tips: capture with your region key,
+caption the step, and export. After that click it stays hidden, for every session.
 
 ## Working with steps
 Above the step list, the header reads "Steps · N" with small icon buttons: **Duplicate, Replace image,
@@ -45,7 +71,11 @@ Move up, Move down, Delete** and a menu with **Auto-fit all**. The same commands
 - **Delete:** select and press **Delete** (several at once with Ctrl/Shift-click).
 - **Import images:** *Import* adds existing screenshots (e.g. from Playwright).
 - **New / Open session:** under **⋯**.
-- The coloured dot on a thumbnail shows the step's Pass / Fail / Blocked status.
+- Each step's Pass / Fail / Blocked result shows as a coloured dot and a coloured bar on the left edge of
+  its row in the list (green Pass, red Fail, amber Blocked). Rows with no result have neither.
+- **Step heading and result:** above the screenshot, the heading reads "Step 2 of 5" and three chips
+  set the result: **✓ Pass**, **✕ Fail**, **– Blocked**. Press **Ctrl+Shift+P** for Pass and **Ctrl+Shift+F**
+  for Fail; click a lit chip again to clear it. The caption box grows to three lines; press Enter to finish.
 
 ## Marking up screenshots
 Above the preview is one row of tools. Click one, or press its letter key.
@@ -71,7 +101,6 @@ Above the preview is one row of tools. Click one, or press its letter key.
 - **Width:** the width button opens Thin, Medium, Thick, Extra thick or Custom. The colour and width
   buttons hide for tools that do not use them.
 - **Undo / Redo** are icons; **Clear marks** and **Reset crop** are in the **⋯** menu of the mark-up row.
-- Status buttons read **✓ Pass, ✕ Fail, – Blocked**.
 
 Marks are stored separately. Your original screenshot is never changed; marks are added only
 in the preview and the exported report, so you can always remove them.
@@ -121,28 +150,37 @@ fingerprint, and then it stays on your PC. If your network blocks that address, 
 internet use is the one-time download above, and it sends nothing about your screenshots.
 
 ## Report settings
-On the right: **Title, Tester, Environment, Description, Header, Footer**, checkboxes
-for **Show capture time on each step** and **Page numbers in footer**, and **Template**.
+The report options are in two places:
+- **The header strip** above the screenshot holds the three fields you fill in once per test run:
+  **Test case ID**, **Tester** and **Environment**.
+- **The Export dialog** holds everything else: **Title**, **Description**, **Image quality**, **Header**,
+  **Footer**, **Template**, **Show capture time on each step**, **Page numbers in footer**,
+  **Include OS, screens and SnapDoc version** (on by default; untick it to leave those details out),
+  **Cover page**, **Table of contents**, **Screenshots per page**, **Logo**, and the **Watermark**.
+
+To open the Export dialog without exporting, choose **⋯ > Report settings…**. Press OK to keep your
+changes, or Cancel to change nothing. Clicking **Export** opens the same dialog (see *Export* below).
+
 Template choices: Letter or A4, portrait or landscape, compact margins. You can add your own
 as a JSON file in `Documents/SnapDoc/templates/`; it appears in the list on the next start.
 The window title shows the report title and step count.
-*(coming soon: environment details such as OS and screen size added automatically)*
 
 ## Report layout and logo
-Under **Template** in the settings: tick **Cover page** (title page first) and **Table of
+In the Export dialog, under **Template**: tick **Cover page** (title page first) and **Table of
 contents**, set **Screenshots per page** to 1 or 2, and press **Logo → Choose…** to pick a PNG or
 JPEG (**Clear** removes it). An unreadable file shows a red note and is not used. The logo belongs
 to this report only; for a team logo add `"logo": "acme.png"` to a template JSON in
 `Documents/SnapDoc/templates/` (a relative path is read from that folder).
 
 ## Watermark
-Tick *Show watermark* in the settings panel, and set the text
-(default "DRAFT"). The preview shows it live; it appears on every page of the export.
+Tick *Show watermark* in the Export dialog, and set the text (default "DRAFT"). The small page
+picture in the dialog shows it live; it appears on every page of a Word or PDF export.
 
 ## Export
-**Export** is one blue button. Click it to export in the format you used last (Word the first time);
-click its arrow to choose *Word*, *PDF*, *HTML*, *Markdown* or *JSON*. The format you export with becomes
-the new default. Then choose where to save. The file opens when it's done. If saving fails, the file is
+**Export** is one blue button. Click it and the **Export dialog** opens first: pick the format on the left,
+set the report options in the middle, and check the page picture on the right. Press OK, then choose where to
+save. Cancel stops without exporting. Choosing a format from the Export button's arrow menu opens the same dialog.
+The format you export with becomes the new default. The file opens when it's done. If saving fails, the file is
 probably open in another program (Word, Acrobat...): close it and retry.
 - **Word / PDF:** the evidence report to hand to a person.
 - **HTML:** one web page you can email or open in a browser.
@@ -150,9 +188,13 @@ probably open in another program (Word, Acrobat...): close it and retry.
 - **JSON:** the same run as data, for scripts and test-management tools (not for reading). It
   comes with an `images/` folder next to it; keep the two together.
 
+If the file is over 20 MB, a bar at the bottom of the window warns you that it may be too big to email. For a
+Word, PDF or HTML report the bar also offers **Re-export at Standard**, which saves a smaller copy without
+opening the dialog. Dismiss the bar with **×**.
+
 ### Image quality (file size)
 Word, PDF and HTML reports shrink the screenshots so the file stays small enough to email. Pick the
-choice in **Report settings > Image quality**, or in the Export button's arrow menu under **Quality**
+choice in the Export dialog under **Image quality**, or in the Export button's arrow menu under **Quality**
 (it shows roughly how big the report will be). The same choice is used until you change it.
 
 | Choice | What it does |
@@ -173,23 +215,44 @@ always keep the original screenshots.
   a session folder to reopen.
 
 ## Keyboard shortcuts
+These are the keys in the default **F-keys** preset.
+
 | Key | Action |
 |---|---|
 | F9 | Capture full screen |
 | F10 | Capture region (drag; Esc cancels) |
+| Shift+F10 | Repeat region (the same box as the last region) |
+| F11 | Capture the front window (Windows) |
+| F8 | Start or stop recording (each click is captured as a step) |
+| Ctrl+Shift+P / Ctrl+Shift+F | Mark the step Pass / Fail |
 | Delete | Remove selected step(s) |
 | V, R, E, L, A, H, N, T, O, C | Mark-up tools: Select, Box, Ellipse, Line, Arrow, Highlight, Badge, Text, Redact, Crop |
 | Esc | Put the current tool down (or deselect a mark) |
-| F11 / Shift+F10 / F8 | Window / repeat region / record mode *(coming soon)* |
-| Ctrl+scroll, Ctrl+0, Ctrl+1 | Zoom, fit, 100% *(coming soon)* |
-| Ctrl+Z / Ctrl+Y | Undo / redo annotations *(coming soon)* |
-| Ctrl+C | Copy step image *(coming soon)* |
+| Ctrl+scroll | Zoom in or out at the pointer |
+| Ctrl+- / Ctrl+= | Zoom out / zoom in |
+| Ctrl+0 / Ctrl+1 | Fit the whole screenshot / 100% (actual size) |
+| Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) | Undo / redo marks |
+| Ctrl+C | Copy the selected step's image to the clipboard |
 
 The tool letters work while the editor has focus, and not while you are typing in a caption, note or text label.
 
+### Change the capture keys
+**⋯ > Shortcuts…** lists five keys: *Full screen*, *Region*, *Repeat region*, *Window* and *Start or stop
+recording*. Click a key box and press the new key (add Ctrl, Alt or Shift if you like), or pick a preset:
+**F-keys (F8 to F11)**, **Print Screen family**, or **Ctrl+Shift+digits**. **Reset** puts one key back to its
+default. Press **Save** to apply. The toolbar tooltips then show the keys you chose.
+
+The dialog tells you when a key needs attention:
+- **"Also used by …"**: two actions share one key. **Save** stays greyed out until you pick a different key.
+- **A warning note** under the row, for example "F10 also opens the menu bar in most apps": Windows or a common app
+  uses that key too. It is only a warning, so you can still Save.
+- **"… is used by another app"**: Windows refused the key. SnapDoc keeps the old key on that row, says so, and
+  the dialog stays open so you can pick another key.
+
 ## FAQ
-**F9/F10 don't work when SnapDoc is in the background.** Global hotkeys need
-*Accessibility* permission on macOS; otherwise they only work while SnapDoc is focused.
+**F9/F10 don't work when SnapDoc is in the background.** On Windows the capture keys work from any app,
+even when SnapDoc is minimized. On macOS they need *Accessibility* permission; otherwise they only work
+while SnapDoc is focused.
 
 **Where are my screenshots?** In `Documents/SnapDoc/sessions/`, one folder per session.
 
