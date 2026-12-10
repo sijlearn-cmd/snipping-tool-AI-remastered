@@ -7,12 +7,13 @@ turn the card's buttons into `Document` edits (through `MainWindow`), then autos
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QEvent, QSettings, Qt, QTimer
 from PySide6.QtGui import QCursor, QEnterEvent, QGuiApplication, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+from snapdoc import window_info
 from snapdoc.gui import theme
 from snapdoc.gui.qt_utils import pil_to_pixmap
 
@@ -30,7 +31,12 @@ def enabled(qs: QSettings) -> bool:
 
 
 class QuickCard(QWidget):
-    """A frameless tool window that never takes focus; it closes itself after FADE_MS."""
+    """A frameless tool window that never takes focus; it closes itself after FADE_MS.
+
+    After Pass / Fail / Enter / Undo it gives focus back to the app the tester was in.
+    """
+
+    focus_kwargs: dict[str, Any] = {}  # tests inject a fake user32 / platform here
 
     def __init__(self, window: MainWindow, step_id: str):
         super().__init__(
@@ -41,6 +47,7 @@ class QuickCard(QWidget):
         self.w = window
         self.step_id = step_id
         self.hovered = False
+        self.previous_window: int | None = None
         step = window.doc.get(step_id)
 
         self.thumb = QLabel()
@@ -99,6 +106,7 @@ class QuickCard(QWidget):
         """Show in the bottom-right of the screen the cursor is on, without taking focus."""
         screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         self.adjustSize()
+        self.previous_window = window_info.foreground_handle(**self.focus_kwargs)
         area = screen.availableGeometry()
         self.move(area.right() - self.width() - MARGIN, area.bottom() - self.height() - MARGIN)
         self.show()
@@ -127,6 +135,11 @@ class QuickCard(QWidget):
     def _has_step(self) -> bool:
         return any(s.id == self.step_id for s in self.w.doc.steps)
 
+    def _restore_focus(self) -> None:
+        """Give focus back to the app under test (never raises; does nothing if unknown)."""
+        if self.previous_window is not None:
+            window_info.activate(self.previous_window, **self.focus_kwargs)
+
     def _finish(self, status: str | None) -> None:
         if self._has_step():
             doc = self.w.doc
@@ -136,11 +149,13 @@ class QuickCard(QWidget):
             self.w.step_flow.refresh()
             self.w.save_session()
         self.close()
+        self._restore_focus()
 
     def _undo(self) -> None:
         if self._has_step():
             self.w.step_flow.delete_steps([self.step_id])
         self.close()
+        self._restore_focus()
 
     def _mark_up(self) -> None:
         if self._has_step():

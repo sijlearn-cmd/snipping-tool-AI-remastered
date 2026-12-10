@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
+from typing import Any
 
 from snapdoc.geometry import Rect
 
@@ -32,6 +33,35 @@ def active_window(platform: str | None = None) -> WindowInfo | None:
         return _windows_active_window()
     except Exception:
         return None
+
+
+def _default_user32() -> Any:  # pragma: no cover - needs a real Windows desktop
+    import ctypes
+
+    return ctypes.windll.user32  # type: ignore[attr-defined]
+
+
+def foreground_handle(platform: str | None = None, user32: Any = None) -> int | None:
+    """The front window's handle, or None if unknown / unsupported. `user32` is injectable for tests."""
+    platform = platform or sys.platform
+    if platform != "win32":
+        return None
+    try:
+        handle = (user32 or _default_user32()).GetForegroundWindow()
+        return int(handle) if handle else None
+    except Exception:
+        return None
+
+
+def activate(handle: int, platform: str | None = None, user32: Any = None) -> bool:
+    """Bring the window with this handle to the front. False if unsupported or Windows refuses."""
+    platform = platform or sys.platform
+    if platform != "win32":
+        return False
+    try:
+        return bool((user32 or _default_user32()).SetForegroundWindow(handle))
+    except Exception:
+        return False
 
 
 def _windows_active_window() -> WindowInfo | None:  # pragma: no cover - needs a real Windows desktop

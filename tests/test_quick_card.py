@@ -122,3 +122,51 @@ def test_new_capture_replaces_old_card(win):
     first = capture_one(win)
     second = capture_one(win)
     assert second is not first and not first.isVisible()
+
+
+class FocusFake:
+    def __init__(self):
+        self.set_calls = []
+
+    def GetForegroundWindow(self):
+        return 42
+
+    def SetForegroundWindow(self, handle):
+        self.set_calls.append(handle)
+        return 1
+
+
+@pytest.fixture
+def fake_user32(monkeypatch):
+    fake = FocusFake()
+    monkeypatch.setattr(quick_card.QuickCard, "focus_kwargs", {"platform": "win32", "user32": fake})
+    return fake
+
+
+def test_focus_returned_after_click(win, fake_user32):
+    card = capture_one(win)
+    assert card.previous_window == 42
+    card.fail_btn.click()
+    assert fake_user32.set_calls == [42]
+    assert not card.isVisible()
+
+
+def test_no_activate_on_fade(win, fake_user32):
+    card = capture_one(win)
+    card._on_fade()
+    assert not card.isVisible()
+    assert fake_user32.set_calls == []
+
+
+def test_nothing_called_on_linux(win):
+    card = capture_one(win)
+    assert card.previous_window is None
+    card.pass_btn.click()
+    assert not card.isVisible()
+
+
+def test_activate_failure_still_closes(win, fake_user32, monkeypatch):
+    monkeypatch.setattr(fake_user32, "SetForegroundWindow", lambda h: (_ for _ in ()).throw(OSError()))
+    card = capture_one(win)
+    card.pass_btn.click()
+    assert not card.isVisible()
