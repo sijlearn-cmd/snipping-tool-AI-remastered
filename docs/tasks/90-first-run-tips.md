@@ -13,11 +13,11 @@ size: S
 New `src/snapdoc/gui/first_run.py`: `FirstRunTips(QWidget)`, a thin strip at the top of the editor with three tips ("1 Capture: press F10 (or your region key) …", "2 Caption and result …", "3 Export …") and a **Got it** button. It shows until dismissed (QSettings `ui/first_run_done`). The capture tip names the current region key (`hotkeys.load`). `StepEditor` adds it in one line.
 
 ## Acceptance criteria
-- [ ] Given a fresh QSettings, when the window opens, then the strip shows three tips.
-- [ ] Given **Got it**, then the strip hides and stays hidden after a restart (same QSettings).
-- [ ] Given the region key saved as Ctrl+Shift+2, then the capture tip names Ctrl+Shift+2.
-- [ ] Given both themes, then the strip uses theme tokens (colour-guard green).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a fresh QSettings, when the window opens, then the strip shows three tips.
+- [x] Given **Got it**, then the strip hides and stays hidden after a restart (same QSettings).
+- [x] Given the region key saved as Ctrl+Shift+2, then the capture tip names Ctrl+Shift+2.
+- [x] Given both themes, then the strip uses theme tokens (colour-guard green).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

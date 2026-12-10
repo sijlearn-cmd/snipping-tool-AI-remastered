@@ -12,6 +12,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from snapdoc.gui.colour_bar import ColourBar
+from snapdoc.gui.first_run import FirstRunTips
 from snapdoc.gui.markup_bar import MarkupBar, typing_in_text_field
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
@@ -86,6 +87,7 @@ class StepEditor(QWidget):
         bar.redoRequested.connect(self.redoRequested)
         bar.clearRequested.connect(self.clearAnnotations)
         bar.resetCropRequested.connect(self.resetCrop)
+        lay.addWidget(FirstRunTips())
         lay.addWidget(bar)
         cb = self.colour_bar
         cb.colourPicked.connect(lambda c: self._restyle_selected(color=c))
