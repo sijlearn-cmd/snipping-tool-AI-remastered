@@ -85,12 +85,12 @@ a test (`colours.contrast_ratio`), so a future colour change can't quietly break
 | | Capture options | icon + current delay ("No delay" / "Delay 3 s") + ▾ | — | Drop-down with **Delay** (0-10 s) and **Screen** (All screens / Screen 1…). Replaces the always-visible spin box and combo box |
 | Add | Import | icon + label | — | |
 | *(spacer)* | | | | Pushes the next items to the right edge |
-| Export | Export ▾ | **split button**, accent fill: "Export Word" + ▾ | — | Click = export in the **last used format** (first run: Word). ▾ = menu: Word, PDF, HTML, Markdown, JSON, each with its icon. Choosing one exports and becomes the new default (QSettings `export/last_format`) |
-| More | ⋯ | icon only, tooltip "More" | — | Menu: New session, Open session…, ─, Theme ▸ (Light / Dark / System, radio items) |
+| Export | Export ▾ | **split button**, accent fill: "Export Word" + ▾ | — | Click opens the **Export dialog** (format, report options, page picture), then the save dialog. The format is preselected from the **last used format** (first run: Word). ▾ = menu: Word, PDF, HTML, Markdown, JSON, each with its icon, and each opens the same dialog. A successful export makes its format the new default (QSettings `export/last_format`) |
+| More | ⋯ | icon only, tooltip "More" | — | Menu, in order: New session, Open session…, Mini mode, ─, Theme ▸ (Light / Dark / System, radio items), Report settings… (opens the Export dialog without exporting), Show quick card after capture (checkable), Shortcuts… |
 
 Removed from the bar: **Up, Down, Delete, Duplicate, Replace, Auto-fit** (move to the step list, below),
-**Watermark** (already in the settings panel; two switches for one setting confuse), **Theme** (into More).
-Shortcuts stay the same everywhere.
+**Watermark** and the rest of the report options (they moved to the Export dialog; the old side panel is gone),
+**Theme** (into More). Shortcuts stay the same everywhere; the default keys are in the USER_GUIDE.
 
 **Rules**
 - Text sits **beside** the icon, not under it (Windows 11 command-bar style), which halves the bar's height. Bar height 40 px, buttons 32 px high, icons 20 × 20 px. **[Standard]** (Windows command bar: 20 px icons in the bar, 16 px in menus [M3])
@@ -100,7 +100,7 @@ Shortcuts stay the same everywhere.
 - Exactly **one** accent-filled button in the window: Export. **[Best practice]** (Fluent: one primary action per view [F3])
 - Tooltips give the name, what it does and the shortcut: "Region: capture part of the screen (F10)". **[Our choice]**
 
-### Step list header (new)
+### Step list header (built)
 
 ```
 Steps · 12                         [⧉] [⇄] [↑] [↓] [🗑] [⋯]
@@ -112,6 +112,47 @@ Steps · 12                         [⧉] [⇄] [↑] [↓] [🗑] [⋯]
 - Icon-only 28 × 28 px buttons (standard glyphs, each with a tooltip and the same items in the right-click menu,
   so every command also has a text label one click away). **[Best practice]** (Fitts's law: next to the list [B2])
 - The right-click menu gains Duplicate, Replace image…, Move up, Move down (today: Copy image, Copy caption, Delete).
+- Each row shows the step's result two ways: a coloured dot and a 3 px coloured bar on the left edge
+  (green Pass, red Fail, amber Blocked), with screen-reader text that names the result. Rows with no result have neither. (`gui/step_list.py`, card 84)
+
+### Window layout (as built)
+The side panel is gone. The window is one toolbar, a **header strip**, then a split view. Report options
+live in the **Export dialog**.
+
+```
+┌ toolbar: [Region] [Full screen] [Window] [Repeat] [Record] [No delay ▾] │ [Import]   …   [Export Word ▾] [⋯] ┐
+├ header strip: Test case ID [      ]   Tester [      ]   Environment [      ]                                   ┤
+├ Steps · N (left, 300 px) │ first-run tips (until "Got it")                                                    │
+│  thumbnails             │ mark-up row: tools · colour · width · undo redo · ⋯                              │
+│                         │ step header: "Step 2 of 5", caption box, ✓ Pass  ✕ Fail  – Blocked               │
+│                         │ preview (the screenshot)                                                          │
+└ status bar: messages, and the file-size notice when an export is over 20 MB ─────────────────────────────────┘
+```
+
+- **Header strip** (`gui/report_header.py`): one thin row above the split, with Test case ID, Tester and
+  Environment as labelled fields. It is a `ReportForm` showing only its `"header"` rows.
+- **Step list** is on the left, starts at 300 px and cannot be dragged to 0 px. The editor takes the rest.
+- **Editor** (`gui/step_editor.py`), top to bottom: first-run tips (a strip of three one-line tips with a
+  **Got it** button, hidden for good after the click), the mark-up row, the step header, the preview.
+- **Export dialog** (`gui/export_dialog.py`): a format list on the left, the report options (a `ReportForm`
+  showing its `"report"` rows) in the middle, and a page sketch on the right. OK exports, Cancel changes nothing.
+  For Markdown and JSON, which keep the original screenshots, the page, watermark and image-quality controls grey out.
+- **Narrow windows:** when the labels do not fit, the toolbar switches to icons (tooltips still name each
+  button). The Export button keeps its label longest. (`gui/main_window.py`, card 85)
+- **Other surfaces:** the **quick card** after each capture (`gui/quick_card.py`), **mini mode**, a slim
+  always-on-top bar with Region, Window, Full, Record, a Steps count, Export and ⤢ (`gui/mini_bar.py`), and the
+  **Shortcuts** dialog (`gui/shortcuts_dialog.py`).
+
+### Step card header (built)
+`gui/step_header.py`, shown above the preview.
+
+- **Heading:** "Step N of M" in the `subtitle` role, on the left. No text when no step is selected.
+- **Result chips:** **✓ Pass**, **✕ Fail**, **– Blocked** on the right, pill-shaped, at least 26 px high.
+  Clicking a lit chip clears the result; otherwise only one chip is lit. **Ctrl+Shift+P** sets Pass and
+  **Ctrl+Shift+F** sets Fail; Blocked has no key. A lit chip is filled with its colour (`success`, `danger`,
+  `warning`) and its text uses `on_accent`. The label carries the meaning, not only the colour.
+- **Caption box:** one line for short text. It grows to three lines and then scrolls. Enter finishes editing;
+  pasted text loses its line breaks so a caption stays one paragraph. (card 83)
 
 ## 5. Spec B: icon style
 
@@ -183,7 +224,7 @@ Following the Windows accent colour the user picked is a later idea (Qt 6.6+ exp
 | Disabled | `text_disabled` for text and icon, no hover | **[Standard]** |
 | Keyboard focus | 2 px `focus` ring; inputs show a 2 px `accent` bottom edge | Focus visible, WCAG SC 2.4.7 (AA) [W6] **[Standard]**; Fluent input style |
 | Focus from mouse | Toolbar and tool buttons use `Qt.TabFocus`, so a mouse click never leaves a ring | **[Our choice]** (Qt style sheets have no `:focus-visible`) |
-| Pass / Fail / Blocked checked | Label "✓ Pass", "✕ Fail", "– Blocked"; when checked, text and a 1 px border in `success` / `danger` / `warning` on `panel` (not the accent fill) | Glyph + colour, never colour alone: WCAG SC 1.4.1 [W5] **[Standard]**; colours **[Our choice]** |
+| Pass / Fail / Blocked checked | Label "✓ Pass", "✕ Fail", "– Blocked"; when checked, the chip is filled with `success` / `danger` / `warning` and its text uses `on_accent` (not the accent fill). Built this way in `gui/step_header.py`; the first draft used a border on `panel` instead | Glyph + colour, never colour alone: WCAG SC 1.4.1 [W5] **[Standard]**; colours **[Our choice]** |
 
 ### 6.3 Corner radius
 
@@ -221,9 +262,18 @@ Roles are applied with a widget property, e.g. `theme.set_role(label, "caption")
 (`QLabel[role="caption"] { font-size: 12px; color: $muted; }`), using Qt's property selectors [Q1]. **[Our choice]**
 
 ### 6.6 What Qt style sheets can't do (so we don't spec it)
-No drop shadows or blur (`box-shadow` is not a QSS property), no CSS transitions, no Mica/acrylic window
-backgrounds. The design gets its depth from the `window` / `panel` / `canvas` layers and 1 px borders instead,
-which is how Fluent describes layering without shadows. **[Our choice]** [Q1]
+No drop shadows or blur (`box-shadow` is not a QSS property) and no CSS transitions. The design gets its depth
+from the `window` / `panel` / `canvas` layers and 1 px borders instead, which is how Fluent describes layering
+without shadows. **[Our choice]** [Q1]
+
+### 6.7 Mica backdrop (built, card 89)
+On Windows 11 (build 22621 or newer) the main window asks Windows for the **Mica** backdrop through the
+documented DWM call `DwmSetWindowAttribute` with the system-backdrop type for the main window (`gui/backdrop.py`).
+The stylesheet then makes only the window and the toolbar transparent, so the Mica shows through. The step list
+and the editor keep their panel colour, so text contrast does not change. **[Standard]** (Microsoft's Mica
+guidance for Windows 11, the owner's platform).
+On Windows 10, macOS and Linux nothing changes: the call is skipped and the window keeps the plain colours.
+Following the Windows accent colour is still not built (see §9).
 
 ## 7. Spec D: mark-up tools
 
@@ -315,7 +365,7 @@ tooltips, the ring and the per-tool palette help colour-blind testers far more. 
 | A vertical tool rail left of the preview (Greenshot style) | Screenshots are wide (16:9); a rail takes width, which the preview needs more than height. |
 | Customisable toolbar (Snagit) | Worth it only after testers ask; adds a settings screen. Roadmap idea. |
 | Quick styles / saved favourites (Snagit) | Recent colours cover most of it. Roadmap idea. |
-| Follow the Windows accent colour; Mica background | Needs Qt 6.6+ APIs and Windows-only code paths. Roadmap idea. |
+| Follow the Windows accent colour | Needs Qt 6.6+ APIs and Windows-only code paths. Roadmap idea. (The Mica backdrop was added in card 89; see §6.7.) |
 | Ribbon (Office style) | Too heavy for ~10 commands. Microsoft's Win32 guidance says toolbars suit a small set of frequently used commands; ribbons pay off for document-authoring programs that need room to grow [M5]. |
 
 ## 10. Sources
