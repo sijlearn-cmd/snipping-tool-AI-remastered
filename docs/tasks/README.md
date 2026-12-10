@@ -209,6 +209,32 @@ Dependencies: 74 + 75 → 76; 74 + 76 → 77 → 78; 79 → 80 → 81 → 82; 86
 Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 75 waits for the owner if its PR starts with
 "Owner decision needed".
 
+### Round 11: Owner feedback (cards 92-103)
+Requirements: [owner feedback review, 2026-12-10](../OWNER_FEEDBACK_2026-12-10.md) (six points from testing 0.3.0 as a customer).
+Card 93 is a **bug**: the OCR download is never unpacked, so *Find sensitive data* asks to download every time.
+Owner decision before 96 and 97 start: the theme/template name (recommended "Spectrum blue"; no Spectrum logo bundled).
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| todo | [92 Export dialog has room for every control](92-export-dialog-fit.md) | S | — | Owner feedback (1) |
+| todo | [93 Unpack the text-recognition pack (bug)](93-ocr-pack-unpack.md) | M | — | Owner feedback (5) |
+| todo | [94 Text-recognition setup says clearly what happened](94-ocr-setup-feedback.md) | S | 93 | Owner feedback (5) |
+| todo | [95 Windows build checks the real OCR pack runs](95-ocr-pack-ci-check.md) | S | 93 | Owner feedback (5) |
+| todo | [96 "Spectrum blue" app theme](96-corporate-blue-theme.md) | S | — (owner decision) | Owner feedback (2) |
+| todo | [97 "Spectrum blue" report template](97-corporate-blue-report.md) | S | — (owner decision) | Owner feedback (2) |
+| todo | [98 "Fit" never enlarges a small screenshot](98-fit-no-upscale.md) | S | — | Owner feedback (3) |
+| todo | [99 Header fields and first-run tips sized to content](99-compact-header-tips.md) | S | — | Owner feedback (3) |
+| todo | [100 Free-form highlighter stroke (mark, no Qt)](100-marker-stroke-mark.md) | M | — | Owner feedback (4) |
+| todo | [101 Highlighter pen tool in the editor](101-highlighter-pen-tool.md) | M | 100 | Owner feedback (4) |
+| todo | [102 Find sensitive data button on the mark-up row](102-find-sensitive-button.md) | S | 94 | Owner feedback (6) |
+| todo | [103 Docs for Round 11](103-round11-docs.md) | S | 92-102 | Owner feedback (all) |
+
+Why this order: the bug (93) goes first because a privacy feature that never works is worse than any polish; 94 and 95
+build on its unpack step. 100 (the mark, pure logic) comes before 101 (the pen tool). 102 waits for 94 so the new button
+never leads into the old download loop. 101 and 102 both touch UI_SPEC §7, so they sit in different waves.
+Parallel waves (no shared files inside a wave): **92, 93, 98, 100** → **94, 95, 96, 97** → **99, 101** → **102** → **103**.
+Dependencies: 93 → 94, 95; 94 → 102; 100 → 101; all → 103.
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
