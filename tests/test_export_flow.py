@@ -152,7 +152,7 @@ def _notice(window):
 
 
 def _set_quality(window, qid):
-    window.settings_panel.set_image_quality(qid)
+    window.set_image_quality(qid)
 
 
 def test_status_shows_size_and_quality(window, save_to):
@@ -203,7 +203,6 @@ def test_reexport_switches_to_standard(window, save_to, monkeypatch, tmp_path):
     asked = len(save_to)
     _big(monkeypatch, tmp_path, size=10)  # the second export comes out small
     _notice(window).reexport_btn.click()
-    assert window.settings_panel.f_quality.currentData() == "standard"
     assert window.doc.settings.image_quality == "standard"
     assert len(save_to) == asked  # same path, no dialog
     assert not _notice(window).isVisible()
@@ -251,11 +250,11 @@ def test_export_shows_dialog_first(window, qs, save_to, dialog):
 
 def test_dialog_changes_sync_panel(window, save_to, dialog):
     _with_step(window)
-    assert not window.settings_panel.f_wm_on.isChecked()
+    assert not window.doc.settings.watermark_on
     dialog["tweak"] = lambda d: d.form.f_wm_on.setChecked(True)
     window.export("pdf")
     assert window.doc.settings.watermark_on
-    assert window.settings_panel.f_wm_on.isChecked()
+    assert window.doc.settings.watermark_on
     assert save_to == ["Export PDF"]
 
 
@@ -272,7 +271,7 @@ def test_cancel_dialog_no_save(window, qs, save_to, dialog):
 def test_reexport_skips_dialog(window, save_to, dialog, monkeypatch, tmp_path):
     _with_step(window)
     _big(monkeypatch, tmp_path)
-    window.settings_panel.set_image_quality("high")
+    window.set_image_quality("high")
     window.export("pdf")
     opened = dialog["opened"]
     _big(monkeypatch, tmp_path, size=10)

@@ -111,14 +111,14 @@ def test_caption_is_autosaved(qtbot, window):
 
 def test_session_reopens_on_next_launch(qtbot, tmp_path, qsettings, window):
     window.add_image(Image.new("RGB", (200, 100)), caption="first")
-    window.settings_panel.f_title.setText("My run")
+    window.header.f_tester.setText("Ann")
     window.close()  # flushes pending autosave
     again = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(again)
     assert again.steps_panel.list.count() == 1
-    assert again.doc.settings.title == "My run"
+    assert again.doc.settings.tester == "Ann"
     assert again.doc.steps[0].caption == "first"
-    assert again.settings_panel.f_title.text() == "My run"
+    assert again.header.f_tester.text() == "Ann"
 
 
 def test_reorder_and_delete(window):
@@ -141,17 +141,34 @@ def test_drag_reorder_updates_document(window):
     assert [s.caption for s in window.doc.steps] == ["b", "a"]
 
 
-def test_watermark_toggle_syncs_form(window):
-    window.settings_panel.f_wm_on.setChecked(True)  # the toolbar switch is gone; the form is the only one
+def _tweak_dialog(monkeypatch, fn, accept=True):
+    """Make the next Export dialog run `fn(dialog)` before it answers OK (or Cancel)."""
+
+    def fake_exec(self):
+        fn(self)
+        if accept:
+            self.accept()
+        return 1 if accept else 0
+
+    monkeypatch.setattr(export_dialog.ExportDialog, "exec", fake_exec)
+
+
+def test_watermark_toggle_syncs_preview(window, monkeypatch):
+    _tweak_dialog(monkeypatch, lambda d: d.form.f_wm_on.setChecked(True))
+    window.report_settings_item.trigger()
     assert window.doc.settings.watermark_on
     assert window.editor.preview.wm == window.doc.settings.watermark_text
-    window.settings_panel.f_wm_on.setChecked(False)
+    _tweak_dialog(monkeypatch, lambda d: d.form.f_wm_on.setChecked(False))
+    window.report_settings_item.trigger()
     assert window.editor.preview.wm is None
 
 
-def test_template_choice_is_saved(qtbot, window):
-    combo = window.settings_panel.f_template
-    combo.setCurrentIndex(combo.findData("landscape"))
+def test_template_choice_is_saved(qtbot, window, monkeypatch):
+    def pick(d):
+        d.form.f_template.setCurrentIndex(d.form.f_template.findData("landscape"))
+
+    _tweak_dialog(monkeypatch, pick)
+    window.report_settings_item.trigger()
     assert window.doc.settings.template == "landscape"
     window.flush_save()
     assert _session_json(window)["settings"]["template"] == "landscape"
@@ -162,7 +179,9 @@ def test_user_template_appears_in_dropdown(qtbot, tmp_path, qsettings, fake_capt
     (tmp_path / "templates" / "acme.json").write_text('{"id": "acme", "name": "ACME"}')
     w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(w)
-    assert w.settings_panel.f_template.findData("acme") >= 0
+    dlg = export_dialog.ExportDialog(w.doc.settings, w.templates)
+    qtbot.addWidget(dlg)
+    assert dlg.form.f_template.findData("acme") >= 0
 
 
 @pytest.mark.parametrize("kind", ["docx", "pdf"])
@@ -244,12 +263,12 @@ def test_damaged_last_session_falls_back_to_new(qtbot, tmp_path, qsettings, fake
 
 
 def test_new_session_keeps_tester_and_template(window):
-    window.settings_panel.f_tester.setText("Ann")
-    window.settings_panel.f_title.setText("Run 1")
+    window.header.f_tester.setText("Ann")
+    window.doc.settings.title = "Run 1"
     window.new_session()
     assert window.doc.settings.tester == "Ann"
     assert window.doc.settings.title != "Run 1"
-    assert window.settings_panel.f_tester.text() == "Ann"
+    assert window.header.f_tester.text() == "Ann"
 
 
 def test_status_and_notes_are_saved_and_shown(qtbot, window):
@@ -270,7 +289,7 @@ def test_status_and_notes_are_saved_and_shown(qtbot, window):
 
 
 def test_test_case_id_is_saved(qtbot, window):
-    qtbot.keyClicks(window.settings_panel.f_case, "TC-12")
+    qtbot.keyClicks(window.header.f_case, "TC-12")
     qtbot.waitUntil(lambda: _session_json(window)["settings"]["test_case_id"] == "TC-12", timeout=3000)
 
 
@@ -296,7 +315,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
         "Open session…",
         "Mini mode",
         "Theme",
-        "Report settings",
+        "Report settings\u2026",
         "Show quick card after capture",
         "Shortcuts\u2026",
     ]
@@ -505,25 +524,6 @@ def test_remembered_region_survives_restart(qtbot, tmp_path, qsettings, fake_cap
     assert w.actions["capture_repeat"].isEnabled()
 
 
-def test_settings_panel_collapses_and_remembers(qtbot, qsettings):
-    from snapdoc.export.templates import available
-    from snapdoc.gui.settings_panel import SettingsPanel
-
-    panel = SettingsPanel(available(), qs=qsettings)
-    qtbot.addWidget(panel)
-    panel.show()
-    assert not panel.is_collapsed() and panel.body.isVisible()
-    panel.chevron.click()
-    assert panel.is_collapsed() and not panel.body.isVisible()
-    assert panel.maximumWidth() < 100
-    again = SettingsPanel(available(), qs=qsettings)  # "next launch"
-    qtbot.addWidget(again)
-    assert again.is_collapsed()
-    again.chevron.click()
-    assert not again.is_collapsed()
-    assert str(qsettings.value("ui/settings_collapsed")).lower() == "false"
-
-
 def test_preview_reports_empty_state(qtbot):
     from PySide6.QtGui import QPixmap
 
@@ -696,18 +696,23 @@ def test_auto_fit_cancel_changes_nothing(window, monkeypatch):
     assert window.doc.steps[0].operations == []
 
 
-def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs):
+def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs, monkeypatch):
     from snapdoc.gui import main_window as mw
 
     w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(w)
-    w.settings_panel.f_tester.setText("Ann")
-    w.settings_panel.f_env.setText("Chrome 131")
-    w.settings_panel.f_header.setText("Acme QA")
-    w.settings_panel.f_footer.setText("Confidential")
-    w.settings_panel.f_title.setText("Run 1")
-    w.settings_panel.set_watermark_on(True)
-    w.settings_panel.f_wm_text.setText("SECRET")
+    w.header.f_tester.setText("Ann")
+    w.header.f_env.setText("Chrome 131")
+
+    def tweak(d):
+        d.form.f_header.setText("Acme QA")
+        d.form.f_footer.setText("Confidential")
+        d.form.f_title.setText("Run 1")
+        d.form.f_wm_on.setChecked(True)
+        d.form.f_wm_text.setText("SECRET")
+
+    _tweak_dialog(monkeypatch, tweak)
+    w.report_settings_item.trigger()
     w.sessions.save()
     assert qsettings.value("report_defaults/tester") == "Ann"
     for key in ("title", "watermark_text", "watermark_on"):
@@ -726,19 +731,44 @@ def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs)
     assert s.title != "Run 1" and s.watermark_text != "SECRET" and not s.watermark_on
 
 
-def test_more_menu_toggles_report_settings(window):
+def test_two_panes_wider_editor(qtbot, window):
+    window.resize(1280, 800)
+    window.show()
+    qtbot.waitExposed(window)
+    split = window.splitter
+    assert split.count() == 2 and split.widget(1) is window.editor
+    # before this card the settings pane took 320 px of a 1280 px window: the editor must gain >= 250 px
+    assert window.editor.width() >= 680 + 250
+
+
+def test_report_settings_item_opens_options(window, monkeypatch):
+    saved = []
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: saved.append(a) or ("", ""))
     more = window.actions["more"].menu()
-    item = next(a for a in more.actions() if a.text() == "Report settings")
-    assert item.isCheckable() and item.isChecked()
+    item = next(a for a in more.actions() if a.text() == "Report settings\u2026")
+    _tweak_dialog(monkeypatch, lambda d: d.form.f_cover.setChecked(True))
     item.trigger()
-    assert window.settings_panel.is_collapsed() and not item.isChecked()
-    window.settings_panel.chevron.click()  # the button keeps the menu item in step
-    assert not window.settings_panel.is_collapsed() and item.isChecked()
+    assert window.doc.settings.cover_page
+    assert saved == []  # nothing was exported
+    _tweak_dialog(monkeypatch, lambda d: d.form.f_toc.setChecked(True), accept=False)
+    item.trigger()
+    assert not window.doc.settings.table_of_contents
 
 
-def test_splitter_side_panes_not_collapsible(window):
-    split = window.centralWidget()
-    assert [split.isCollapsible(i) for i in range(split.count())] == [False, True, False]
+def test_old_session_fills_strip(qtbot, tmp_path, qsettings, no_dialogs):
+    from snapdoc.model import ReportSettings
+
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    w.doc.settings = ReportSettings(
+        title="T", test_case_id="TC-9", tester="Ann", environment="Win11", footer_text="F", cover_page=True
+    )
+    w._show_document()
+    got = (w.header.f_case.text(), w.header.f_tester.text(), w.header.f_env.text())
+    assert got == ("TC-9", "Ann", "Win11")
+    dlg = export_dialog.ExportDialog(w.doc.settings, w.templates)
+    qtbot.addWidget(dlg)
+    assert dlg.form.f_footer.text() == "F" and dlg.form.f_cover.isChecked()
 
 
 def test_more_menu_has_shortcuts(window):

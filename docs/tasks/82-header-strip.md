@@ -16,13 +16,13 @@ size: M
 - Delete `gui/settings_panel.py` and `tests/test_settings_panel.py`; move any test still worth keeping to `tests/test_report_form.py`. Update CLAUDE.md's file-map row ("settings form").
 
 ## Acceptance criteria
-- [ ] Given the main window at 1280 px wide, then there are two panes and the editor is at least 250 px wider than before (measure `editor.width()`).
-- [ ] Given the tester types a Tester name in the strip, then the session saves it and the next export uses it.
-- [ ] Given **⋯ › Report settings…**, when the tester ticks Cover page and presses OK, then the setting is saved and no file is exported.
-- [ ] Given the Export menu's image quality item, when Small is picked, then `doc.settings.image_quality` is `small` (no panel involved).
-- [ ] Given an old session with every setting filled, when opened, then the strip shows its three fields and the Export dialog shows the rest.
-- [ ] Given `settings_panel.py` deleted, then nothing imports it (`tests/test_architecture.py` and the full suite pass).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the main window at 1280 px wide, then there are two panes and the editor is at least 250 px wider than before (measure `editor.width()`).
+- [x] Given the tester types a Tester name in the strip, then the session saves it and the next export uses it.
+- [x] Given **⋯ › Report settings…**, when the tester ticks Cover page and presses OK, then the setting is saved and no file is exported.
+- [x] Given the Export menu's image quality item, when Small is picked, then `doc.settings.image_quality` is `small` (no panel involved).
+- [x] Given an old session with every setting filled, when opened, then the strip shows its three fields and the Export dialog shows the rest.
+- [x] Given `settings_panel.py` deleted, then nothing imports it (`tests/test_architecture.py` and the full suite pass).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
