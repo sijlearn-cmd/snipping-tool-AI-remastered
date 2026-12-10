@@ -12,9 +12,17 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QMenu, QSizePolicy, QToolBar, QToolButton, QWidget, QWidgetAction
+from PySide6.QtWidgets import (
+    QMenu,
+    QSizePolicy,
+    QStyle,
+    QToolBar,
+    QToolButton,
+    QWidget,
+    QWidgetAction,
+)
 
 from snapdoc.gui import icons, theme
 
@@ -49,6 +57,76 @@ def _menu_for(
         else:
             menu.addAction(made[item])
     return menu
+
+
+_ICON_ONLY = Qt.ToolButtonStyle.ToolButtonIconOnly
+_WITH_TEXT = Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+_REGAIN_MARGIN = 24  # px of spare room needed before labels come back (stops flicker)
+
+
+class _LabelFitter(QObject):
+    """Switches toolbar buttons to icon only when their labels don't fit, and back when they do.
+
+    Stage 0 = every label shown; stage 1 = icons only except the accent (Export) button;
+    stage 2 = icons only everywhere. The accent button is the last to lose its label.
+    """
+
+    def __init__(self, toolbar: QToolBar, specs: list[ActionSpec], actions: dict[str, QAction]):
+        super().__init__(toolbar)
+        self._tb = toolbar
+        self._plain: list[QToolButton] = []
+        self._accent: list[QToolButton] = []
+        for spec in specs:
+            button = toolbar.widgetForAction(actions[spec.id]) if spec.id in actions else None
+            if not (isinstance(button, QToolButton) and spec.text_beside and spec.icon):
+                continue
+            (self._accent if spec.accent else self._plain).append(button)
+        self._stage = 0
+        toolbar.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt name)
+        if watched is self._tb and event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
+            self.fit()
+        return False
+
+    def _apply(self, stage: int) -> None:
+        for b in self._plain:
+            b.setToolButtonStyle(_WITH_TEXT if stage == 0 else _ICON_ONLY)
+        for b in self._accent:
+            b.setToolButtonStyle(_WITH_TEXT if stage < 2 else _ICON_ONLY)
+
+    def _needed(self, stage: int) -> int:
+        """Width the bar needs at `stage` (sum of its items plus spacing and margins)."""
+        self._apply(stage)
+        tb = self._tb
+        style = tb.style()
+        spacing = style.pixelMetric(QStyle.PixelMetric.PM_ToolBarItemSpacing, None, tb)
+        frame = style.pixelMetric(QStyle.PixelMetric.PM_ToolBarFrameWidth, None, tb)
+        margin = style.pixelMetric(QStyle.PixelMetric.PM_ToolBarItemMargin, None, tb)
+        sep = style.pixelMetric(QStyle.PixelMetric.PM_ToolBarSeparatorExtent, None, tb)
+        total = 2 * (frame + margin) + tb.contentsMargins().left() + tb.contentsMargins().right()
+        for a in tb.actions():
+            widget = tb.widgetForAction(a)
+            if a.isSeparator():
+                total += sep + spacing
+            elif widget is None or widget.objectName() == "toolbar_spacer":
+                continue
+            else:
+                if isinstance(widget, QToolButton):
+                    widget.updateGeometry()
+                total += widget.sizeHint().width() + spacing
+        return total
+
+    def fit(self) -> None:
+        width = self._tb.width()
+        chosen = 2
+        for stage in (0, 1, 2):
+            spare = _REGAIN_MARGIN if stage < self._stage else 0
+            if self._needed(stage) + spare <= width:
+                chosen = stage
+                break
+        self._stage = chosen
+        self._apply(chosen)
 
 
 def build_toolbar(
@@ -115,6 +193,7 @@ def build_toolbar(
                     else QToolButton.ToolButtonPopupMode.InstantPopup
                 )
         previous = spec
+    _LabelFitter(toolbar, specs, actions)
     return actions
 
 
