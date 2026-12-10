@@ -178,17 +178,17 @@ U9 is G2 (cards 86-88).
 |---|---|---|---|---|
 | [x] done | [74 Hotkey bindings, presets and a clash check (no Qt)](74-hotkey-bindings.md) | S | — | Modern feel (G1) |
 | [x] done | [75 ADR 0005: system hotkeys on Windows](75-adr-system-hotkeys.md) | S | — | Modern feel (G1) |
-| todo | [76 Windows system hotkeys module](76-windows-system-hotkeys.md) | M | 74, 75 | Modern feel (G1) |
+| [x] done | [76 Windows system hotkeys module](76-windows-system-hotkeys.md) | M | 74, 75 | Modern feel (G1) |
 | todo | [77 Capture and record use the saved hotkeys](77-flows-use-saved-hotkeys.md) | M | 74, 76 | Modern feel (G1) |
 | todo | [78 Shortcuts dialog: change keys, presets, clash warning](78-shortcuts-dialog.md) | M | 77 | Modern feel (G1) |
 | [x] done | [79 Report form as flat setting cards](79-report-form-cards.md) | M | — | Modern feel (U4; groundwork for U2) |
-| todo | [80 Export dialog with a page sketch](80-export-dialog.md) | M | 79 | Modern feel (U2) |
+| [x] done | [80 Export dialog with a page sketch](80-export-dialog.md) | M | 79 | Modern feel (U2) |
 | todo | [81 Export opens the Export dialog](81-export-opens-dialog.md) | S | 80 | Modern feel (U2) |
 | todo | [82 Header strip replaces the settings panel](82-header-strip.md) | M | 79, 81 | Modern feel (U2, U3) |
-| todo | [83 Step heading, growing caption and result chip](83-step-card-header.md) | M | — | Modern feel (U5, U6) |
+| [x] done | [83 Step heading, growing caption and result chip](83-step-card-header.md) | M | — | Modern feel (U5, U6) |
 | todo | [84 Result colour on the step-list rows](84-status-row-edge.md) | S | — | Modern feel (U6) |
 | todo | [85 Toolbar shows icons when labels don't fit](85-toolbar-fit.md) | S | — | Modern feel (U1) |
-| todo | [86 Quick card after each capture](86-quick-card.md) | M | — | Modern feel (G2) |
+| [x] done | [86 Quick card after each capture](86-quick-card.md) | M | — | Modern feel (G2) |
 | todo | [87 Give focus back to the app under test](87-quick-card-focus.md) | S | 86 | Modern feel (G2) |
 | [x] done | [88 Mini mode: a slim floating capture bar](88-mini-mode.md) | M | — | Modern feel (G2) |
 | todo | [89 Mica backdrop on Windows 11](89-mica-backdrop.md) | S | — | Modern feel (U7) |

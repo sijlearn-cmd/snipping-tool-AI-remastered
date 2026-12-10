@@ -460,6 +460,18 @@ A widget that does one job (the report form) can be built once and placed inside
 ## 91. A window with no parent (card 88)
 A Qt window that has a parent hides when the parent hides. The mini bar has no parent, so it stays on screen while the main window is hidden. Its saved position is checked against the connected screens, so an unplugged monitor can't strand it off-screen.
 
+## 92. Letting the operating system hold a key (card 76)
+`RegisterHotKey` tells Windows "this key combination is mine". Windows then sends only SnapDoc the key press, so the app being tested never sees it, and if another app already owns the key, Windows says so (error 1409). The calls live on one small thread with its own message loop, and tests swap in a fake `user32` object so this runs on any system.
+
+## 93. Draw from data (card 80)
+`page_sketch.sketch()` returns plain boxes in page fractions (0-1) with no Qt, so it is easy to test; the dialog only paints them. Keeping layout maths separate from painting is why the tests need no screen.
+
+## 94. Growing a text box (card 83)
+A QPlainTextEdit can wrap long text; the box counts its wrapped lines and sets its own height (1 to 3 lines), so long captions stay visible without a scroll bar.
+
+## 95. Windows that don't steal focus (card 86)
+A Qt tool window with `WA_ShowWithoutActivating` and the always-on-top flag can pop up over another program without changing which window is active. A single-shot QTimer closes it, and tests call the timer's `timeout` signal directly instead of waiting 6 seconds.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

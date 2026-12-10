@@ -10,6 +10,13 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Windows system hotkeys (module only):** new `snapdoc.hotkey_win` asks Windows to hold SnapDoc's capture keys, reports a key another app already owns with a plain message, and does nothing on other systems. It is not wired into the app yet.
+- **Export dialog with a page sketch:** a new Export dialog holds the format list, the report options and a small picture of the page that redraws as you change template, screenshots per page, cover page or watermark. Not yet wired into the Export button (card 81).
+- **Step card header:** each step now reads "Step 2 of 5" above the screenshot, the caption box grows from one to three lines (Enter finishes editing), and Pass / Fail / Blocked are filled colour chips next to it.
+- **Quick card after each capture:** a small always-on-top card appears in the screen corner with the thumbnail, a caption box, Pass, Fail, Mark up and Undo capture. It never takes focus and fades after 6 seconds unless the pointer is over it or the caption box is in use. Turn it off under ⋯ › Show quick card after capture.
+- **Tests:** removed the 300-line "consider splitting" warning from `tests/test_architecture.py`, to match the docs
+  (the guideline was dropped there earlier). The 1000-line limit (Pylint's default) still fails the test.
+- **Process:** card PRs are merged as soon as every check is green and there are no conflicts (CLAUDE.md).
 - **Hotkey bindings (logic only):** capture keys are now data in `snapdoc/hotkeys.py`, with three presets (F-keys, Print Screen, Ctrl+Shift+digits), a duplicate-key check and plain warnings for keys Windows or browsers already use. The GUI will use it in later cards.
 - **Hotkey decision (ADR 0005):** on Windows, capture hotkeys will use the system hotkey API (`RegisterHotKey`), so keys stop reaching the app under test and clashes with other apps are reported; macOS/Linux keep pynput.
 - **Report form as flat cards:** the report settings now live in a reusable `ReportForm` widget, drawn as flat cards with one border each; the settings panel uses it, and the Export dialog can reuse it next.
