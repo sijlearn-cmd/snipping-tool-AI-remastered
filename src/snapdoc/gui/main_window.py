@@ -26,7 +26,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QMainWindow, QSpinBox, QS
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
-from snapdoc.gui import icons, redaction_wiring, theme
+from snapdoc.gui import icons, quick_card, redaction_wiring, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import (
@@ -145,6 +145,7 @@ class MainWindow(QMainWindow):
         self.capture_flow = CaptureFlow(self, self.delay.value, self.monitor.currentData, self.qs)
         self.step_flow = StepFlow(self)
         self.capture_flow.captured.connect(self.step_flow.on_captured)
+        quick_card.connect(self)  # after on_captured, so the new step exists
         self.capture_flow.status.connect(self._status)
         self.recorder_flow = RecorderFlow(self)
         self.recorder_flow.status.connect(self._status)
@@ -272,6 +273,11 @@ class MainWindow(QMainWindow):
         item.triggered.connect(lambda open_: panel.set_collapsed(not open_))
         panel.collapsedChanged.connect(lambda collapsed: item.setChecked(not collapsed))
         self.report_settings_item = item
+        qc = self.actions["more"].menu().addAction("Show quick card after capture")
+        qc.setCheckable(True)
+        qc.setChecked(quick_card.enabled(self.qs))
+        qc.toggled.connect(lambda on: self.qs.setValue(quick_card.SETTING_KEY, on))
+        self.quick_card_item = qc
 
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]

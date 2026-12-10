@@ -16,19 +16,13 @@ from snapdoc.gui.markup_bar import MarkupBar, typing_in_text_field
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.gui.redaction_flow import RedactionFlow
+from snapdoc.gui.step_header import StepHeader
 from snapdoc.gui.theme import set_role
 from snapdoc.gui.tools import SelectTool, Style, TextRequest, Tool, default_tools
 from snapdoc.imaging.annotations import Annotation, Highlight, next_badge_number
 from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
 from snapdoc.model import STEP_NOTE_KEYS, Step
-
-# Pass / Fail / Blocked buttons: status -> (label, tooltip, shortcut or "").
-STATUS_BUTTONS = {
-    "pass": ("✓ Pass", "This step passed (Ctrl+Shift+P)", "Ctrl+Shift+P"),
-    "fail": ("✕ Fail", "This step failed (Ctrl+Shift+F)", "Ctrl+Shift+F"),
-    "blocked": ("– Blocked", "Could not be tested", ""),
-}
 
 
 def _with_crop_frame(img, crop: Crop):
@@ -98,6 +92,13 @@ class StepEditor(QWidget):
         cb.highlightPicked.connect(lambda c: self._restyle_selected(color=c, highlight=True))
         cb.widthPicked.connect(lambda w: self._restyle_selected(width=w))
 
+        self.header = StepHeader()  # "Step N of M", caption and result chips sit above the preview
+        self.header.captionEdited.connect(self.captionEdited)
+        self.header.statusChanged.connect(self.statusChanged)
+        self.caption = self.header.caption
+        self.status_buttons = self.header.chips
+        lay.addWidget(self.header)
+
         self.preview = Preview()
         self.preview.annotationCreated.connect(self._on_mark)
         self.preview.annotationMoved.connect(self.annotationMoved)
@@ -116,10 +117,6 @@ class StepEditor(QWidget):
         self.info = QLabel("")
         set_role(self.info, "caption")
         lay.addLayout(self._zoom_bar())
-        self.caption = QLineEdit()
-        self.caption.setPlaceholderText("Caption for this step, e.g. “Click Add to Cart”")
-        self.caption.textEdited.connect(self.captionEdited.emit)
-        lay.addWidget(self.caption)
         lay.addLayout(self._result_bar())
         self.set_step(None)
 
@@ -182,20 +179,8 @@ class StepEditor(QWidget):
         return bar
 
     def _result_bar(self) -> QHBoxLayout:
-        """Result: [Pass] [Fail] [Blocked]   Expected [....]   Actual [....]"""
+        """Expected [....]   Actual [....] (the Pass / Fail / Blocked chips live in the header)"""
         bar = QHBoxLayout()
-        bar.addWidget(QLabel("Result:"))
-        self.status_buttons: dict[str, QPushButton] = {}
-        for status, (label, tip, key) in STATUS_BUTTONS.items():
-            b = QPushButton(label)
-            b.setCheckable(True)
-            b.setProperty("status", status)
-            b.setToolTip(tip)
-            b.clicked.connect(lambda _on, st=status: self._on_status_clicked(st))
-            bar.addWidget(b)
-            self.status_buttons[status] = b
-            if key:
-                QShortcut(QKeySequence(key), self, activated=b.click)
         self.notes: dict[str, QLineEdit] = {}
         for key in STEP_NOTE_KEYS:
             e = QLineEdit()
@@ -204,16 +189,6 @@ class StepEditor(QWidget):
             bar.addWidget(e, 1)
             self.notes[key] = e
         return bar
-
-    def _on_status_clicked(self, status: str) -> None:
-        """Clicking the lit button again clears the status; otherwise only one button stays lit."""
-        new = status if self.status_buttons[status].isChecked() else ""
-        self._show_status(new)
-        self.statusChanged.emit(new)
-
-    def _show_status(self, status: str) -> None:
-        for st, b in self.status_buttons.items():
-            b.setChecked(st == status)
 
     def _select_tool(self, tool: Tool | None) -> None:
         self.preview.set_tool(tool)
@@ -256,7 +231,6 @@ class StepEditor(QWidget):
         self.step = step
         enabled = step is not None
         widgets = (
-            self.caption,
             self.clear_btn,
             self.undo_btn,
             self.redo_btn,
@@ -264,21 +238,26 @@ class StepEditor(QWidget):
             self.clear_btn,
             self.reset_crop_btn,
             *self.notes.values(),
-            *self.status_buttons.values(),
         )
         for w in (*widgets, *self.tool_buttons.values(), *self.zoom_buttons.values()):
             w.setEnabled(enabled)
-        self._show_status(step.extra.get("status", "") if step else "")
+        self.header.set_editable(enabled)
+        self.header.set_status(step.extra.get("status", "") if step else "")
         for key, e in self.notes.items():
             e.setText(step.extra.get(key, "") if step else "")
         if step is None:
             self.preview.set_pixmap(None)
-            self.caption.clear()
+            self.header.set_caption("")
+            self.header.set_position(None, 0)
             self.info.setText("")
             return
-        self.caption.setText(step.caption)
+        self.header.set_caption(step.caption)
         self.refresh()
         self.preview.fit()  # a new step always starts at Fit
+
+    def set_position(self, index: int | None, total: int) -> None:
+        """Tell the heading which step this is ("Step 2 of 5"); index is 0-based."""
+        self.header.set_position(index, total)
 
     def refresh(self) -> None:
         """Redraw the current step, including its annotations."""

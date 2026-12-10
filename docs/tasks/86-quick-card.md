@@ -13,13 +13,13 @@ size: M
 New `src/snapdoc/gui/quick_card.py`: `QuickCard(QWidget)`, a frameless, always-on-top tool window (`Qt.Tool | FramelessWindowHint | WindowStaysOnTopHint`, `WA_ShowWithoutActivating`) in the bottom-right of the screen the capture came from. It shows the thumbnail, the caption box pre-filled with the step's caption (already suggested by `captioning`), **✓ Pass**, **✕ Fail**, **Mark up** (raises SnapDoc on that step) and **Undo capture** (removes the step). It fades after 6 s unless the pointer is over it or the caption has focus. All edits go through `Document` (`set_caption`, `set_status`, `remove`) and autosave. A `connect(window)` function wires it to new steps from `CaptureFlow.captured` (not from imports or the recorder); one line in `main_window.py` calls it, plus a checkable **⋯ › Show quick card after capture** (QSettings `capture/quick_card`, default on).
 
 ## Acceptance criteria
-- [ ] Given a hotkey capture, then the quick card appears without taking focus (the active window doesn't change) and shows the new step's thumbnail and caption.
-- [ ] Given the card, when the tester types "Login fails" and clicks Fail, then the step has that caption and status Fail, the session autosaves, and the card closes.
-- [ ] Given **Undo capture**, then the step is removed and the card closes.
-- [ ] Given **Mark up**, then the main window comes to the front with that step selected.
-- [ ] Given no interaction, then the card closes after 6 s (timer driven in the test); given the pointer over it, it stays.
-- [ ] Given the setting turned off, then no card appears after a capture.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a hotkey capture, then the quick card appears without taking focus (the active window doesn't change) and shows the new step's thumbnail and caption.
+- [x] Given the card, when the tester types "Login fails" and clicks Fail, then the step has that caption and status Fail, the session autosaves, and the card closes.
+- [x] Given **Undo capture**, then the step is removed and the card closes.
+- [x] Given **Mark up**, then the main window comes to the front with that step selected.
+- [x] Given no interaction, then the card closes after 6 s (timer driven in the test); given the pointer over it, it stays.
+- [x] Given the setting turned off, then no card appears after a capture.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
