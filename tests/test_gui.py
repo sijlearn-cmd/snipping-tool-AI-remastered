@@ -18,7 +18,19 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox, QToolBar, QWidget
 
 from snapdoc import capture, session
 from snapdoc.geometry import MonitorInfo
+from snapdoc.gui import export_dialog
 from snapdoc.gui import main_window as mw
+
+
+@pytest.fixture(autouse=True)
+def _export_dialog_accepts(monkeypatch):
+    """Export opens a modal dialog first (card 81); answer OK at once so tests don't hang."""
+
+    def fake_exec(self):
+        self.accept()
+        return 1
+
+    monkeypatch.setattr(export_dialog.ExportDialog, "exec", fake_exec)
 
 
 @pytest.fixture
