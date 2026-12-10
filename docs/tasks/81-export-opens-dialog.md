@@ -14,12 +14,12 @@ size: S
 `_show_document`, which cancels the pending autosave), so the side panel and watermark stay in sync until card 82 removes the panel. The chosen format is remembered with `remember_format`.
 
 ## Acceptance criteria
-- [ ] Given 2 steps, when the tester clicks Export, then the Export dialog opens with the last format selected; OK then shows the save dialog.
-- [ ] Given the tester ticks Watermark in the dialog and exports, then the file has the watermark and the side panel's Watermark box is ticked too.
-- [ ] Given Cancel in the Export dialog, then no save dialog opens and nothing changes.
-- [ ] Given the "re-export at Standard" button after a big export, then no Export dialog opens (the path is known).
-- [ ] Given no steps, then the "Capture at least one screenshot first" message shows and no dialog opens.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given 2 steps, when the tester clicks Export, then the Export dialog opens with the last format selected; OK then shows the save dialog.
+- [x] Given the tester ticks Watermark in the dialog and exports, then the file has the watermark and the side panel's Watermark box is ticked too.
+- [x] Given Cancel in the Export dialog, then no save dialog opens and nothing changes.
+- [x] Given the "re-export at Standard" button after a big export, then no Export dialog opens (the path is known).
+- [x] Given no steps, then the "Capture at least one screenshot first" message shows and no dialog opens.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

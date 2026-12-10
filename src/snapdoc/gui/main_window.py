@@ -33,7 +33,6 @@ from snapdoc.gui.export_flow import (
     FORMAT_LABELS,
     SizeNotice,
     last_format,
-    remember_format,
     run_export,
     size_message,
 )
@@ -399,11 +398,25 @@ class MainWindow(QMainWindow):
     # ---------- export (see export_flow.py) ----------
     def export(self, kind: str):
         template = self.templates.get(self.doc.settings.template, templates.STANDARD)
-        path = run_export(self, self.doc, kind, template, self.qs, self.base_dir)
+        path = run_export(
+            self,
+            self.doc,
+            kind,
+            template,
+            self.qs,
+            self.base_dir,
+            templates=self.templates,
+            on_settings_changed=self._after_export_dialog,
+        )
         if path:
-            remember_format(self.qs, kind)
+            kind = last_format(self.qs)  # run_export remembers the format picked in the dialog
             self._update_export_label()
             self._show_export_size(kind, path)
+
+    def _after_export_dialog(self) -> None:
+        """The Export dialog changed doc.settings: bring the side panel and watermark along."""
+        self.settings_panel.set_settings(self.doc.settings)
+        self._on_settings_changed()
 
     def _show_export_size(self, kind: str, path: str) -> None:
         quality = self.doc.settings.image_quality
