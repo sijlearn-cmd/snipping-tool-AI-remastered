@@ -13,13 +13,13 @@ size: M
 New `src/snapdoc/gui/step_header.py`: `StepHeader(QWidget)` with a "Step N of M" heading (`set_role(…, "title")` or the nearest type role), a caption `QPlainTextEdit` that grows from 1 to 3 lines then scrolls (Enter finishes editing; no new lines, so exports don't change), and a result chip group (Pass / Fail / Blocked; the lit one filled in the theme's `success` / `danger` / `warning`; click again to clear). It keeps the editor's signals (`captionEdited`, `statusChanged`) and the existing status shortcuts. `StepEditor` puts it **above** the preview and drops its own caption line and status buttons; Expected/Actual stay in the result bar.
 
 ## Acceptance criteria
-- [ ] Given step 2 of 5, then the heading reads "Step 2 of 5" above the screenshot.
-- [ ] Given a 200-character caption, then the box shows 3 lines without a horizontal scroll; given a short caption, it is one line high.
-- [ ] Given the caption box has focus, when Enter is pressed, then no new line is added and `captionEdited` has fired with the text.
-- [ ] Given the tester clicks Fail, then the Fail chip fills with the `danger` colour and `statusChanged("fail")` fires; clicking it again clears the status.
-- [ ] Given a theme switch, then the chips repaint with the new tokens (colour-guard test green).
-- [ ] Given `step_editor.py`, then the existing editor tests stay green.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given step 2 of 5, then the heading reads "Step 2 of 5" above the screenshot.
+- [x] Given a 200-character caption, then the box shows 3 lines without a horizontal scroll; given a short caption, it is one line high.
+- [x] Given the caption box has focus, when Enter is pressed, then no new line is added and `captionEdited` has fired with the text.
+- [x] Given the tester clicks Fail, then the Fail chip fills with the `danger` colour and `statusChanged("fail")` fires; clicking it again clears the status.
+- [x] Given a theme switch, then the chips repaint with the new tokens (colour-guard test green).
+- [x] Given `step_editor.py`, then the existing editor tests stay green.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

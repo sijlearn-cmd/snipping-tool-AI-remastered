@@ -76,6 +76,7 @@ class StepFlow:
         w = self.w
         w.steps_panel.set_steps(w.doc.steps, current or w.steps_panel.current_id())
         w.update_title()
+        self.show_position(w.steps_panel.current_id())
 
     def _changed(self, save_now: bool = True) -> None:
         """After an edit: update the list labels, then save now or after a short pause."""
@@ -238,6 +239,12 @@ class StepFlow:
     # ---------- editing the selected step ----------
     def on_current_changed(self, sid: str | None) -> None:
         self.w.editor.set_step(self.w.doc.get(sid) if sid else None)
+        self.show_position(sid)
+
+    def show_position(self, sid: str | None) -> None:
+        """Keep the editor's "Step N of M" heading in step with the list."""
+        doc = self.w.doc
+        self.w.editor.set_position(doc.index(sid) if sid else None, len(doc.steps))
 
     def on_caption_edited(self, text: str) -> None:
         if step := self.current_step():
