@@ -54,5 +54,5 @@ patched together. Four questions need one answer up front:
 - Neutral: the drawn icons will never be as refined as a professional set. If the owner's hands-on test
   says they look weak, a later ADR can switch to bundled Fluent SVGs; the `icons.icon(name, colour)` API
   stays the same, so only `icons.py` / `tool_icons.py` would change.
-- Not now: following the Windows accent colour, Mica backgrounds, a customisable toolbar, Quick Styles
+- Not now: following the Windows accent colour, Mica backgrounds (added by card 89), a customisable toolbar, Quick Styles
   (UI_SPEC §9).
