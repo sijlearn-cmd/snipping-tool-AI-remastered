@@ -29,3 +29,9 @@ def test_zoom_buttons_are_flat(editor):
 def test_short_placeholders(editor):
     assert editor.notes["expected"].placeholderText() == "Expected result"
     assert editor.notes["actual"].placeholderText() == "Actual result"
+
+
+def test_header_above_preview(editor):
+    assert editor.header.geometry().bottom() <= editor.preview.geometry().top()
+    editor.set_position(1, 5)
+    assert editor.header.heading_text() == "Step 2 of 5"
