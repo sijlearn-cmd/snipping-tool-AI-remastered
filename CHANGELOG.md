@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Capture and record use your saved keys:** the capture keys and the record key now come from the saved hotkey choice (defaults stay F9, F10, Shift+F10, F11 and F8). The status bar and the "capture a region first" and "Press … to stop" messages name the keys you actually use.
+- **Export opens the Export dialog:** clicking Export (or choosing a format) now shows the Export dialog first, with the last format selected. Press OK to see the save dialog; Cancel changes nothing. Options you change there (such as Watermark) update the side panel too. "Re-export at Standard" skips the dialog.
+- **Result colour on step rows:** each step in the list now has a 3 px coloured bar on its left edge (green Pass, red Fail, amber Blocked); rows with no result have none. The dot stays, and each row now has screen-reader text that names the result.
+- **Focus goes back to your app:** after you click Pass, Fail, press Enter in the caption or click Undo on the quick card, the window you were testing in comes back to the front, so your next key press goes there. (Windows only.)
 - **Windows system hotkeys (module only):** new `snapdoc.hotkey_win` asks Windows to hold SnapDoc's capture keys, reports a key another app already owns with a plain message, and does nothing on other systems. It is not wired into the app yet.
 - **Export dialog with a page sketch:** a new Export dialog holds the format list, the report options and a small picture of the page that redraws as you change template, screenshots per page, cover page or watermark. Not yet wired into the Export button (card 81).
 - **Step card header:** each step now reads "Step 2 of 5" above the screenshot, the caption box grows from one to three lines (Enter finishes editing), and Pass / Fail / Blocked are filled colour chips next to it.

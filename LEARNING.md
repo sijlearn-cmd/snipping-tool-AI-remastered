@@ -472,6 +472,18 @@ A QPlainTextEdit can wrap long text; the box counts its wrapped lines and sets i
 ## 95. Windows that don't steal focus (card 86)
 A Qt tool window with `WA_ShowWithoutActivating` and the always-on-top flag can pop up over another program without changing which window is active. A single-shot QTimer closes it, and tests call the timer's `timeout` signal directly instead of waiting 6 seconds.
 
+## 96. One place for a setting (card 77)
+The capture and record code used to hard-code its keys. Now both read the saved choice, so changing a key in one place changes it everywhere. If Windows refuses a new key, the old key keeps working, because the code puts the refused action back on its old key.
+
+## 97. Passing a callback (card 81)
+`run_export` doesn't know about the main window, so the window hands it a function (`on_settings_changed`). The export code calls it when the dialog changed the settings, and the window refreshes its own panel. This keeps the export code free of window details.
+
+## 98. Paint at draw time, not at build time (card 84)
+The edge is drawn in the row's `paint` method and reads the theme colour then, so a theme switch shows on the next repaint with no rebuild. The colour is never the only signal: the dot and the "Result: Fail" text carry the meaning too.
+
+## 99. Giving focus back (card 87)
+Windows gives every window a number called a handle. The card notes the front window's handle before it appears, and asks Windows to bring that handle forward when you finish. The Windows calls are passed in as an object, so tests can use a fake one on Linux.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
