@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox, QToolBar, QToolButton, Q
 
 from snapdoc import capture
 from snapdoc.geometry import MonitorInfo
-from snapdoc.gui import export_flow
+from snapdoc.gui import export_dialog, export_flow
 from snapdoc.gui import main_window as mw
 
 
@@ -25,6 +25,25 @@ def _make_window(qtbot, tmp_path, qs, monkeypatch):
     qtbot.addWidget(w)
     w.show()
     return w
+
+
+@pytest.fixture(autouse=True)
+def dialog(monkeypatch):
+    """Stand-in for the Export dialog: OK straight away, and note that it opened (tests set `.cancel`)."""
+    state = {"opened": 0, "cancel": False, "tweak": None}
+
+    def fake_exec(self):
+        state["opened"] += 1
+        if state["cancel"]:
+            self.reject()
+            return 0
+        if state["tweak"]:
+            state["tweak"](self)
+        self.accept()
+        return 1
+
+    monkeypatch.setattr(export_dialog.ExportDialog, "exec", fake_exec)
+    return state
 
 
 @pytest.fixture
@@ -206,3 +225,62 @@ def test_cancelled_export_shows_nothing(window, monkeypatch):
     window.export("pdf")
     assert not window.statusBar().currentMessage().startswith("Exported")
     assert not _notice(window).isVisible()
+
+
+# ---------- card 81: Export opens the Export dialog first ----------
+def test_export_shows_dialog_first(window, qs, save_to, dialog):
+    _with_step(window)
+    _with_step(window)
+    qs.setValue("export/last_format", "pdf")
+    seen = []
+    orig = export_dialog.ExportDialog.__init__
+
+    def spy(self, settings, templates, kind="docx", parent=None):
+        seen.append(kind)
+        orig(self, settings, templates, kind, parent)
+
+    export_dialog.ExportDialog.__init__ = spy
+    try:
+        window.actions["export"].trigger()
+    finally:
+        export_dialog.ExportDialog.__init__ = orig
+    assert dialog["opened"] == 1
+    assert seen == ["pdf"]
+    assert save_to == ["Export PDF"]
+
+
+def test_dialog_changes_sync_panel(window, save_to, dialog):
+    _with_step(window)
+    assert not window.settings_panel.f_wm_on.isChecked()
+    dialog["tweak"] = lambda d: d.form.f_wm_on.setChecked(True)
+    window.export("pdf")
+    assert window.doc.settings.watermark_on
+    assert window.settings_panel.f_wm_on.isChecked()
+    assert save_to == ["Export PDF"]
+
+
+def test_cancel_dialog_no_save(window, qs, save_to, dialog):
+    _with_step(window)
+    dialog["cancel"] = True
+    dialog["tweak"] = lambda d: d.form.f_wm_on.setChecked(True)
+    window.export("pdf")
+    assert save_to == []
+    assert not window.doc.settings.watermark_on
+    assert qs.value("export/last_format") is None
+
+
+def test_reexport_skips_dialog(window, save_to, dialog, monkeypatch, tmp_path):
+    _with_step(window)
+    _big(monkeypatch, tmp_path)
+    window.settings_panel.set_image_quality("high")
+    window.export("pdf")
+    opened = dialog["opened"]
+    _big(monkeypatch, tmp_path, size=10)
+    window._reexport_at_standard()
+    assert dialog["opened"] == opened
+
+
+def test_no_steps_no_dialog(window, save_to, dialog):
+    window.export("pdf")
+    assert dialog["opened"] == 0
+    assert save_to == []
