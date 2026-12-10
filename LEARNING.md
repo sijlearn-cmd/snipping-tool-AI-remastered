@@ -460,6 +460,48 @@ A widget that does one job (the report form) can be built once and placed inside
 ## 91. A window with no parent (card 88)
 A Qt window that has a parent hides when the parent hides. The mini bar has no parent, so it stays on screen while the main window is hidden. Its saved position is checked against the connected screens, so an unplugged monitor can't strand it off-screen.
 
+## 92. Letting the operating system hold a key (card 76)
+`RegisterHotKey` tells Windows "this key combination is mine". Windows then sends only SnapDoc the key press, so the app being tested never sees it, and if another app already owns the key, Windows says so (error 1409). The calls live on one small thread with its own message loop, and tests swap in a fake `user32` object so this runs on any system.
+
+## 93. Draw from data (card 80)
+`page_sketch.sketch()` returns plain boxes in page fractions (0-1) with no Qt, so it is easy to test; the dialog only paints them. Keeping layout maths separate from painting is why the tests need no screen.
+
+## 94. Growing a text box (card 83)
+A QPlainTextEdit can wrap long text; the box counts its wrapped lines and sets its own height (1 to 3 lines), so long captions stay visible without a scroll bar.
+
+## 95. Windows that don't steal focus (card 86)
+A Qt tool window with `WA_ShowWithoutActivating` and the always-on-top flag can pop up over another program without changing which window is active. A single-shot QTimer closes it, and tests call the timer's `timeout` signal directly instead of waiting 6 seconds.
+
+## 96. One place for a setting (card 77)
+The capture and record code used to hard-code its keys. Now both read the saved choice, so changing a key in one place changes it everywhere. If Windows refuses a new key, the old key keeps working, because the code puts the refused action back on its old key.
+
+## 97. Passing a callback (card 81)
+`run_export` doesn't know about the main window, so the window hands it a function (`on_settings_changed`). The export code calls it when the dialog changed the settings, and the window refreshes its own panel. This keeps the export code free of window details.
+
+## 98. Paint at draw time, not at build time (card 84)
+The edge is drawn in the row's `paint` method and reads the theme colour then, so a theme switch shows on the next repaint with no rebuild. The colour is never the only signal: the dot and the "Result: Fail" text carry the meaning too.
+
+## 99. Giving focus back (card 87)
+Windows gives every window a number called a handle. The card notes the front window's handle before it appears, and asks Windows to bring that handle forward when you finish. The Windows calls are passed in as an object, so tests can use a fake one on Linux.
+
+## 100. Warning vs error (card 78)
+A warning tells the tester a key has another meaning (Shift+F10 opens a context menu) but lets them go on; an error (two actions on one key) stops Save. Keeping the two apart stops a form from nagging about things that still work.
+
+## 101. Event filters (card 85)
+An event filter is a small object that watches another widget's events, here its resize, without changing the widget's class. The toolbar uses one to measure how wide its buttons need to be and switch between icon-and-label and icon-only.
+
+## 102. Asking the OS for a look (card 89)
+Windows' compositor (DWM) can draw a window's background. We ask it through one API call; if it refuses, we change nothing, so the app never ends up half-styled.
+
+## 103. Remembering "seen it" (card 90)
+A first-run hint is just a yes/no flag in QSettings (`ui/first_run_done`). The widget reads it when it is built and writes it when the button is clicked, so a restart keeps the choice.
+
+## 104. One widget, several homes (card 82)
+`ReportForm` holds the fields and the read/write logic once. The header strip moves three of its fields into one row, and the Export dialog shows the rest, so no settings logic is copied.
+
+## 105. Docs follow the code (card 91)
+A guide is only useful if every file name and key in it exists today. This card checked each recipe's file names and each shortcut against the code on main, and removed "coming soon" notes that the code had already made true.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

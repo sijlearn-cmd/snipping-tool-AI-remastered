@@ -178,22 +178,22 @@ U9 is G2 (cards 86-88).
 |---|---|---|---|---|
 | [x] done | [74 Hotkey bindings, presets and a clash check (no Qt)](74-hotkey-bindings.md) | S | — | Modern feel (G1) |
 | [x] done | [75 ADR 0005: system hotkeys on Windows](75-adr-system-hotkeys.md) | S | — | Modern feel (G1) |
-| todo | [76 Windows system hotkeys module](76-windows-system-hotkeys.md) | M | 74, 75 | Modern feel (G1) |
-| todo | [77 Capture and record use the saved hotkeys](77-flows-use-saved-hotkeys.md) | M | 74, 76 | Modern feel (G1) |
-| todo | [78 Shortcuts dialog: change keys, presets, clash warning](78-shortcuts-dialog.md) | M | 77 | Modern feel (G1) |
+| [x] done | [76 Windows system hotkeys module](76-windows-system-hotkeys.md) | M | 74, 75 | Modern feel (G1) |
+| [x] done | [77 Capture and record use the saved hotkeys](77-flows-use-saved-hotkeys.md) | M | 74, 76 | Modern feel (G1) |
+| [x] done | [78 Shortcuts dialog: change keys, presets, clash warning](78-shortcuts-dialog.md) | M | 77 | Modern feel (G1) |
 | [x] done | [79 Report form as flat setting cards](79-report-form-cards.md) | M | — | Modern feel (U4; groundwork for U2) |
-| todo | [80 Export dialog with a page sketch](80-export-dialog.md) | M | 79 | Modern feel (U2) |
-| todo | [81 Export opens the Export dialog](81-export-opens-dialog.md) | S | 80 | Modern feel (U2) |
-| todo | [82 Header strip replaces the settings panel](82-header-strip.md) | M | 79, 81 | Modern feel (U2, U3) |
-| todo | [83 Step heading, growing caption and result chip](83-step-card-header.md) | M | — | Modern feel (U5, U6) |
-| todo | [84 Result colour on the step-list rows](84-status-row-edge.md) | S | — | Modern feel (U6) |
-| todo | [85 Toolbar shows icons when labels don't fit](85-toolbar-fit.md) | S | — | Modern feel (U1) |
-| todo | [86 Quick card after each capture](86-quick-card.md) | M | — | Modern feel (G2) |
-| todo | [87 Give focus back to the app under test](87-quick-card-focus.md) | S | 86 | Modern feel (G2) |
+| [x] done | [80 Export dialog with a page sketch](80-export-dialog.md) | M | 79 | Modern feel (U2) |
+| [x] done | [81 Export opens the Export dialog](81-export-opens-dialog.md) | S | 80 | Modern feel (U2) |
+| [x] done | [82 Header strip replaces the settings panel](82-header-strip.md) | M | 79, 81 | Modern feel (U2, U3) |
+| [x] done | [83 Step heading, growing caption and result chip](83-step-card-header.md) | M | — | Modern feel (U5, U6) |
+| [x] done | [84 Result colour on the step-list rows](84-status-row-edge.md) | S | — | Modern feel (U6) |
+| [x] done | [85 Toolbar shows icons when labels don't fit](85-toolbar-fit.md) | S | — | Modern feel (U1) |
+| [x] done | [86 Quick card after each capture](86-quick-card.md) | M | — | Modern feel (G2) |
+| [x] done | [87 Give focus back to the app under test](87-quick-card-focus.md) | S | 86 | Modern feel (G2) |
 | [x] done | [88 Mini mode: a slim floating capture bar](88-mini-mode.md) | M | — | Modern feel (G2) |
-| todo | [89 Mica backdrop on Windows 11](89-mica-backdrop.md) | S | — | Modern feel (U7) |
-| todo | [90 First-run tips strip](90-first-run-tips.md) | S | 83, 74 | Modern feel (U8) |
-| todo | [91 Docs for Round 10 (modern feel)](91-modern-feel-docs.md) | S | 74-90 | Modern feel (all of Round 10) |
+| [x] done | [89 Mica backdrop on Windows 11](89-mica-backdrop.md) | S | — | Modern feel (U7) |
+| [x] done | [90 First-run tips strip](90-first-run-tips.md) | S | 83, 74 | Modern feel (U8) |
+| [x] done | [91 Docs for Round 10 (modern feel)](91-modern-feel-docs.md) | S | 74-90 | Modern feel (all of Round 10) |
 
 Why this order: 74 (hotkey table, pure logic) and 75 (ADR: how Windows holds the keys) come first because three hotkey cards
 build on them; 76 follows the ADR, 77 moves both capture flows onto the saved keys, and 78 gives testers the Shortcuts dialog last.

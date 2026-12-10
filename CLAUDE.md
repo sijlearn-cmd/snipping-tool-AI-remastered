@@ -100,7 +100,7 @@ Gotchas:
 - Coaching: on
 - Board: docs/tasks/README.md
 - Playbook pin: none
-- Orchestrator may merge: yes, card PRs one at a time, only when every check is green (including the Windows build) and there are no conflicts; otherwise stop and ask
+- Orchestrator may merge: yes, card PRs one at a time, as soon as every check is green (including the Windows build) and there are no conflicts; otherwise stop and ask
 
 ## Session rules (follow in every session)
 - One task per session. **If the task is a card in `docs/tasks/`, work from that one card and read
@@ -118,8 +118,9 @@ Gotchas:
   `changes/README.md`): its CHANGELOG line and any new concept for LEARNING.md. Do not edit CHANGELOG.md,
   LEARNING.md, ROADMAP.md or the board: the manager session ticks them after merging and runs
   `python scripts/fold_changes.py` after a round. Add anything new about the project to this file (briefly).
-- Merging: the owner allows a manager session to merge card PRs one at a time (merge train) when every
-  check is green, including the Windows build, and there are no conflicts; it stops and asks on anything else.
+- Merging: the owner allows a manager session to merge card PRs one at a time (merge train) as soon as every
+  check is green, including the Windows build, and there are no conflicts (no extra merge-main-and-re-run step);
+  it stops and asks on anything else.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me
   exactly what's blocked instead of working around it.
 - Roles live in `.claude/agents/` (developer, qa). Label advice as an industry standard (with source),

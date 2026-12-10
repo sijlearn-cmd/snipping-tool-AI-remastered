@@ -16,11 +16,11 @@ size: S
 - Remove any *(coming soon)* note that Round 10 made true.
 
 ## Acceptance criteria
-- [ ] Given USER_GUIDE.md, then every Round 10 feature has a short how-to and no text mentions the old Report settings panel.
-- [ ] Given ARCHITECTURE.md, then the "Add a report setting" recipe names only files that exist, and an "Add a hotkey action" recipe exists.
-- [ ] Given UI_SPEC.md, then it no longer says Mica is out of scope.
-- [ ] Given `grep -rn settings_panel docs/ CLAUDE.md`, then nothing is found.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given USER_GUIDE.md, then every Round 10 feature has a short how-to and no text mentions the old Report settings panel.
+- [x] Given ARCHITECTURE.md, then the "Add a report setting" recipe names only files that exist, and an "Add a hotkey action" recipe exists.
+- [x] Given UI_SPEC.md, then it no longer says Mica is out of scope.
+- [x] Given `grep -rn settings_panel docs/ CLAUDE.md`, then nothing is found.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

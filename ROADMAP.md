@@ -85,7 +85,7 @@ Research, ranked gaps and the owner's answers: [docs/SHAREX_GAP_ANALYSIS.md](doc
   *Task cards:* Cards [63](docs/tasks/63-adr-local-ocr.md)-[72](docs/tasks/72-privacy-docs.md) (Round 9).
   *Why:* evidence goes to people who must not see customer data or secrets; Snagit and Snipping Tool now find them
   automatically. SnapDoc does it on the PC, proposes, and lets the tester decide.
-- [ ] **Modern feel: custom hotkeys, post-capture quick bar and mini mode, settings moved into Export, layout fixes** (L)
+- [x] **Modern feel: custom hotkeys, post-capture quick bar and mini mode, settings moved into Export, layout fixes** (L)
   *Why:* the window still looks like a form; F-keys also trigger the app under test. Gap analysis G1, G2, U1-U8.
 - [ ] **Smarter capture: click captions from UI Automation, magnifier, snap to window or control, mouse pointer** (L)
   *Why:* recorder captions are weaker than the retired Steps Recorder's. Gap analysis G3, G5.
