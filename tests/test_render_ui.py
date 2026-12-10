@@ -11,7 +11,7 @@ from PIL import Image
 from PySide6.QtCore import QSettings
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "render_ui.py"
-NAMES = [f"{n}-{t}.png" for t in ("light", "dark") for n in ("main", "settings-collapsed", "colour-popover")]
+NAMES = [f"{n}-{t}.png" for t in ("light", "dark") for n in ("main", "colour-popover")]
 
 
 @pytest.fixture(scope="module")

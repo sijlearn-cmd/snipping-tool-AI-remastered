@@ -3,26 +3,25 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QMenu
 
-from snapdoc.export import templates
 from snapdoc.export.image_quality import QUALITIES
 from snapdoc.gui.quality_menu import QualityMenu, format_size
-from snapdoc.gui.settings_panel import SettingsPanel
 from snapdoc.model import ReportSettings, Step
 
 
 @pytest.fixture
 def setup(qtbot, tmp_path):
-    panel = SettingsPanel(templates.available(None), QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat))
-    qtbot.addWidget(panel)
-    panel.set_settings(ReportSettings(image_quality="high"))
+    doc_settings = ReportSettings(image_quality="high")
+
+    def set_quality(qid):
+        doc_settings.image_quality = qid
+
     steps: list[Step] = []
     parent = QMenu()
     qtbot.addWidget(parent)
-    qm = QualityMenu(parent, lambda: steps, panel)
-    return qm, panel, steps, tmp_path
+    qm = QualityMenu(parent, lambda: steps, lambda: doc_settings.image_quality, set_quality)
+    return qm, doc_settings, steps, tmp_path
 
 
 def _add_steps(steps, make_png, n=2):
@@ -31,24 +30,23 @@ def _add_steps(steps, make_png, n=2):
 
 
 def test_submenu_has_four_exclusive_choices(setup):
-    qm, _panel, _steps, _ = setup
+    qm, _s, _steps, _ = setup
     qm.refresh()
     assert list(qm.actions) == list(QUALITIES)
     assert all(a.isCheckable() for a in qm.actions.values())
     assert [a.isChecked() for a in qm.actions.values()] == [qid == "high" for qid in QUALITIES]
 
 
-def test_pick_updates_settings_and_panel(setup):
-    qm, panel, _steps, _ = setup
+def test_sets_quality_on_document(setup):
+    qm, doc_settings, _steps, _ = setup
     qm.actions["compact"].trigger()
-    assert panel.settings.image_quality == "compact"
-    assert panel.f_quality.currentData() == "compact"
+    assert doc_settings.image_quality == "compact"
     qm.refresh()
     assert qm.actions["compact"].isChecked() and not qm.actions["high"].isChecked()
 
 
 def test_estimates_shown_when_steps_exist(setup, make_png):
-    qm, _panel, steps, _ = setup
+    qm, _s, steps, _ = setup
     _add_steps(steps, make_png)
     qm.refresh()
     assert "≈" in qm.actions["standard"].text()

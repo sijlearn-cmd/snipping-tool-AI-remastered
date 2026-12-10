@@ -25,7 +25,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Front window title + rectangle (Windows ctypes, None elsewhere) | `src/snapdoc/window_info.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
-| Step list / preview + markup tools / settings form | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/settings_panel.py` |
+| Step list / preview + markup tools / header strip (Test case ID, Tester, Environment; the rest is in the Export dialog) | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/report_header.py` |
 | Capture + hotkeys / new-open-autosave / export dialog | `gui/capture_flow.py`, `gui/session_controller.py`, `gui/export_flow.py` |
 | Step edits (add/import/move/delete, caption, status, notes, marks) | `gui/step_flow.py` |
 | Preview zoom/pan maths (no Qt) | `src/snapdoc/viewport.py` |

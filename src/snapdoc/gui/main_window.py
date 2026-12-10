@@ -5,7 +5,7 @@
     step edits           gui/step_flow.py  (add/import/move/delete, caption, status, notes, marks)
     step list (left)     gui/step_list.py
     preview + tools      gui/step_editor.py, gui/preview.py, gui/tools.py
-    settings (right)     gui/settings_panel.py
+    header strip (top)   gui/report_header.py (Test case ID, Tester, Environment)
     new/open/autosave    gui/session_controller.py
     export dialog        gui/export_flow.py
     colour theme         gui/theme.py
@@ -16,12 +16,22 @@ Flow: a panel emits a signal -> a method here changes the Document -> panels are
 
 from __future__ import annotations
 
+from dataclasses import fields
 from pathlib import Path
 
 from PIL import Image
 from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtGui import QActionGroup
-from PySide6.QtWidgets import QApplication, QComboBox, QMainWindow, QSpinBox, QSplitter, QToolBar
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QMainWindow,
+    QSpinBox,
+    QSplitter,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
+)
 
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
@@ -39,8 +49,8 @@ from snapdoc.gui.export_flow import (
 from snapdoc.gui.mini_bar import MiniBar
 from snapdoc.gui.quality_menu import QualityMenu
 from snapdoc.gui.recorder_flow import RecorderFlow
+from snapdoc.gui.report_header import ReportHeader
 from snapdoc.gui.session_controller import SessionController
-from snapdoc.gui.settings_panel import SettingsPanel
 from snapdoc.gui.shortcuts_dialog import ShortcutsDialog
 from snapdoc.gui.step_editor import StepEditor
 from snapdoc.gui.step_flow import StepFlow
@@ -275,13 +285,9 @@ class MainWindow(QMainWindow):
             a.toggled.connect(lambda on, n=name: self._set_theme(n) if on else None)
 
     def _build_settings_menu_item(self) -> None:
-        """More > Report settings (checked = panel open): a backup for the panel's own button."""
-        panel = self.settings_panel
-        item = self.actions["more"].menu().addAction("Report settings")
-        item.setCheckable(True)
-        item.setChecked(not panel.is_collapsed())
-        item.triggered.connect(lambda open_: panel.set_collapsed(not open_))
-        panel.collapsedChanged.connect(lambda collapsed: item.setChecked(not collapsed))
+        """More > Report settings…: the Export dialog's options, without exporting."""
+        item = self.actions["more"].menu().addAction("Report settings\u2026")
+        item.triggered.connect(self._open_report_settings)
         self.report_settings_item = item
         qc = self.actions["more"].menu().addAction("Show quick card after capture")
         qc.setCheckable(True)
@@ -291,6 +297,20 @@ class MainWindow(QMainWindow):
         sc = self.actions["more"].menu().addAction("Shortcuts\u2026")
         sc.triggered.connect(self._open_shortcuts)
         self.shortcuts_item = sc
+
+    def _open_report_settings(self) -> None:
+        """Show the Export dialog to edit the report options; OK saves them, Cancel changes nothing."""
+        from snapdoc.gui.export_dialog import ExportDialog  # lazy: export_dialog imports export_flow
+
+        dialog = ExportDialog(self.doc.settings, self.templates, last_format(self.qs), self)
+        if not dialog.exec():
+            return
+        choice = dialog.choice()
+        if choice is None:
+            return
+        for f in fields(choice[1]):  # update in place: other code holds this settings object
+            setattr(self.doc.settings, f.name, getattr(choice[1], f.name))
+        self._after_export_dialog()
 
     def _open_shortcuts(self) -> None:
         """More > Shortcuts…: change the capture keys; the toolbar tips follow the saved keys."""
@@ -362,18 +382,27 @@ class MainWindow(QMainWindow):
         self.steps_panel.replaceRequested.connect(self.step_flow.replace_selected_image)
         self.steps_panel.moveRequested.connect(self.step_flow.move_selected)
         self.steps_panel.autoFitRequested.connect(self.step_flow.auto_fit)
-        self.settings_panel = SettingsPanel(self.templates)
-        self.settings_panel.changed.connect(self._on_settings_changed)
+        self.header = ReportHeader(self.templates)
+        self.header.changed.connect(self._on_settings_changed)
         self.quality_menu = QualityMenu(
-            self.actions["export"].menu(), lambda: self.doc.steps, self.settings_panel
+            self.actions["export"].menu(),
+            lambda: self.doc.steps,
+            lambda: self.doc.settings.image_quality,
+            self.set_image_quality,
         )
         split = QSplitter(Qt.Horizontal)
-        for w in (self.steps_panel, self.editor, self.settings_panel):
+        for w in (self.steps_panel, self.editor):
             split.addWidget(w)
-        split.setCollapsible(0, False)  # the side panes can't be dragged to 0 px
-        split.setCollapsible(2, False)
-        split.setSizes([300, 680, 320])
-        self.setCentralWidget(split)
+        split.setCollapsible(0, False)  # the step list can't be dragged to 0 px
+        split.setSizes([300, 980])
+        self.splitter = split
+        body = QWidget()
+        col = QVBoxLayout(body)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(0)
+        col.addWidget(self.header)
+        col.addWidget(split, 1)
+        self.setCentralWidget(body)
         self._build_settings_menu_item()
         self.size_notice = SizeNotice()
         self.size_notice.reexportRequested.connect(self._reexport_at_standard)
@@ -397,8 +426,14 @@ class MainWindow(QMainWindow):
         self.update_title()
         self.schedule_save()
 
+    def set_image_quality(self, quality_id: str) -> None:
+        """Export > Quality: write the choice into the document, then refresh the strip's copy."""
+        self.doc.settings.image_quality = quality_id
+        self.header.set_settings(self.doc.settings)  # the form re-reads every field on its next edit
+        self._on_settings_changed()
+
     def _show_document(self, _doc=None) -> None:
-        self.settings_panel.set_settings(self.doc.settings)
+        self.header.set_settings(self.doc.settings)
         self._on_settings_changed()
         self.sessions.cancel_pending()  # showing a document is not an edit
         self.step_flow.refresh()
@@ -444,8 +479,8 @@ class MainWindow(QMainWindow):
             self._show_export_size(kind, path)
 
     def _after_export_dialog(self) -> None:
-        """The Export dialog changed doc.settings: bring the side panel and watermark along."""
-        self.settings_panel.set_settings(self.doc.settings)
+        """The Export dialog changed doc.settings: bring the strip and watermark along."""
+        self.header.set_settings(self.doc.settings)
         self._on_settings_changed()
 
     def _show_export_size(self, kind: str, path: str) -> None:
@@ -458,7 +493,7 @@ class MainWindow(QMainWindow):
         if not self._last_export:
             return
         kind, path = self._last_export
-        self.settings_panel.set_image_quality("standard")
+        self.set_image_quality("standard")
         self.size_notice.hide()
         template = self.templates.get(self.doc.settings.template, templates.STANDARD)
         if run_export(self, self.doc, kind, template, self.qs, self.base_dir, path=path):

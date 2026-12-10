@@ -2,7 +2,7 @@
 
     QT_QPA_PLATFORM=offscreen python scripts/render_ui.py out/ [--scale 2]
 
-Writes main-, settings-collapsed- and colour-popover-<light|dark>.png (1280 x 800 window).
+Writes main- and colour-popover-<light|dark>.png (1280 x 800 window).
 Not written: export-menu-<theme>.png, because the Export split-button menu is a native popup
 that cannot be grabbed offscreen. Uses a temporary folder and temporary QSettings, no hotkeys,
 and generated images only (no real screenshots, no personal data).
@@ -75,11 +75,7 @@ def render(out: Path, scale: int) -> None:
         win.step_flow.refresh(win.doc.steps[1].id)
         for theme in ("light", "dark"):
             _set_theme(win, theme)
-            win.settings_panel.set_collapsed(False, save=False)
             _grab(win, out / f"main-{theme}.png", scale)
-            win.settings_panel.set_collapsed(True, save=False)
-            _grab(win, out / f"settings-collapsed-{theme}.png", scale)
-            win.settings_panel.set_collapsed(False, save=False)
             _open_popover(win)
             _grab(win.editor.colour_bar.popover, out / f"colour-popover-{theme}.png", scale)
             win.editor.colour_bar.popover.close()
