@@ -277,6 +277,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
         "Mini mode",
         "Theme",
         "Report settings",
+        "Show quick card after capture",
     ]
     items = {a.text(): a for a in window.theme_menu.actions()}
     assert list(items) == ["Light", "Dark", "System"]
