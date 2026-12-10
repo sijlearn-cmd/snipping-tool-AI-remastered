@@ -16,12 +16,12 @@ size: M
 - The status bar line "Global hotkeys active: …" and the "Press F10 first" messages name the current keys.
 
 ## Acceptance criteria
-- [ ] Given no saved keys, when the window starts, then F9/F10/Shift+F10/F11/F8 work as today (existing tests stay green).
-- [ ] Given `hotkeys/region` saved as Ctrl+Shift+2, when the window starts, then the region shortcut is Ctrl+Shift+2 and F10 does nothing.
-- [ ] Given `apply_hotkeys` with region on a key the fake system refuses, then it returns that failure, region still answers to the old key, and the other changes apply.
-- [ ] Given a capture with no region yet, then the message names the current region key, not a hard-coded "F10".
-- [ ] Given the recorder key changed to Ctrl+Shift+5, then Ctrl+Shift+5 starts and stops recording and the "Press … to stop" status names it.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given no saved keys, when the window starts, then F9/F10/Shift+F10/F11/F8 work as today (existing tests stay green).
+- [x] Given `hotkeys/region` saved as Ctrl+Shift+2, when the window starts, then the region shortcut is Ctrl+Shift+2 and F10 does nothing.
+- [x] Given `apply_hotkeys` with region on a key the fake system refuses, then it returns that failure, region still answers to the old key, and the other changes apply.
+- [x] Given a capture with no region yet, then the message names the current region key, not a hard-coded "F10".
+- [x] Given the recorder key changed to Ctrl+Shift+5, then Ctrl+Shift+5 starts and stops recording and the "Press … to stop" status names it.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

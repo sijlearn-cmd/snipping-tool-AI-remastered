@@ -2,19 +2,20 @@
 
 pynput reports clicks from another thread; a Qt signal hands them to the GUI thread. There the
 filter rules (`snapdoc.recorder`) decide, a short timer lets the clicked app react, then we grab
-that monitor and add the step. F8 (or the toolbar button) starts and stops it.
+that monitor and add the step. The saved record key (default F8, or the toolbar button) starts and stops it.
 """
 
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QLabel, QMessageBox
 
-from snapdoc import APP_NAME, capture, recorder, window_info
+from snapdoc import APP_NAME, capture, hotkey_win, hotkeys, recorder, window_info
 from snapdoc.geometry import MonitorInfo, Rect
 from snapdoc.gui.theme import set_role
 from snapdoc.imaging.annotations import ClickMarker
@@ -41,7 +42,10 @@ class RecorderFlow(QObject):
         self.filter = recorder.ClickFilter(self._own_rects)
         self.recording = False
         self.count = 0  # steps added in this recording
-        self._hotkey = None
+        self._hotkey: Any = None
+        self._system: Any = None  # Windows RegisterHotKey object (or a test fake)
+        self._shortcut: QShortcut | None = None
+        self.key = self._saved_key()
         self._bridge = _Bridge()
         self._bridge.clicked.connect(self._on_click)
         self._bridge.toggle.connect(self.toggle)
@@ -50,25 +54,78 @@ class RecorderFlow(QObject):
         self.indicator.hide()
         window.statusBar().addPermanentWidget(self.indicator)
 
-    # ---------- F8 ----------
-    def setup_hotkey(self, global_hotkey: bool = True) -> None:
+    # ---------- record key ----------
+    def _saved_key(self) -> hotkeys.Hotkey:
+        qs = getattr(self.w, "qs", None)
+        values = {"record": str(qs.value("hotkeys/record", ""))} if qs is not None else {}
+        return hotkeys.load(values)["record"]
+
+    def key_text(self) -> str:
+        """The key now bound to start/stop, as text ("F8")."""
+        return self.key.text
+
+    def setup_hotkey(self, global_hotkey: bool = True, system: Any = None) -> None:
+        """Register the saved key: Windows system hotkey, else pynput, else a window shortcut.
+
+        `system` lets a test hand in a fake with `register(bindings, on_press)` and `unregister_all()`.
+        """
+        if global_hotkey:
+            if system is None and hotkey_win.supported():
+                system = hotkey_win.SystemHotkeys()
+            if system is not None:
+                self._system = system
+                failed = system.register({"record": self.key}, lambda _action: self._bridge.toggle.emit())
+                if failed:
+                    self.status.emit(f"Recording key not set: {failed['record']}")
+                return
+            if self._start_pynput(self.key):
+                return
+        self._shortcut = QShortcut(
+            QKeySequence(self.key.text), self.w, activated=self.toggle
+        )  # needs SnapDoc focus
+
+    def _start_pynput(self, key: hotkeys.Hotkey) -> bool:
         try:
-            if not global_hotkey:
-                raise RuntimeError("global hotkeys disabled")
             from pynput import keyboard
 
-            self._hotkey = keyboard.GlobalHotKeys({"<f8>": self._bridge.toggle.emit})
+            self._hotkey = keyboard.GlobalHotKeys({hotkeys.to_pynput(key): self._bridge.toggle.emit})
             self._hotkey.daemon = True
             self._hotkey.start()
+            return True
         except Exception:
             self._hotkey = None
-            QShortcut(QKeySequence("F8"), self.w, activated=self.toggle)  # works while SnapDoc has focus
+            return False
 
-    def shutdown(self) -> None:
-        self.stop()
+    def apply_hotkeys(self, bindings: Mapping[str, hotkeys.Hotkey]) -> dict[str, str]:
+        """Switch the record key. Returns {"record": reason} if refused; the old key keeps working."""
+        new = bindings.get("record", self.key)
+        failed: dict[str, str] = {}
+        if self._system is not None:
+            failed = dict(self._system.register({"record": new}, lambda _action: self._bridge.toggle.emit()))
+            if failed:
+                new = self.key
+                self._system.register({"record": new}, lambda _action: self._bridge.toggle.emit())
+        elif self._shortcut is not None:
+            self._shortcut.setKey(QKeySequence(new.text))
+        else:
+            self._stop_pynput()
+            self._start_pynput(new)
+        self.key = new
+        return failed
+
+    def _stop_pynput(self) -> None:
         if self._hotkey:
             try:
                 self._hotkey.stop()
+            except Exception:
+                pass
+
+    def shutdown(self) -> None:
+        self.stop()
+        self._stop_pynput()
+        if self._system is not None:
+            try:
+                self._system.unregister_all()
             except Exception:
                 pass
 
@@ -95,7 +152,7 @@ class RecorderFlow(QObject):
         self.filter.reset()
         self._update_indicator()
         self.toggled.emit(True)
-        self.status.emit("Recording: click through your flow. Press F8 to stop.")
+        self.status.emit(f"Recording: click through your flow. Press {self.key_text()} to stop.")
 
     def stop(self) -> None:
         if not self.recording:
