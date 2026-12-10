@@ -33,6 +33,14 @@ def _export_dialog_accepts(monkeypatch):
     monkeypatch.setattr(export_dialog.ExportDialog, "exec", fake_exec)
 
 
+@pytest.fixture(autouse=True)
+def _shortcuts_dialog_stub(monkeypatch):
+    """More > Shortcuts… opens a modal dialog (card 78); don't block: tests drive window.shortcuts_dialog."""
+    from snapdoc.gui import shortcuts_dialog
+
+    monkeypatch.setattr(shortcuts_dialog.ShortcutsDialog, "exec", lambda self: 0)
+
+
 @pytest.fixture
 def fake_capture(monkeypatch):
     """Replace the real screen grab with a generated image."""
@@ -290,6 +298,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
         "Theme",
         "Report settings",
         "Show quick card after capture",
+        "Shortcuts\u2026",
     ]
     items = {a.text(): a for a in window.theme_menu.actions()}
     assert list(items) == ["Light", "Dark", "System"]
@@ -730,3 +739,16 @@ def test_more_menu_toggles_report_settings(window):
 def test_splitter_side_panes_not_collapsible(window):
     split = window.centralWidget()
     assert [split.isCollapsible(i) for i in range(split.count())] == [False, True, False]
+
+
+def test_more_menu_has_shortcuts(window):
+    more = window.actions["more"].menu()
+    item = next(a for a in more.actions() if a.text() == "Shortcuts\u2026")
+    item.trigger()
+    dlg = window.shortcuts_dialog
+    dlg.preset.setCurrentIndex(dlg.preset.findData("printscreen"))
+    dlg._on_preset(dlg.preset.currentIndex())
+    dlg.save_btn.click()
+    assert window.actions["capture_region"].toolTip().endswith("(Shift+Print)")
+    assert window.qs.value("hotkeys/full") == "Print"
+    assert window.capture_flow.key_text("region") == "Shift+Print"
