@@ -212,7 +212,7 @@ Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 75 waits f
 ### Round 11: Owner feedback (cards 92-103)
 Requirements: [owner feedback review, 2026-12-10](../OWNER_FEEDBACK_2026-12-10.md) (six points from testing 0.3.0 as a customer).
 Card 93 is a **bug**: the OCR download is never unpacked, so *Find sensitive data* asks to download every time.
-Owner decision before 96 and 97 start: the theme/template name (recommended "Spectrum blue"; no Spectrum logo bundled).
+Owner decision (2026-12-10): the theme and template are called "Navy and sky" (colours from the Spectrum research; no Spectrum name or logo).
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
@@ -220,8 +220,8 @@ Owner decision before 96 and 97 start: the theme/template name (recommended "Spe
 | todo | [93 Unpack the text-recognition pack (bug)](93-ocr-pack-unpack.md) | M | — | Owner feedback (5) |
 | todo | [94 Text-recognition setup says clearly what happened](94-ocr-setup-feedback.md) | S | 93 | Owner feedback (5) |
 | todo | [95 Windows build checks the real OCR pack runs](95-ocr-pack-ci-check.md) | S | 93 | Owner feedback (5) |
-| todo | [96 "Spectrum blue" app theme](96-corporate-blue-theme.md) | S | — (owner decision) | Owner feedback (2) |
-| todo | [97 "Spectrum blue" report template](97-corporate-blue-report.md) | S | — (owner decision) | Owner feedback (2) |
+| todo | [96 "Navy and sky" app theme](96-corporate-blue-theme.md) | S | — | Owner feedback (2) |
+| todo | [97 "Navy and sky" report template](97-corporate-blue-report.md) | S | — | Owner feedback (2) |
 | todo | [98 "Fit" never enlarges a small screenshot](98-fit-no-upscale.md) | S | — | Owner feedback (3) |
 | todo | [99 Header fields and first-run tips sized to content](99-compact-header-tips.md) | S | — | Owner feedback (3) |
 | todo | [100 Free-form highlighter stroke (mark, no Qt)](100-marker-stroke-mark.md) | M | — | Owner feedback (4) |

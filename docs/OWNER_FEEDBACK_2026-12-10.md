@@ -43,6 +43,7 @@ Contrast, measured with the WCAG 2.2 formula (AA needs 4.5 : 1 for text, 3 : 1 f
 | `#0099D8` on a dark panel `#1B1F24` | 5.2 | dark-theme accent text |
 
 So the brand's bright blue cannot carry white button text; the darker logo blue can. Navy works for headings.
+**Owner decision (2026-12-10):** the theme and template are called **"Navy and sky"**, so SnapDoc stays shareable outside one company.
 **Trademark note [Best practice]:** a colour theme is fine; do not ship Spectrum's logo or name it as an
 official Spectrum product. Testers can add their own company logo with the existing report logo setting (card 28).
 Sources: [brandpalettes - Charter Spectrum](https://brandpalettes.com/charter-spectrum-logo-colors/),
