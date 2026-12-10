@@ -17,13 +17,13 @@ New `src/snapdoc/hotkey_win.py` (no Qt), like `window_info.py` (Windows only, a 
 - `to_win(hotkey) -> tuple[int, int]` (MOD_* flags with `MOD_NOREPEAT`, virtual-key code) is pure and tested on every platform.
 
 ## Acceptance criteria
-- [ ] Given F10 and Shift+F10, when `to_win` runs, then they give VK_F10 with no modifier and with MOD_SHIFT, both with MOD_NOREPEAT.
-- [ ] Given a fake user32 that accepts every key, when `register` runs for the F-key preset, then 5 keys are registered and the result is empty.
-- [ ] Given a fake user32 that refuses Print with error 1409, then the result maps that action to "Print Screen is used by another app" and the other keys are still registered.
-- [ ] Given a registered set, when the fake posts `WM_HOTKEY` for the region id, then `on_press("region")` is called once.
-- [ ] Given `unregister_all()`, then every id is unregistered and the message thread ends (joined in the test with a timeout).
-- [ ] Given Linux or macOS, then `supported()` is False and `register` returns every action as "not supported here" without calling user32.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given F10 and Shift+F10, when `to_win` runs, then they give VK_F10 with no modifier and with MOD_SHIFT, both with MOD_NOREPEAT.
+- [x] Given a fake user32 that accepts every key, when `register` runs for the F-key preset, then 5 keys are registered and the result is empty.
+- [x] Given a fake user32 that refuses Print with error 1409, then the result maps that action to "Print Screen is used by another app" and the other keys are still registered.
+- [x] Given a registered set, when the fake posts `WM_HOTKEY` for the region id, then `on_press("region")` is called once.
+- [x] Given `unregister_all()`, then every id is unregistered and the message thread ends (joined in the test with a timeout).
+- [x] Given Linux or macOS, then `supported()` is False and `register` returns every action as "not supported here" without calling user32.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
