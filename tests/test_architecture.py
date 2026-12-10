@@ -109,14 +109,10 @@ def test_recording_indicator_uses_danger_role(qapp, tmp_path):
     assert ind.styleSheet() == ""
 
 
-def test_logo_warning_uses_danger_role(qapp, tmp_path):
-    from PySide6.QtCore import QSettings
-
+def test_logo_warning_uses_danger_role(qapp):
     from snapdoc.export import templates
-    from snapdoc.gui.settings_panel import SettingsPanel
+    from snapdoc.gui.report_form import ReportForm
 
-    p = SettingsPanel(
-        templates.available(None), QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
-    )
-    assert p.f_logo_warning.property("role") == "danger"
-    assert p.f_logo_warning.styleSheet() == ""
+    f = ReportForm(templates.available(None))
+    assert f.f_logo_warning.property("role") == "danger"
+    assert f.f_logo_warning.styleSheet() == ""
