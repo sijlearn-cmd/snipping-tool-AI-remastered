@@ -13,12 +13,12 @@ size: S
 New `src/snapdoc/gui/backdrop.py`: `mica_supported(platform, build) -> bool` (pure; True on win32 with build >= 22621) and `apply_mica(window, dwm=None) -> bool` (sets `WA_TranslucentBackground` on the main window only, a per-widget transparent background for the window and toolbar area, and calls `DwmSetWindowAttribute(hwnd, 38, DWMSBT_MAINWINDOW=2)` through an injectable `dwm` object). On failure or older Windows it changes nothing (today's colours). Panels keep their surface colour so text contrast doesn't change. `app.py` calls it once after `MainWindow()` is created.
 
 ## Acceptance criteria
-- [ ] Given win32 build 22621, then `mica_supported` is True; given 22000 or Linux, then False.
-- [ ] Given a fake dwm that accepts the call, when `apply_mica` runs, then it calls attribute 38 with value 2 on the window's handle and returns True.
-- [ ] Given a fake dwm that returns an error, then `apply_mica` returns False and the window's attributes and style sheet are unchanged.
-- [ ] Given Linux (CI), then the app starts exactly as before (`--self-test` and the GUI tests green).
-- [ ] Given ADR 0003, then its "Not now" line notes that Mica is added by card 89.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given win32 build 22621, then `mica_supported` is True; given 22000 or Linux, then False.
+- [x] Given a fake dwm that accepts the call, when `apply_mica` runs, then it calls attribute 38 with value 2 on the window's handle and returns True.
+- [x] Given a fake dwm that returns an error, then `apply_mica` returns False and the window's attributes and style sheet are unchanged.
+- [x] Given Linux (CI), then the app starts exactly as before (`--self-test` and the GUI tests green).
+- [x] Given ADR 0003, then its "Not now" line notes that Mica is added by card 89.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
