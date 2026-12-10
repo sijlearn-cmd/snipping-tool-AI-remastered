@@ -1,7 +1,7 @@
 """One Export dialog: the format, the report options and a small picture of the page (card 80).
 
 `choice()` gives (format, settings) after OK, or None after Cancel. The dialog edits a copy of the
-settings, so Cancel changes nothing. Not wired into the Export button yet (card 81).
+settings, so Cancel changes nothing. Export opens it (`export_flow`, card 81).
 """
 
 from __future__ import annotations

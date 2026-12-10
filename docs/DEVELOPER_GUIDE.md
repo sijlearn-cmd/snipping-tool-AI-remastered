@@ -58,7 +58,7 @@ A good test run ends like `120 passed in 9.8s`. Any `failed` means stop and look
         ┌──────────────────────────────────────────────┐
  You →  │ src/snapdoc/gui/   windows, buttons, mouse   │  PySide6 / Qt
         │  main_window wires panels: step_list,        │  (the ONLY layer
-        │  step_editor+preview+tools, settings_panel,  │   that imports Qt)
+        │  step_editor+preview+tools, report_header,   │   that imports Qt)
         │  capture_flow, session_controller, export_flow│
         └────────────────────┬─────────────────────────┘
                              │ signals → Document methods

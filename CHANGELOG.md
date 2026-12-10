@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Docs:** the developer guide's layer diagram names `report_header` instead of the removed settings panel; the Export dialog's comment says Export opens it.
 - **Round 10 guides:** the user guide covers the Shortcuts dialog and presets, the Export dialog (report settings moved there), the header strip, the quick card, mini mode and first-run tips. The architecture guide has a new "Add a hotkey action" recipe, and the "Add a report setting" recipe now uses the report form. The UI spec describes the Mica backdrop (Windows 11) and the layout without the side panel.
 - **Header strip:** the settings panel on the right is gone. Test case ID, Tester and Environment now sit in a thin strip above the screenshot, so the editor gets about 320 px more width. Everything else is in the Export dialog, also reachable from **⋯ › Report settings…** without exporting.
 - **Shortcuts dialog:** More › Shortcuts… lets you press new keys for each capture action or pick a preset (F-keys, Print Screen family, Ctrl+Shift+digits). Two actions on one key block Save; keys Windows or common apps already use show a warning; a key the system refuses keeps its old key and says so. Toolbar tooltips show the keys now in use.
