@@ -249,3 +249,41 @@ def test_status_dot_still_drawn(panel, make_png):
     pm = panel.list.item(0).icon().pixmap(96, 54)
     px = pm.toImage().pixelColor(8, 8)
     assert px.name() == theme.current_tokens()["danger"].lower()
+
+
+def _grab_edge(panel, row=0):
+    panel.list.setCurrentRow(-1)  # no selection tint
+    rect = panel.list.visualItemRect(panel.list.item(row))
+    img = panel.list.viewport().grab().toImage()
+    return img, rect
+
+
+def test_fail_row_has_danger_edge(panel, make_png):
+    panel.set_steps(_steps(make_png, 1, status="fail"))
+    img, rect = _grab_edge(panel)
+    danger = theme.current_tokens()["danger"].lower()
+    for x in range(3):
+        assert img.pixelColor(rect.left() + x, rect.center().y()).name() == danger
+    assert img.pixelColor(rect.left() + 3, rect.center().y()).name() != danger
+
+
+def test_no_status_no_edge(panel, make_png):
+    panel.set_steps(_steps(make_png, 1))
+    img, rect = _grab_edge(panel)
+    bg = img.pixelColor(rect.right() - 2, rect.center().y()).name()
+    assert img.pixelColor(rect.left(), rect.center().y()).name() == bg
+
+
+def test_edge_follows_theme(panel, make_png, monkeypatch):
+    panel.set_steps(_steps(make_png, 1, status="pass"))
+    tokens = theme.current_tokens()
+    monkeypatch.setattr(theme, "_current", {**tokens, "success": "#123456"})
+    img, rect = _grab_edge(panel)
+    assert img.pixelColor(rect.left() + 1, rect.center().y()).name() == "#123456"
+
+
+def test_row_accessible_text(panel, make_png):
+    panel.set_steps(_steps(make_png, 1, status="fail"))
+    assert "Fail" in panel.list.item(0).data(Qt.AccessibleTextRole)
+    panel.set_steps(_steps(make_png, 1))
+    assert "Fail" not in (panel.list.item(0).data(Qt.AccessibleTextRole) or "")
