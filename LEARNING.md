@@ -499,6 +499,9 @@ A first-run hint is just a yes/no flag in QSettings (`ui/first_run_done`). The w
 ## 104. One widget, several homes (card 82)
 `ReportForm` holds the fields and the read/write logic once. The header strip moves three of its fields into one row, and the Export dialog shows the rest, so no settings logic is copied.
 
+## 105. Docs follow the code (card 91)
+A guide is only useful if every file name and key in it exists today. This card checked each recipe's file names and each shortcut against the code on main, and removed "coming soon" notes that the code had already made true.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

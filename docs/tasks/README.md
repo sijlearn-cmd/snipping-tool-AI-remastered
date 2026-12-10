@@ -193,7 +193,7 @@ U9 is G2 (cards 86-88).
 | [x] done | [88 Mini mode: a slim floating capture bar](88-mini-mode.md) | M | — | Modern feel (G2) |
 | [x] done | [89 Mica backdrop on Windows 11](89-mica-backdrop.md) | S | — | Modern feel (U7) |
 | [x] done | [90 First-run tips strip](90-first-run-tips.md) | S | 83, 74 | Modern feel (U8) |
-| todo | [91 Docs for Round 10 (modern feel)](91-modern-feel-docs.md) | S | 74-90 | Modern feel (all of Round 10) |
+| [x] done | [91 Docs for Round 10 (modern feel)](91-modern-feel-docs.md) | S | 74-90 | Modern feel (all of Round 10) |
 
 Why this order: 74 (hotkey table, pure logic) and 75 (ADR: how Windows holds the keys) come first because three hotkey cards
 build on them; 76 follows the ADR, 77 moves both capture flows onto the saved keys, and 78 gives testers the Shortcuts dialog last.
