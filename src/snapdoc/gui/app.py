@@ -78,7 +78,7 @@ def main() -> None:
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
-    from snapdoc.gui import theme
+    from snapdoc.gui import backdrop, theme
     from snapdoc.gui.main_window import MainWindow
     from snapdoc.gui.qt_utils import pil_to_pixmap
     from snapdoc.icon import draw_icon
@@ -91,6 +91,7 @@ def main() -> None:
     app.setWindowIcon(QIcon(pil_to_pixmap(draw_icon(256))))
     theme.apply_theme(app, theme.saved_theme(QSettings(APP_NAME, APP_NAME)))  # before the window shows
     w = MainWindow()
+    backdrop.apply_mica(w)  # Windows 11 only; a no-op elsewhere
     w.show()
     sys.exit(app.exec())  # the event loop: waits for clicks/keys until the window closes
 

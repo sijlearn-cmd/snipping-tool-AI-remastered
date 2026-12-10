@@ -41,9 +41,19 @@ from snapdoc.gui.quality_menu import QualityMenu
 from snapdoc.gui.recorder_flow import RecorderFlow
 from snapdoc.gui.session_controller import SessionController
 from snapdoc.gui.settings_panel import SettingsPanel
+from snapdoc.gui.shortcuts_dialog import ShortcutsDialog
 from snapdoc.gui.step_editor import StepEditor
 from snapdoc.gui.step_flow import StepFlow
 from snapdoc.gui.step_list import StepListPanel
+
+# toolbar button id -> (hotkeys action, tooltip with {} where the saved key goes)
+KEY_TIPS = {
+    "capture_region": ("region", "Region: capture part of the screen ({})"),
+    "capture_full": ("full", "Full screen: capture the whole screen ({})"),
+    "capture_window": ("window", "Window: capture the front window ({}, Windows)"),
+    "capture_repeat": ("repeat_region", "Repeat: capture the same area as the last region again ({})"),
+    "record": ("record", "Record: capture every click as a step ({} to start or stop)"),
+}
 
 MAIN_TOOLBAR = [
     ActionSpec(
@@ -152,6 +162,7 @@ class MainWindow(QMainWindow):
         self._build_body()
         self.capture_flow.setup_hotkeys(global_hotkeys)
         self.recorder_flow.setup_hotkey(global_hotkeys)
+        self._refresh_key_tips()
         self.sessions.start()
 
     @property
@@ -277,6 +288,25 @@ class MainWindow(QMainWindow):
         qc.setChecked(quick_card.enabled(self.qs))
         qc.toggled.connect(lambda on: self.qs.setValue(quick_card.SETTING_KEY, on))
         self.quick_card_item = qc
+        sc = self.actions["more"].menu().addAction("Shortcuts\u2026")
+        sc.triggered.connect(self._open_shortcuts)
+        self.shortcuts_item = sc
+
+    def _open_shortcuts(self) -> None:
+        """More > Shortcuts…: change the capture keys; the toolbar tips follow the saved keys."""
+        self.shortcuts_dialog = ShortcutsDialog(self.capture_flow, self.recorder_flow, self.qs, self)
+        self.shortcuts_dialog.applied.connect(self._refresh_key_tips)
+        self.shortcuts_dialog.exec()
+
+    def _refresh_key_tips(self) -> None:
+        """Put the keys now in use into the capture buttons' tooltips."""
+        for action_id, (key_action, template) in KEY_TIPS.items():
+            key = (
+                self.recorder_flow.key_text()
+                if key_action == "record"
+                else self.capture_flow.key_text(key_action)
+            )
+            self.actions[action_id].setToolTip(template.format(key))
 
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]
