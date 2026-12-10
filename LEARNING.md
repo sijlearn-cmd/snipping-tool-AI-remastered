@@ -496,6 +496,9 @@ Windows' compositor (DWM) can draw a window's background. We ask it through one 
 ## 103. Remembering "seen it" (card 90)
 A first-run hint is just a yes/no flag in QSettings (`ui/first_run_done`). The widget reads it when it is built and writes it when the button is clicked, so a restart keeps the choice.
 
+## 104. One widget, several homes (card 82)
+`ReportForm` holds the fields and the read/write logic once. The header strip moves three of its fields into one row, and the Export dialog shows the rest, so no settings logic is copied.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

@@ -184,7 +184,7 @@ U9 is G2 (cards 86-88).
 | [x] done | [79 Report form as flat setting cards](79-report-form-cards.md) | M | — | Modern feel (U4; groundwork for U2) |
 | [x] done | [80 Export dialog with a page sketch](80-export-dialog.md) | M | 79 | Modern feel (U2) |
 | [x] done | [81 Export opens the Export dialog](81-export-opens-dialog.md) | S | 80 | Modern feel (U2) |
-| todo | [82 Header strip replaces the settings panel](82-header-strip.md) | M | 79, 81 | Modern feel (U2, U3) |
+| [x] done | [82 Header strip replaces the settings panel](82-header-strip.md) | M | 79, 81 | Modern feel (U2, U3) |
 | [x] done | [83 Step heading, growing caption and result chip](83-step-card-header.md) | M | — | Modern feel (U5, U6) |
 | [x] done | [84 Result colour on the step-list rows](84-status-row-edge.md) | S | — | Modern feel (U6) |
 | [x] done | [85 Toolbar shows icons when labels don't fit](85-toolbar-fit.md) | S | — | Modern feel (U1) |

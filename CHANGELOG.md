@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Header strip:** the settings panel on the right is gone. Test case ID, Tester and Environment now sit in a thin strip above the screenshot, so the editor gets about 320 px more width. Everything else is in the Export dialog, also reachable from **⋯ › Report settings…** without exporting.
 - **Shortcuts dialog:** More › Shortcuts… lets you press new keys for each capture action or pick a preset (F-keys, Print Screen family, Ctrl+Shift+digits). Two actions on one key block Save; keys Windows or common apps already use show a warning; a key the system refuses keeps its old key and says so. Toolbar tooltips show the keys now in use.
 - **Toolbar fits small windows:** when the button labels don't fit, the toolbar switches to icons (the tooltips still name each button), and the Export button keeps its label longest. Labels come back when the window is wide again.
 - **Mica backdrop:** on Windows 11 (build 22621+) the window and toolbar use the soft Mica background; other systems look the same as before.
