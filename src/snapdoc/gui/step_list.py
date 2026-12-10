@@ -42,6 +42,8 @@ ROW_HEIGHT = 66
 CAPTION_LINES = 2
 THUMB_ROLE = Qt.UserRole + 1  # the plain thumbnail, so the status dot can be redrawn
 STATUS_TOKENS = {"pass": "success", "fail": "danger", "blocked": "warning"}  # status -> theme token
+STATUS_ROLE = Qt.UserRole + 2  # the step's result ("pass" / "fail" / "blocked" / ""), for the edge bar
+EDGE_WIDTH = 3  # px; the result colour bar on the row's left edge
 BUTTON_SIZE = 28
 # (key, icon, tooltip) of the header buttons, left to right; "more" is added after them
 HEADER_BUTTONS = (
@@ -98,6 +100,12 @@ class _CaptionDelegate(QStyledItemDelegate):
         style = opt.widget.style() if opt.widget else None
         if style is not None:
             style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
+        token = STATUS_TOKENS.get(index.data(STATUS_ROLE) or "")
+        if token is not None:  # read live so a theme switch shows on the next paint
+            painter.fillRect(
+                QRect(opt.rect.left(), opt.rect.top(), EDGE_WIDTH, opt.rect.height()),
+                QColor(theme.current_tokens()[token]),
+            )
         left = opt.rect.left() + THUMB.width() + 14
         area = QRect(left, opt.rect.top() + 4, opt.rect.right() - left - 4, opt.rect.height() - 8)
         role = QPalette.HighlightedText if opt.state & QStyle.State_Selected else QPalette.Text
@@ -273,5 +281,8 @@ class StepListPanel(QWidget):
                 it.setText(f"{i + 1}. {step.caption or '(no caption)'}{marks}")
                 status = step.extra.get("status", "")
                 it.setIcon(QIcon(_with_dot(it.data(THUMB_ROLE), status)))
+                it.setData(STATUS_ROLE, status)
                 result = f"Result: {status.capitalize()}" if status else ""
                 it.setToolTip("\n".join(t for t in (step.caption, result) if t))
+                spoken = f"Step {i + 1}: {step.caption or 'no caption'}"
+                it.setData(Qt.AccessibleTextRole, f"{spoken}. {result}" if result else spoken)

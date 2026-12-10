@@ -13,11 +13,11 @@ size: S
 In `step_list.py`'s row delegate `paint`, draw a 3 px bar on the row's left edge in the status token (`success` / `danger` / `warning`); no bar when there is no status. Keep the dot (it carries the meaning for people who can't tell the colours apart) and give the row an accessible text that names the result.
 
 ## Acceptance criteria
-- [ ] Given a step marked Fail, when the list paints, then the row's left 3 px are the theme's `danger` colour (sample the pixel in a grab).
-- [ ] Given a step with no result, then the edge is the normal row background.
-- [ ] Given a theme switch, then the edge uses the new theme's colour on the next paint.
-- [ ] Given a Fail row, then its accessible text includes "Fail".
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a step marked Fail, when the list paints, then the row's left 3 px are the theme's `danger` colour (sample the pixel in a grab).
+- [x] Given a step with no result, then the edge is the normal row background.
+- [x] Given a theme switch, then the edge uses the new theme's colour on the next paint.
+- [x] Given a Fail row, then its accessible text includes "Fail".
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
