@@ -172,3 +172,37 @@ def test_unsupported_system_explains_and_does_not_record(setup, monkeypatch):
     assert shown == [recorder.NOT_SUPPORTED_MSG]
     assert not w.recorder_flow.recording and not src.running
     assert not w.actions["record"].isChecked()
+
+
+def test_record_key_from_settings(setup, tmp_path):
+    from snapdoc import hotkeys
+
+    w, src, _clock = setup
+    flow = w.recorder_flow
+    assert flow.key_text() == "F8"  # nothing saved: default
+
+    class FakeSystem:
+        def __init__(self):
+            self.bound, self.press = {}, None
+
+        def register(self, bindings, on_press):
+            self.bound = {a: k.text for a, k in bindings.items()}
+            self.press = on_press
+            return {}
+
+        def unregister_all(self):
+            pass
+
+    w.qs.setValue("hotkeys/record", "Ctrl+Shift+5")
+    flow2 = rf.RecorderFlow(w, source=src)
+    system = FakeSystem()
+    flow2.setup_hotkey(True, system=system)
+    assert system.bound == {"record": "Ctrl+Shift+5"}
+    said = []
+    flow2.status.connect(said.append)
+    system.press("record")  # the key press arrives by signal, in the GUI thread here
+    assert flow2.recording and "Ctrl+Shift+5" in said[-1]
+    system.press("record")
+    assert not flow2.recording
+    assert flow2.apply_hotkeys({"record": hotkeys.parse("Ctrl+Shift+6")}) == {}  # type: ignore[dict-item]
+    assert system.bound == {"record": "Ctrl+Shift+6"} and flow2.key_text() == "Ctrl+Shift+6"

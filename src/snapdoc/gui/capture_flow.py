@@ -1,23 +1,32 @@
 """The capture workflow: hide the window, wait, grab (full screen, region or active window), show it again.
 
-Also owns the global F9/F10/F11 hotkeys. It only *produces* images (the `captured` signal, with the
+Also owns the global capture hotkeys (saved choice, default F9/F10/Shift+F10/F11). It only *produces* images (the `captured` signal, with the
 front window's title for the caption); what happens to them is the main window's business.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from PySide6.QtCore import QByteArray, QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
 
-from snapdoc import APP_NAME, capture, window_info
+from snapdoc import APP_NAME, capture, hotkey_win, hotkeys, window_info
 from snapdoc.geometry import Rect
 from snapdoc.gui.region_selector import RegionCapture
 
 LAST_REGION_KEY = "capture/last_region"  # QSettings key, "x,y,w,h" in desktop pixels
 HIDE_DELAY_MS = 350  # time for the window to disappear before the screenshot
+# hotkey action -> capture mode (the recorder owns the "record" action)
+ACTION_MODES = {"full": "full", "region": "region", "repeat_region": "repeat", "window": "window"}
+_ACTION_LABELS = {
+    "full": "full screen",
+    "region": "region",
+    "repeat_region": "repeat region",
+    "window": "window",
+}
 
 
 class _HotkeyBridge(QObject):
@@ -49,7 +58,18 @@ class CaptureFlow(QObject):
         self._saved_state = Qt.WindowState.WindowNoState
         self.region: RegionCapture | None = None
         self._title = ""
-        self._hk = None
+        self._hk: Any = None
+        self._system: Any = None  # Windows RegisterHotKey object (or a test fake)
+        self._shortcuts: dict[str, QShortcut] = {}
+        self.keys = self._saved_keys()
+
+    def _saved_keys(self) -> dict[str, hotkeys.Hotkey]:
+        values = {a: str(self.qs.value(f"hotkeys/{a}", "")) for a in hotkeys.ACTIONS} if self.qs else {}
+        return hotkeys.load(values)
+
+    def key_text(self, action: str) -> str:
+        """The key now bound to an action, as text ("F10")."""
+        return self.keys[action].text
 
     # ---------- last region ----------
     def last_region(self) -> Rect | None:
@@ -60,41 +80,97 @@ class CaptureFlow(QObject):
     def repeat_region(self) -> None:
         """Capture the previous region's rectangle again, with no overlay."""
         if self.last_region() is None:
-            self.status.emit("Capture a region first (F10), then Shift+F10 repeats it.")
+            self.status.emit(
+                f"Capture a region first ({self.key_text('region')}), then {self.key_text('repeat_region')} repeats it."
+            )
             return
         self.start("repeat")
 
     # ---------- hotkeys ----------
-    def setup_hotkeys(self, global_hotkeys: bool = True) -> None:
+    def setup_hotkeys(self, global_hotkeys: bool = True, system: Any = None) -> None:
+        """Register the saved keys: Windows system hotkeys, else pynput, else window shortcuts.
+
+        `system` lets a test hand in a fake with `register(bindings, on_press)` and `unregister_all()`.
+        """
         self._bridge = _HotkeyBridge()
-        self._bridge.triggered.connect(lambda mode: self.start(mode, from_hotkey=True))
+        self._bridge.triggered.connect(lambda action: self.start(ACTION_MODES[action], from_hotkey=True))
+        bindings = self._bindings(self.keys)
+        if global_hotkeys:
+            if system is None and hotkey_win.supported():
+                system = hotkey_win.SystemHotkeys()
+            if system is not None:
+                self._system = system
+                failed = system.register(bindings, self._bridge.triggered.emit)
+                self._report(failed)
+                return
+            if self._start_pynput(bindings):
+                self._report({})
+                return
+        # Shortcuts that work while the window has focus.
+        for action, key in bindings.items():
+            self._shortcuts[action] = QShortcut(
+                QKeySequence(key.text), self.window, activated=lambda a=action: self._on_shortcut(a)
+            )
+
+    @staticmethod
+    def _bindings(keys: Mapping[str, hotkeys.Hotkey]) -> dict[str, hotkeys.Hotkey]:
+        return {a: keys[a] for a in ACTION_MODES}
+
+    def _on_shortcut(self, action: str) -> None:
+        if action == "repeat_region":
+            self.repeat_region()
+        else:
+            self.start(ACTION_MODES[action])
+
+    def _start_pynput(self, bindings: Mapping[str, hotkeys.Hotkey]) -> bool:
         try:
-            if not global_hotkeys:
-                raise RuntimeError("global hotkeys disabled")
             from pynput import keyboard
 
+            emit = self._bridge.triggered.emit
             self._hk = keyboard.GlobalHotKeys(
-                {
-                    "<f9>": lambda: self._bridge.triggered.emit("full"),
-                    "<f10>": lambda: self._bridge.triggered.emit("region"),
-                    "<shift>+<f10>": lambda: self._bridge.triggered.emit("repeat"),
-                    "<f11>": lambda: self._bridge.triggered.emit("window"),
-                }
+                {hotkeys.to_pynput(k): (lambda a=a: emit(a)) for a, k in bindings.items()}
             )
             self._hk.daemon = True
             self._hk.start()
-            self.status.emit(
-                "Global hotkeys active: F9 full screen, F10 region, Shift+F10 repeat region, F11 window (work even when minimized)"
-            )
+            return True
         except Exception:
             self._hk = None
-            # Fall back to shortcuts that work while the window has focus.
-            QShortcut(QKeySequence("F9"), self.window, activated=lambda: self.start("full"))
-            QShortcut(QKeySequence("F10"), self.window, activated=lambda: self.start("region"))
-            QShortcut(QKeySequence("Shift+F10"), self.window, activated=self.repeat_region)
-            QShortcut(QKeySequence("F11"), self.window, activated=lambda: self.start("window"))
+            return False
+
+    def _report(self, failed: Mapping[str, str]) -> None:
+        names = ", ".join(f"{self.key_text(a)} {_ACTION_LABELS[a]}" for a in ACTION_MODES if a not in failed)
+        if names:
+            self.status.emit(f"Global hotkeys active: {names} (work even when minimized)")
+        if failed:
+            self.status.emit("Some keys could not be used: " + "; ".join(failed.values()))
+
+    def apply_hotkeys(self, bindings: Mapping[str, hotkeys.Hotkey]) -> dict[str, str]:
+        """Switch to new keys for the capture actions. Returns {action: reason} for refused keys;
+        a refused key keeps working on its old key. Other actions in `bindings` are ignored."""
+        new = {a: bindings.get(a, self.keys[a]) for a in ACTION_MODES}
+        failed: dict[str, str] = {}
+        if self._system is not None:
+            failed = dict(self._system.register(new, self._bridge.triggered.emit))
+            if failed:  # put the refused actions back on their old keys
+                new = {a: self.keys[a] if a in failed else k for a, k in new.items()}
+                self._system.register(new, self._bridge.triggered.emit)
+        elif self._shortcuts:
+            for action, key in new.items():
+                self._shortcuts[action].setKey(QKeySequence(key.text))
+        else:
+            self.stop_hotkeys()
+            self._start_pynput(new)
+        self.keys.update(new)
+        if not self._shortcuts:
+            self._report(failed)
+        return failed
 
     def stop_hotkeys(self) -> None:
+        if self._system is not None:
+            try:
+                self._system.unregister_all()
+            except Exception:
+                pass
         if self._hk:
             try:
                 self._hk.stop()
@@ -135,7 +211,9 @@ class CaptureFlow(QObject):
             elif mode == "repeat":
                 rect = self.last_region()
                 if rect is None:
-                    raise capture.CaptureError("No region has been captured yet. Press F10 first.")
+                    raise capture.CaptureError(
+                        f"No region has been captured yet. Press {self.key_text('region')} first."
+                    )
                 img = capture.grab_rect(rect)  # clamps to the current screens
                 self._finish()
                 self.captured.emit(img, self._title)

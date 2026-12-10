@@ -113,3 +113,95 @@ def test_minimized_hotkey_capture_stays_minimized(qtbot, fakes):
     assert win.isMinimized()
     assert "beep" in fakes
     assert win.windowState() & Qt.WindowState.WindowMinimized
+
+
+# ---------- saved hotkeys (card 77) ----------
+class FakeSystem:
+    """Stands in for hotkey_win.SystemHotkeys: refuses the keys named in `refuse`."""
+
+    def __init__(self, refuse=()):
+        self.refuse = set(refuse)
+        self.bound: dict = {}
+        self.on_press = None
+
+    def register(self, bindings, on_press):
+        self.on_press = on_press
+        failed = {a: f"{k.text} is used by another app" for a, k in bindings.items() if k.text in self.refuse}
+        self.bound = {a: k.text for a, k in bindings.items() if a not in failed}
+        return failed
+
+    def unregister_all(self):
+        self.bound = {}
+
+
+def saved_flow(qtbot, tmp_path, saved=None, system=None):
+    from PySide6.QtCore import QSettings
+
+    qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    for action, text in (saved or {}).items():
+        qs.setValue(f"hotkeys/{action}", text)
+    win = QMainWindow()
+    qtbot.addWidget(win)
+    flow = cf.CaptureFlow(win, delay_s=lambda: 0, monitor=lambda: 0, qsettings=qs)
+    flow.setup_hotkeys(global_hotkeys=system is not None, system=system)
+    return win, flow
+
+
+def shortcut_keys(flow):
+    return {a: s.key().toString() for a, s in flow._shortcuts.items()}
+
+
+def test_default_keys_unchanged(qtbot, tmp_path):
+    _win, flow = saved_flow(qtbot, tmp_path)
+    assert shortcut_keys(flow) == {
+        "full": "F9",
+        "region": "F10",
+        "repeat_region": "Shift+F10",
+        "window": "F11",
+    }
+    system = FakeSystem()
+    _win, flow = saved_flow(qtbot, tmp_path, system=system)
+    assert system.bound == {"full": "F9", "region": "F10", "repeat_region": "Shift+F10", "window": "F11"}
+
+
+def test_saved_region_key_used(qtbot, tmp_path):
+    _win, flow = saved_flow(qtbot, tmp_path, {"region": "Ctrl+Shift+2"})
+    keys = shortcut_keys(flow)
+    assert keys["region"] == "Ctrl+Shift+2"
+    assert "F10" not in keys.values()
+    system = FakeSystem()
+    _win, flow = saved_flow(qtbot, tmp_path, {"region": "Ctrl+Shift+2"}, system=system)
+    assert system.bound["region"] == "Ctrl+Shift+2"
+    assert "F10" not in system.bound.values()
+
+
+def test_apply_keeps_old_key_on_clash(qtbot, tmp_path):
+    from snapdoc import hotkeys
+
+    system = FakeSystem(refuse={"Ctrl+Shift+2"})
+    _win, flow = saved_flow(qtbot, tmp_path, system=system)
+    failed = flow.apply_hotkeys(
+        {"region": hotkeys.parse("Ctrl+Shift+2"), "full": hotkeys.parse("Ctrl+Shift+1")}  # type: ignore[dict-item]
+    )
+    assert list(failed) == ["region"] and "Ctrl+Shift+2" in failed["region"]
+    assert system.bound["region"] == "F10"  # old key still answers
+    assert system.bound["full"] == "Ctrl+Shift+1"  # the other change applied
+    assert flow.key_text("region") == "F10" and flow.key_text("full") == "Ctrl+Shift+1"
+
+
+def test_apply_changes_window_shortcuts(qtbot, tmp_path):
+    from snapdoc import hotkeys
+
+    _win, flow = saved_flow(qtbot, tmp_path)
+    assert flow.apply_hotkeys({"window": hotkeys.parse("Ctrl+Shift+4")}) == {}  # type: ignore[dict-item]
+    assert shortcut_keys(flow)["window"] == "Ctrl+Shift+4"
+
+
+def test_message_names_current_key(qtbot, tmp_path, fakes):
+    _win, flow = saved_flow(qtbot, tmp_path, {"region": "Ctrl+Shift+2", "repeat_region": "Ctrl+Shift+3"})
+    said = []
+    flow.status.connect(said.append)
+    flow.repeat_region()
+    assert "Ctrl+Shift+2" in said[0] and "Ctrl+Shift+3" in said[0] and "F10" not in said[0]
+    run(qtbot, flow, "repeat")
+    assert "Ctrl+Shift+2" in fakes[-1] and "F10" not in fakes[-1]
