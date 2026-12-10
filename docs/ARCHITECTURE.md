@@ -13,7 +13,7 @@ flowchart TB
     CAP[capture_flow.py]
     SL[step_list.py]
     ED[step_editor.py + preview.py + tools.py]
-    SP[settings_panel.py]
+    RF[report_form.py<br/>header strip + Export dialog]
     SC[session_controller.py]
     EF[export_flow.py]
   end
@@ -25,7 +25,7 @@ flowchart TB
     EXP[export/<br/>docx, pdf, templates]
     CAPT[capture.py + geometry.py]
   end
-  MW --> ACT & CAP & SL & ED & SP & SC & EF
+  MW --> ACT & CAP & SL & ED & RF & SC & EF
   SC --> DOC
   EF --> EXP
   CAP --> CAPT
@@ -121,15 +121,54 @@ Files: `imaging/operations.py`, `tests/test_imaging.py`, plus a button (recipe a
   `export/docx_export.py` and `export/pdf_export.py`, with a test in `tests/test_templates.py`.
 
 ### Add an export format (e.g. HTML)
-Files: new `export/html_export.py`, `export/__init__.py`, new test file
+Files: new `export/html_export.py`, `export/__init__.py`, `gui/export_flow.py`, `gui/main_window.py`, new test file
 1. Write `export_html(steps, settings, out_path, template=None)`; use `common.prepared_images`
    and `common.info_rows` so edits and the summary table match the other formats.
-2. Register it in `EXPORTERS`; add an `ActionSpec` for an "Export HTML" button.
+2. Register it in `EXPORTERS` (`export/__init__.py`) and in `FORMATS` (`gui/export_flow.py`, the extension and
+   the save-dialog filter). The Export dialog's format list reads `FORMATS`, so it shows up there too.
+3. Add an `ActionSpec` for an "Export HTML" button in `MAIN_TOOLBAR` (the Export drop-down's menu).
 
 ### Add a report setting (e.g. "Test case ID")
-Files: `model.py`, `gui/settings_panel.py`, `export/common.py` (if shown in the summary table)
-1. Add the field with a default to `ReportSettings` (old sessions load with the default).
-2. One row in `SettingsPanel._build`, one line each in `_read` and `set_settings`.
+Files: `model.py`, `gui/report_form.py`, `export/common.py` (if shown in the summary table), `tests/test_report_form.py`
+The one form, `ReportForm`, is used twice: the header strip (`gui/report_header.py`) shows its `"header"`
+rows, and the Export dialog (`gui/export_dialog.py`) shows its `"report"` rows.
+1. Add the field with a default to `ReportSettings` in `model.py` (old sessions load with the default).
+2. In `gui/report_form.py`: add the widget in `_make_fields()`, one row in `_build()` with
+   `self._field(card, "Label", widget, section)` (section `"header"` for the strip, `"report"` for the Export
+   dialog; the default is `"report"`), connect its signal in `_connect()`, and add one line each in `_read()`
+   and `set_settings()`.
+3. If the report shows the value, add it to `info_rows()` in `export/common.py`; Word, PDF, HTML and Markdown
+   all read that table.
+4. In `tests/test_report_form.py`, add a test that sets the field, checks that `_read()` writes it into
+   `ReportSettings`, and that it comes back on `set_settings()`. Follow the tests already there.
+
+### Add a hotkey action (e.g. a key for a new capture mode)
+Files: `hotkeys.py`, `gui/capture_flow.py` (capture actions) or `gui/recorder_flow.py` (other actions),
+`gui/shortcuts_dialog.py` (only for a non-capture action), `gui/main_window.py` (`KEY_TIPS`, only if the action
+has a toolbar button), `hotkey_win.py` (only for a key Windows cannot hold), their tests
+1. `hotkeys.py`: add `"my_action": "Label"` to `ACTIONS` (the label is the row name in the Shortcuts dialog).
+   Then add its default key to **every** preset in `PRESETS` (`fkeys`, `printscreen`, `ctrl_shift_digits`).
+   `test_presets_complete_and_unique` in `tests/test_hotkeys.py` fails if one is missing. `load()` falls back to
+   `DEFAULT_PRESET` for a missing or unreadable saved key. Keys are Qt's portable text (`"Shift+F10"`), read
+   by `parse()`.
+2. Capture action (takes a screenshot): add `"my_action": "mode"` to `ACTION_MODES` and a label to
+   `_ACTION_LABELS` in `gui/capture_flow.py`. `setup_hotkeys()` and `apply_hotkeys()` register every key in
+   `ACTION_MODES`, so the key is bound with no more code. A new mode name needs a branch in
+   `CaptureFlow._grab()`. `repeat_region` is the one action with its own branch in `_on_shortcut()`.
+3. Non-capture action: `ACTION_MODES` only covers captures, so register the key in its own flow, as
+   `gui/recorder_flow.py` does for `record` (`setup_hotkey`, `apply_hotkeys`, `key_text`). Then give
+   `ShortcutsDialog._current()` and `_save()` the same special case that `"record"` has (`in_use` in
+   `_save()`). Without it, the dialog saves the default key and never binds the new one.
+4. Toolbar tooltip (optional): add `"button_id": ("my_action", "Label: what it does ({})")` to `KEY_TIPS` in
+   `gui/main_window.py`. `_refresh_key_tips()` fills in the saved key at start-up and after Save.
+5. Windows system keys: `hotkey_win.SystemHotkeys.register()` takes every binding and reports the ones that fail
+   (`to_win()` turns the text into modifier flags and a virtual-key code; add a name to `_VK_NAMED` if one is
+   missing). On macOS and Linux the same bindings go to pynput through `hotkeys.to_pynput()`.
+6. Clash warnings: add a row to `_WINDOWS_MEANINGS` in `hotkeys.py` for a key that Windows or a common app uses.
+   It shows as a note and never blocks Save. Two actions on one key do block Save (`hotkeys.duplicates()`).
+7. Tests: `tests/test_hotkeys.py` (parse, presets, pynput text), `tests/test_hotkey_win.py` (`to_win`, and
+   `register` with a fake `user32`), `tests/test_capture_flow.py` (the key is bound and used), and
+   `tests/test_shortcuts_dialog.py` (row, clash, refused key, Save).
 
 ### Add a per-step field (e.g. Pass/Fail status, notes)
 Files: `model.py`, `session.py`, `gui/step_editor.py`, exporters
@@ -147,6 +186,21 @@ Files: `src/snapdoc/sensitive.py` (one entry), `tests/test_sensitive.py` (one or
    "Find sensitive data" check on a step uses that call, so the new kind is picked up automatically.
 3. In `tests/test_sensitive.py`, add a test with one value the detector must find and one lookalike it
    must not find, following the tests already there.
+
+## Windows-only code
+Two modules call Windows APIs through `ctypes`. Both do nothing on other systems, and tests fake the Windows
+calls, so the suite runs on any OS.
+- `src/snapdoc/hotkey_win.py` (system-wide capture keys through `RegisterHotKey`, see
+  [ADR 0005](adr/0005-system-hotkeys.md)). `supported()` is true only when `sys.platform` is `win32`. Elsewhere
+  `SystemHotkeys.register()` reports "not supported here" for every key, and `CaptureFlow` falls back to pynput
+  (or to shortcuts that work only while SnapDoc has focus). Tests inject a fake `user32`.
+- `src/snapdoc/gui/backdrop.py` (the Mica window background; Mica was left out of the first UI design, see
+  [ADR 0003](adr/0003-ui-design-system.md)). `apply_mica()` changes the window only when the platform is `win32` and the Windows build is
+  22621 or newer (Windows 11). In every other case it returns False and leaves the window untouched. It is called
+  once from `gui/app.py`. Mica is applied through `DwmSetWindowAttribute`; the QSS only makes `QMainWindow` and
+  `QToolBar` transparent so the Mica shows through.
+- `src/snapdoc/window_info.py` (the front window's title and rectangle) also uses Windows ctypes and returns None
+  elsewhere.
 
 ## Saved file format
 `Documents/SnapDoc/sessions/<date_time>/`: lossless PNGs plus `session.json`
