@@ -1,8 +1,8 @@
 """The report settings form as flat cards (title, tester, header/footer, watermark, template...).
 
-A reusable widget: the settings panel holds one today, the Export dialog can hold one too. It edits a
+A reusable widget: the header strip shows its "header" rows, the Export dialog its "report" rows. It edits a
 ReportSettings object and emits `changed` after every edit. `sections` picks which rows show:
-"header" = title, test case ID, tester, environment; "report" = everything else.
+"header" = test case ID, tester, environment; "report" = everything else (title included).
 To add a setting: add the field to ReportSettings (model.py), then one row in _build(), one line in
 _make_fields(), and one line each in _read() and set_settings().
 """
@@ -64,7 +64,7 @@ class ReportForm(QWidget):
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(8)
         report = self._card("Report", col)
-        self._field(report, "Title", self.f_title, "header")
+        self._field(report, "Title", self.f_title)
         self._field(report, "Test case ID", self.f_case, "header")
         self._field(report, "Tester", self.f_tester, "header")
         self._field(report, "Environment", self.f_env, "header")

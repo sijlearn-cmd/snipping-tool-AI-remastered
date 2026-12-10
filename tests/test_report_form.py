@@ -55,9 +55,18 @@ def test_round_trip_settings(form):
 def test_sections_filter(qtbot):
     f = ReportForm(templates.available(None), sections={"report"})
     qtbot.addWidget(f)
-    for w in (f.f_title, f.f_case, f.f_tester, f.f_env):
+    for w in (f.f_case, f.f_tester, f.f_env):
         assert w.isHidden()
-    for w in (f.f_desc, f.f_template, f.f_per_page, f.f_header, f.f_footer, f.f_wm_on, f.f_wm_text):
+    for w in (
+        f.f_title,
+        f.f_desc,
+        f.f_template,
+        f.f_per_page,
+        f.f_header,
+        f.f_footer,
+        f.f_wm_on,
+        f.f_wm_text,
+    ):
         assert not w.isHidden()
     assert not f.f_quality.isHidden() and not f.f_logo_choose.isHidden()
     both = ReportForm(templates.available(None))

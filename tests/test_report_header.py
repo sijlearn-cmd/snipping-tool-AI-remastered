@@ -35,3 +35,13 @@ def test_edit_saves(header, qtbot):
     header.f_env.setText("Chrome")
     assert (s.tester, s.test_case_id, s.environment) == ("Ann", "TC-1", "Chrome")
     assert (s.title, s.description, s.cover_page) == ("keep", "d", True)  # other settings untouched
+
+
+def test_title_is_in_export_dialog_not_strip(header, qtbot):
+    from snapdoc.gui.export_dialog import ExportDialog
+
+    dlg = ExportDialog(ReportSettings(title="T"), templates.available(None))
+    qtbot.addWidget(dlg)
+    dlg.show()
+    assert dlg.form.f_title.isVisibleTo(dlg) and dlg.form.f_title.text() == "T"
+    assert not header.form.f_title.isVisibleTo(header)
