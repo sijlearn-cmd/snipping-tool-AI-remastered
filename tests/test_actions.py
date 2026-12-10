@@ -104,3 +104,79 @@ def test_default_icon_colour_comes_from_theme(host, monkeypatch):
     w, tb = host
     build_toolbar(tb, w, [ActionSpec("a", "A", icon="new")], {"a": _noop})
     assert seen == [theme.current_tokens()["text"]]
+
+
+# ---------- card 85: labels give way to icons when the bar is narrow ----------
+@pytest.fixture
+def real_bar(qtbot):
+    from PySide6.QtWidgets import QComboBox
+
+    from snapdoc.gui.main_window import MAIN_TOOLBAR
+
+    w = QWidget()
+    qtbot.addWidget(w)
+    font = w.font()
+    font.setPointSize(13)  # about as wide as Windows' Segoe UI Variable, so 900 px is too narrow
+    w.setFont(font)
+    tb = QToolBar(w)
+    acts = build_toolbar(
+        tb,
+        w,
+        MAIN_TOOLBAR,
+        {s.id: _noop for s in MAIN_TOOLBAR},
+        {"delay": QSpinBox(), "monitor": QComboBox()},
+    )
+    w.show()
+
+    def at(width: int):
+        w.resize(width, 60)
+        tb.setGeometry(0, 0, width, 40)
+        qtbot.wait(20)
+
+    return tb, acts, at
+
+
+def _style(tb, acts, key):
+    return tb.widgetForAction(acts[key]).toolButtonStyle()
+
+
+CAPTURE = ("capture_region", "capture_full", "capture_window", "capture_repeat", "record")
+
+
+def test_wide_shows_labels(real_bar):
+    tb, acts, at = real_bar
+    at(1600)
+    assert all(_style(tb, acts, k) == Qt.ToolButtonStyle.ToolButtonTextBesideIcon for k in CAPTURE)
+
+
+def test_narrow_icons_only_with_tooltips(real_bar):
+    tb, acts, at = real_bar
+    at(900)
+    for k in CAPTURE:
+        assert _style(tb, acts, k) == Qt.ToolButtonStyle.ToolButtonIconOnly
+        assert acts[k].toolTip().strip()
+
+
+def test_labels_return(real_bar):
+    tb, acts, at = real_bar
+    at(900)
+    at(1600)
+    assert all(_style(tb, acts, k) == Qt.ToolButtonStyle.ToolButtonTextBesideIcon for k in CAPTURE)
+
+
+def test_export_keeps_label(real_bar):
+    tb, acts, at = real_bar
+    at(900)
+    assert _style(tb, acts, "export") == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+
+
+def test_no_cut_labels_across_widths(real_bar):
+    tb, acts, at = real_bar
+    for width in range(800, 1801, 100):
+        at(width)
+        for a in acts.values():
+            b = tb.widgetForAction(a)
+            if not isinstance(b, QToolButton) or not b.isVisible():
+                continue
+            if b.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon:
+                assert b.fontMetrics().horizontalAdvance(b.text()) <= b.width(), (width, a.text())
