@@ -13,13 +13,13 @@ size: M
 New `src/snapdoc/gui/shortcuts_dialog.py`: one row per `hotkeys.ACTIONS` entry (label + `QKeySequenceEdit` that records the next key press + "Reset"), a **Preset** drop-down (F-keys / Print Screen family / Ctrl+Shift+digits) and **Save** / **Cancel**. Under a row, a warning line (theme `warning`) shows `hotkeys.windows_warning` or a duplicate. On Save: `capture_flow.apply_hotkeys` + `recorder_flow.apply_hotkeys`; any failure is shown on its row ("Print Screen is used by another app — kept F9") and the dialog stays open. Opened from **⋯ › Shortcuts…** in `main_window.py`; the toolbar tooltips ("Region: … (F10)") show the current keys after Save.
 
 ## Acceptance criteria
-- [ ] Given the dialog, when the tester picks the Print Screen preset and saves, then all five keys change, QSettings holds them, and the Region tooltip ends with "(Shift+Print)" (or the preset's key).
-- [ ] Given the tester sets Window to F10 while Region has F10, then both rows show "Also used by …" and Save is disabled.
-- [ ] Given Shift+F10 is chosen, then its row shows the context-menu warning but Save stays enabled (a warning, not an error).
-- [ ] Given the fake system refuses one key on Save, then that row names the key and says the old key stays; the others are saved.
-- [ ] Given F11 reassigned to Ctrl+Shift+3 (fake global hotkeys), when F11 is sent, then no capture starts.
-- [ ] Given Cancel, then nothing changes.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the dialog, when the tester picks the Print Screen preset and saves, then all five keys change, QSettings holds them, and the Region tooltip ends with "(Shift+Print)" (or the preset's key).
+- [x] Given the tester sets Window to F10 while Region has F10, then both rows show "Also used by …" and Save is disabled.
+- [x] Given Shift+F10 is chosen, then its row shows the context-menu warning but Save stays enabled (a warning, not an error).
+- [x] Given the fake system refuses one key on Save, then that row names the key and says the old key stays; the others are saved.
+- [x] Given F11 reassigned to Ctrl+Shift+3 (fake global hotkeys), when F11 is sent, then no capture starts.
+- [x] Given Cancel, then nothing changes.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
