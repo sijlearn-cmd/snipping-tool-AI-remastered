@@ -13,7 +13,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QPushButton, QWidget
 
 from snapdoc import ocr
-from snapdoc.gui.ocr_setup import ensure_ocr
+from snapdoc.gui.ocr_setup import ensure_ocr, offer_repair
 from snapdoc.imaging.render import render_step
 from snapdoc.model import Step
 from snapdoc.redaction_review import Review, summary
@@ -129,6 +129,7 @@ class RedactionFlow(QObject):
         current = self.editor.step
         if token == self._token and current is not None and current.id == step_id:
             if outcome == "unavailable":
+                offer_repair(self.editor)  # found but would not load: open the setup dialog once
                 self._say(UNAVAILABLE)
             elif outcome == "error":
                 self._say(FAILED)
@@ -225,6 +226,7 @@ class RedactionFlow(QObject):
         if token != self._token or self._all is None or step_id != self._queue[self._checked].id:
             return  # cancelled or replaced: a late answer is ignored
         if outcome == "unavailable":
+            offer_repair(self.editor)  # same shared helper as the single-step search
             self._say(UNAVAILABLE)
             self.clear()
             self.finished.emit()
