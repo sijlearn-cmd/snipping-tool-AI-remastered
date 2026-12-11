@@ -17,7 +17,9 @@ from snapdoc.imaging import (
     render_step,
     rendered_path,
 )
+from snapdoc.imaging.annotations import Marker, draw_all
 from snapdoc.imaging.registry import Unknown
+from snapdoc.imaging.stroke import simplify
 from snapdoc.model import Step
 
 
@@ -273,3 +275,63 @@ def test_badge_and_text_round_trip(ann_kind):
     data = ann.to_dict()
     assert data["kind"] == ann_kind
     assert ANNOTATIONS.from_dict(data) == ann
+
+
+# --- Marker: the free-form highlighter stroke (card 100) ---
+
+
+def _white(size=(200, 120)):
+    return Image.new("RGB", size, "white")
+
+
+def test_marker_draws_along_path():
+    out = draw_all(_white(), [Marker(points=[(20, 60), (100, 60), (180, 60)])])
+    r, g, b = out.getpixel((60, 60))
+    assert r > 200 and g > 200 and b < 200  # yellow-ish
+    assert out.getpixel((60, 90)) == (255, 255, 255)  # 30 px away: untouched
+
+
+def test_marker_keeps_text_black():
+    img = _white()
+    img.paste((0, 0, 0), (50, 55, 60, 65))  # a black "letter" under the stroke
+    out = draw_all(img, [Marker(points=[(20, 60), (180, 60)])])
+    assert out.getpixel((55, 60)) == (0, 0, 0)  # multiply: black stays black
+
+
+def test_marker_overlap_not_darker():
+    one = Marker(points=[(20, 60), (180, 60)])
+    crossing = Marker(points=[(20, 60), (180, 60), (180, 61), (20, 61), (20, 60)])  # goes back over itself
+    single = draw_all(_white(), [one]).getpixel((100, 60))
+    assert draw_all(_white(), [crossing]).getpixel((100, 60)) == single
+
+
+def test_marker_round_trip():
+    m = Marker(points=[(1, 2), (30, 40)], width=12, color="#00FF00", opacity=0.3)
+    import json
+
+    back = ANNOTATIONS.from_dict(json.loads(json.dumps(m.to_dict())))
+    assert back == m
+
+
+def test_old_highlight_still_loads():
+    h = ANNOTATIONS.from_dict({"kind": "highlight", "x": 10, "y": 10, "w": 50, "h": 20})
+    assert isinstance(h, Highlight)
+    r, g, b = draw_all(_white(), [h]).getpixel((30, 20))
+    assert b < 200 and r > 200
+
+
+def test_simplify_straight_line():
+    pts = [(x, 50 + (x % 2) * 0) for x in range(1000)]
+    kept = simplify(pts)
+    assert len(kept) < 20 and kept[0] == pts[0] and kept[-1] == pts[-1]
+
+
+def test_marker_single_point_dot():
+    out = draw_all(_white(), [Marker(points=[(100, 60)], width=20)])
+    assert out.getpixel((100, 60)) != (255, 255, 255)
+    assert out.getpixel((100, 90)) == (255, 255, 255)
+
+
+def test_marker_no_points():
+    img = _white()
+    assert draw_all(img, [Marker(points=[])]).tobytes() == img.tobytes()
