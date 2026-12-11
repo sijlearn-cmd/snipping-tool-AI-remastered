@@ -8,15 +8,18 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import sys
+import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import BinaryIO
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
 PACK_VERSION, CHUNK = "1", 1024 * 256
+MARKER = ".snapdoc-pack"  # written last into site/: its version says the unpack is complete
 Progress = Callable[[int, int], None]
 Opener = Callable[[str], BinaryIO]
 
@@ -122,7 +125,7 @@ def model_dir() -> Path:
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
     else:
-        base = Path.home() / ".local" / "share"
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
     return base / "SnapDoc" / "ocr" / PACK_VERSION
 
 
@@ -135,10 +138,17 @@ def _present(folder: Path, f: ModelFile) -> bool:
     return path.is_file() and path.stat().st_size == f.size
 
 
+def site_dir() -> Path:
+    """Where the wheels are unpacked; this is the folder added to `sys.path`."""
+    return model_dir() / "site"
+
+
 def is_installed() -> bool:
-    """Every file is present with the right size (cheap; the SHA-256 is checked on download)."""
-    folder = model_dir()
-    return all(_present(folder, f) for f in MODEL_FILES)
+    """The wheels are unpacked: the marker exists and has this pack's version."""
+    try:
+        return (site_dir() / MARKER).read_text(encoding="utf-8").strip() == PACK_VERSION
+    except OSError:
+        return False
 
 
 def _fetch(f: ModelFile, folder: Path, opener: Opener, report: Callable[[int], None]) -> None:
@@ -167,8 +177,60 @@ def _fetch(f: ModelFile, folder: Path, opener: Opener, report: Callable[[int], N
         tmp.unlink(missing_ok=True)
 
 
+def _safe_member(name: str) -> bool:
+    """False for an absolute path, a drive letter or any `..` part (zip-slip, OWASP)."""
+    if not name or name.startswith(("/", "\\")):
+        return False
+    return not (PureWindowsPath(name).anchor or ".." in PurePosixPath(name.replace("\\", "/")).parts)
+
+
+def _unpack_wheel(wheel: Path, dest: Path) -> None:
+    """Extract one wheel (a zip, PEP 427) into `dest`, refusing unsafe member paths."""
+    with zipfile.ZipFile(wheel) as zf:
+        members = zf.infolist()
+        for m in members:
+            if not _safe_member(m.filename):
+                raise ModelDownloadError(f"{wheel.name} holds an unsafe path ({m.filename!r}); not unpacked.")
+        for m in members:
+            target = dest / m.filename
+            if m.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(m) as src, target.open("wb") as out:
+                shutil.copyfileobj(src, out)
+
+
+def unpack() -> None:
+    """Unpack every wheel into `site/`: build `site.part/`, then rename, so a half job is never used."""
+    folder = model_dir()
+    part, site = folder / "site.part", site_dir()
+    shutil.rmtree(part, ignore_errors=True)
+    try:
+        part.mkdir(parents=True)
+        for f in MODEL_FILES:
+            _unpack_wheel(folder / f.name, part)
+        (part / MARKER).write_text(PACK_VERSION, encoding="utf-8")  # last: marks it complete
+        shutil.rmtree(site, ignore_errors=True)
+        part.replace(site)
+    except (OSError, zipfile.BadZipFile) as err:
+        shutil.rmtree(part, ignore_errors=True)
+        raise ModelDownloadError(
+            f"The text recognition files could not be unpacked into {folder} ({err}). "
+            "Free some disk space and try again."
+        ) from err
+    except BaseException:
+        shutil.rmtree(part, ignore_errors=True)
+        raise
+    for f in MODEL_FILES:  # the wheels are no longer needed (saves about 95 MB)
+        (folder / f.name).unlink(missing_ok=True)
+
+
 def download(progress: Progress | None = None, opener: Opener | None = None) -> None:
-    """Download any missing files into `model_dir()`. Opens nothing if all are installed."""
+    """Download any missing wheels into `model_dir()`, then unpack them to `site/`.
+
+    Opens nothing if the pack is unpacked, and only unpacks if the wheels are already there.
+    """
     if is_installed():
         return
     folder = model_dir()
@@ -189,6 +251,7 @@ def download(progress: Progress | None = None, opener: Opener | None = None) -> 
                 report(f.size)
                 continue
             _fetch(f, folder, open_url, report)
+        unpack()
     except ModelDownloadError:
         raise
     except OSError as err:
