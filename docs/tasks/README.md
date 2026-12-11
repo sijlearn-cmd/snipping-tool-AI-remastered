@@ -216,15 +216,15 @@ Owner decision (2026-12-10): the theme and template are called "Navy and sky" (c
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| todo | [92 Export dialog has room for every control](92-export-dialog-fit.md) | S | — | Owner feedback (1) |
-| todo | [93 Unpack the text-recognition pack (bug)](93-ocr-pack-unpack.md) | M | — | Owner feedback (5) |
+| [x] done | [92 Export dialog has room for every control](92-export-dialog-fit.md) | S | — | Owner feedback (1) |
+| [x] done | [93 Unpack the text-recognition pack (bug)](93-ocr-pack-unpack.md) | M | — | Owner feedback (5) |
 | todo | [94 Text-recognition setup says clearly what happened](94-ocr-setup-feedback.md) | S | 93 | Owner feedback (5) |
 | todo | [95 Windows build checks the real OCR pack runs](95-ocr-pack-ci-check.md) | S | 93 | Owner feedback (5) |
 | todo | [96 "Navy and sky" app theme](96-corporate-blue-theme.md) | S | — | Owner feedback (2) |
 | todo | [97 "Navy and sky" report template](97-corporate-blue-report.md) | S | — | Owner feedback (2) |
-| todo | [98 "Fit" never enlarges a small screenshot](98-fit-no-upscale.md) | S | — | Owner feedback (3) |
+| [x] done | [98 "Fit" never enlarges a small screenshot](98-fit-no-upscale.md) | S | — | Owner feedback (3) |
 | todo | [99 Header fields and first-run tips sized to content](99-compact-header-tips.md) | S | — | Owner feedback (3) |
-| todo | [100 Free-form highlighter stroke (mark, no Qt)](100-marker-stroke-mark.md) | M | — | Owner feedback (4) |
+| [x] done | [100 Free-form highlighter stroke (mark, no Qt)](100-marker-stroke-mark.md) | M | — | Owner feedback (4) |
 | todo | [101 Highlighter pen tool in the editor](101-highlighter-pen-tool.md) | M | 100 | Owner feedback (4) |
 | todo | [102 Find sensitive data button on the mark-up row](102-find-sensitive-button.md) | S | 94 | Owner feedback (6) |
 | todo | [103 Docs for Round 11](103-round11-docs.md) | S | 92-102 | Owner feedback (all) |
