@@ -502,6 +502,51 @@ A first-run hint is just a yes/no flag in QSettings (`ui/first_run_done`). The w
 ## 105. Docs follow the code (card 91)
 A guide is only useful if every file name and key in it exists today. This card checked each recipe's file names and each shortcut against the code on main, and removed "coming soon" notes that the code had already made true.
 
+## 106. Multiply blending (card 100)
+A real highlighter tints the page instead of covering it. "Multiply" does that: each pixel is multiplied by the colour, so white becomes yellow but black stays black. The stroke is drawn once as a single mask, so overlapping parts are not counted twice. Long strokes are thinned with the Ramer-Douglas-Peucker algorithm, which drops points that lie on a nearly straight line.
+
+## 107. Drawing live, then saving (card 101)
+While you drag, the preview paints a temporary stroke with Qt (a round pen, multiplied into the picture). On release the tool turns the same points into a saved `Marker` mark, so what you see while drawing matches the export.
+
+## 108. A command is not a tool (card 102)
+A tool (Box, Redact) stays "on" and changes what your mouse drag does. A command (Find sensitive data) runs once and is done, so its button is not checkable and never changes the active tool. Single-letter shortcuts are for quick, harmless tools and stop working while you type; a slow job gets a modifier shortcut (Ctrl+Shift+D) so a stray letter can't start it.
+
+## 109. Write docs from the merged result (card 103)
+Docs for a round are written after its cards merge, so they describe what the app does now (including late fixes such as cards 104 and 105), not what was first planned. The card says "Spectrum blue", but the owner chose the neutral name "Navy and sky", so the guides use that name.
+
+## 110. Found is not the same as working (card 104)
+`ocr.available()` only checks that a module can be found; it never loads it, so it stays cheap. A half-broken install passes that check and fails later, when the engine really starts. The fix is to handle the failure where it happens (the worker reports "unavailable") and send it to one shared helper, `ocr_setup.offer_repair`, so the three callers do not each invent their own error handling.
+
+## 111. Two units for one setting (card 105)
+The width menu speaks in line widths (2/4/6/10) but a highlighter stroke stores pen pixels (line width x 4.5). Convert in one place going in (`marker_width`) and the reverse going out, so the menu and the mark never disagree.
+
+## 112. Remembering a window size (card 92)
+QSettings can store a window's width and height, but a saved size may not fit a new monitor, so clamp it to the screen's available area before using it.
+
+## 113. A wheel is a zip file (card 93)
+A Python `.whl` is a zip with a different name. Downloading it is not enough: it must be unpacked into a folder Python can import from. When unpacking any zip, refuse paths that start with `/` or contain `..`, or a bad file could write outside the folder (zip-slip). Unpacking into a `.part` folder and renaming it at the end means a half-finished job is never used.
+
+## 114. Check the result, not just the step (card 94)
+A download that "succeeded" is not the same as a feature that works. The dialog now starts the engine once on the worker thread and reports the real reason if it fails, so the tester isn't left guessing.
+
+## 115. End-to-end check on the real platform (card 95)
+Every unit test uses a fake text-recognition engine, so none of them could notice a broken download. One slow test on the real target (Windows, the built exe) catches what fakes cannot. It is opt-in (`--ocr`) and the pack is cached, so it costs little.
+
+## 116. Themes as data (card 96)
+A theme is just a dictionary of colour tokens with the same keys as the others, so adding one needs no new widget code. A test checks the contrast of each text colour against its background (WCAG 2.x), which is why the brighter logo blue was replaced by a slightly darker one.
+
+## 117. Templates are data (card 97)
+A new report look is one new entry in `export/templates.py`; the exporters already read every colour from the template, so no exporter code changed. Older builds that don't know the template id fall back to Standard.
+
+## 118. Capping a value with clamp (card 98)
+`fit_zoom` used a clamp (keep a number between a lowest and highest value). Changing the highest value from 8.0 to 1.0 was the whole fix: "never bigger than real size".
+
+## 119. Sizing inputs to their content (card 99)
+A box stretched across a wide screen is hard to scan. Give each field a minimum and maximum width and add a stretch at the end of the row so spare room goes to empty space instead of the fields.
+
+## 120. Two-tier CI (owner request, 2026-12-11)
+Quick checks on every PR give fast feedback; the slow, expensive ones (Windows, every Python version) run once on the combined batch just before merging. That's how merge queues and big teams keep main strict without paying for the full suite on every push.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
