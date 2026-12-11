@@ -14,11 +14,11 @@ size: S
 - Never write found text to logs (CLAUDE.md privacy rule).
 
 ## Acceptance criteria
-- [ ] Given the pack is found but the engine fails to load, when the tester starts Find sensitive data, then the setup dialog opens with a clear "needs repair" message.
-- [ ] Given the same failure in Copy text and in the all-steps search, then the same dialog opens (one shared helper).
-- [ ] Given a healthy pack, then nothing changes and no dialog shows.
-- [ ] Error case: given the repair fails again, then the tester sees one clear message, not a loop.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the pack is found but the engine fails to load, when the tester starts Find sensitive data, then the setup dialog opens with a clear "needs repair" message.
+- [x] Given the same failure in Copy text and in the all-steps search, then the same dialog opens (one shared helper).
+- [x] Given a healthy pack, then nothing changes and no dialog shows.
+- [x] Error case: given the repair fails again, then the tester sees one clear message, not a loop.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
