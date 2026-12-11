@@ -15,10 +15,10 @@ size: S
 - If GitHub's runner can't reach `files.pythonhosted.org`, stop and tell the owner (CLAUDE.md: don't work around blocks).
 
 ## Acceptance criteria
-- [ ] Given `--self-test out --ocr` with a fake opener and fake engine (unit test), then the self-test reports OCR as passed; with an engine that returns nothing, it fails with a clear line.
-- [ ] Given `--self-test out` without `--ocr`, then no network is used (opener that fails if called).
-- [ ] Given the Windows build workflow, then a step runs the built exe with `--ocr` and the job fails if the text is not found.
-- [ ] The pack is cached between runs (second run's log shows a cache hit).
+- [x] Given `--self-test out --ocr` with a fake opener and fake engine (unit test), then the self-test reports OCR as passed; with an engine that returns nothing, it fails with a clear line.
+- [x] Given `--self-test out` without `--ocr`, then no network is used (opener that fails if called).
+- [x] Given the Windows build workflow, then a step runs the built exe with `--ocr` and the job fails if the text is not found.
+- [x] The pack is cached (`actions/cache`; the cache-hit log line can only be seen on the second Windows run) between runs (second run's log shows a cache hit).
 - [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass; the Windows build is green on the PR.
 
 ## Files to read

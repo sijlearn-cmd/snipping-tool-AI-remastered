@@ -7,10 +7,16 @@ Used by:
 
 from __future__ import annotations
 
+import os
+import sys
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
+from snapdoc import ocr, ocr_models
 from snapdoc.export import export_docx, export_pdf
 from snapdoc.imaging import Box, Highlight, Resize
 from snapdoc.model import ReportSettings, Step
@@ -36,8 +42,62 @@ def fake_screenshot(size, color, label) -> Image.Image:
     return img
 
 
-def run(out_dir: str | Path) -> list[Path]:
-    """Write sample.docx and sample.pdf into out_dir; returns their paths."""
+OCR_TEXT = "alice@example.com"
+
+
+class OcrSelfTestError(Exception):
+    """The text-recognition pack did not read the test image; the message says why."""
+
+
+@contextmanager
+def _pack_folder() -> Iterator[None]:
+    """Use `SNAPDOC_OCR_DIR` if the caller set it (CI caches that folder), else a throwaway one."""
+    if os.environ.get("SNAPDOC_OCR_DIR"):
+        yield
+        return
+    with tempfile.TemporaryDirectory(prefix="snapdoc-ocr-") as tmp:
+        os.environ["SNAPDOC_OCR_DIR"] = tmp
+        try:
+            yield
+        finally:
+            del os.environ["SNAPDOC_OCR_DIR"]
+
+
+def _ocr_image() -> Image.Image:
+    img = Image.new("RGB", (600, 120), "white")
+    try:
+        font = ImageFont.load_default(size=40)
+    except TypeError:  # Pillow older than 10.1 has only the small bitmap font
+        font = ImageFont.load_default()
+    ImageDraw.Draw(img).text((20, 35), OCR_TEXT, fill="black", font=font)
+    return img
+
+
+def check_ocr(opener=None) -> str:
+    """Download the real pack, read `OCR_TEXT` from a drawn image; return a pass line or raise.
+
+    Opt-in (`--self-test out --ocr`): it is the only self-test step that uses the network.
+    `opener` is a test seam for the download.
+    """
+    with _pack_folder():
+        try:
+            ocr_models.download(opener=opener)
+            found = " ".join(b.text for b in ocr.recognize(_ocr_image()))
+        except (ocr_models.ModelDownloadError, ocr.OcrUnavailable) as err:
+            raise OcrSelfTestError(f"OCR self-test failed: pack not usable ({err})") from err
+    if OCR_TEXT not in found.replace(" ", "").lower():
+        raise OcrSelfTestError(f"OCR self-test failed: expected {OCR_TEXT!r}, read {found!r}")
+    return f"OCR self-test passed: read {OCR_TEXT!r}"
+
+
+def run(out_dir: str | Path, ocr_check: bool | None = None, opener=None) -> list[Path]:
+    """Write sample.docx and sample.pdf into out_dir; returns their paths.
+
+    With `ocr_check` (default: `--ocr` on the command line) it also runs `check_ocr`.
+    Without it nothing touches the network.
+    """
+    if ocr_check is None:
+        ocr_check = "--ocr" in sys.argv[1:]
     out = Path(out_dir)
     (out / "images").mkdir(parents=True, exist_ok=True)
     steps = []
@@ -61,4 +121,6 @@ def run(out_dir: str | Path) -> list[Path]:
     paths = [out / "sample.docx", out / "sample.pdf"]
     export_docx(steps, s, str(paths[0]))
     export_pdf(steps, s, str(paths[1]))
+    if ocr_check:
+        print(check_ocr(opener))
     return paths
