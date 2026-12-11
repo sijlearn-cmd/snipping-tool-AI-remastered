@@ -66,6 +66,18 @@ def _crop(p: QPainter) -> None:  # two overlapping crop marks
     poly(p, (2, 6), (14, 6), (14, 18))
 
 
+def _shield(p: QPainter) -> None:  # a shield with a tick: "check this step for sensitive data"
+    path = QPainterPath(g(10, 2.5))
+    path.lineTo(g(16.5, 5))
+    path.lineTo(g(16.5, 10))
+    path.quadTo(g(16.5, 15.5), g(10, 18))
+    path.quadTo(g(3.5, 15.5), g(3.5, 10))
+    path.lineTo(g(3.5, 5))
+    path.closeSubpath()
+    p.drawPath(path)
+    poly(p, (7, 10), (9.2, 12.3), (13, 7.8))
+
+
 DRAWERS: dict[str, Draw] = {
     "select": _select,
     "box": _box,
@@ -77,5 +89,7 @@ DRAWERS: dict[str, Draw] = {
     "text": _text,
     "redact": _redact,
     "crop": _crop,
+    "shield": _shield,
 }
-NAMES = tuple(DRAWERS)
+COMMANDS = ("shield",)  # glyphs for commands, not tools (the find-sensitive-data button)
+NAMES = tuple(n for n in DRAWERS if n not in COMMANDS)  # the mark-up tools

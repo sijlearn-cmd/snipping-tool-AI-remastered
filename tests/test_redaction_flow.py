@@ -296,3 +296,97 @@ def test_cancel_keeps_checked_steps(qtbot, tmp_path):
     assert not flow.cancel_btn.isVisible()
     flow.redact_all_btn.click()
     assert [sid for sid, _m in batches[0]] == [steps[0].id]
+
+
+# ---------- the Find sensitive data button on the mark-up row (card 102) ----------
+TIP = "Find sensitive data (Ctrl+Shift+D): look for emails, phone and card numbers, keys"
+
+
+def _wait_enabled(qtbot, ed, enabled: bool):
+    # The flow re-checks the button just after the editor's step changes (a zero-delay timer).
+    qtbot.waitUntil(lambda: ed.markup_bar.find_btn.isEnabled() is enabled, timeout=2000)
+
+
+def test_shield_button_starts_find(qtbot, setup):
+    ed, _doc, _step = setup
+    bar = ed.markup_bar
+    layout = bar.layout()
+    names = [layout.itemAt(i).widget() for i in range(layout.count()) if layout.itemAt(i).widget()]
+    assert names.index(bar.find_btn) == names.index(bar.tool_buttons["redact"]) + 1  # right after Redact
+    assert bar.find_btn.toolTip() == TIP
+    assert not bar.find_btn.isCheckable() and not bar.find_btn.icon().isNull()
+    assert ed.preview.tool is None  # a command, not a tool
+    _three(ed)
+    _wait_enabled(qtbot, ed, True)
+    with qtbot.waitSignal(ed.redaction_flow.finished, timeout=5000):
+        bar.find_btn.click()
+    assert ed.redaction_flow.review is not None and ed.redaction_flow.review.counts() == (3, 3)
+    assert ed.preview.tool is None and not bar.find_btn.isChecked()
+    assert ed.redaction_flow.action.text() == "Find sensitive data"  # the ⋯ item stays
+
+
+def test_menu_all_steps(qtbot, tmp_path):
+    ed, doc, steps, flow, _batches = _all_setup(qtbot, tmp_path, 3)
+    ocr.set_engine(_by_call([_line(EMAIL, 10, 10)], [], [_line("bob@example.org", 10, 10)]))
+    menu = ed.markup_bar.find_btn.menu()
+    assert [a.text() for a in menu.actions()] == ["On this step", "On all steps"]
+    _wait_enabled(qtbot, ed, True)
+    with qtbot.waitSignal(flow.finished, timeout=10000):
+        menu.actions()[1].trigger()
+    assert flow._all is not None and set(flow._all) == {steps[0].id, steps[2].id}
+    assert "found on 2 of 3 steps" in flow.label.text()
+
+
+def test_button_disabled_while_searching(qtbot, setup):
+    import threading
+
+    ed, _doc, _step = setup
+    gate = threading.Event()
+
+    def slow(_img):
+        gate.wait(5)
+        return [_line(EMAIL, 10, 10)]
+
+    ocr.set_engine(slow)
+    _wait_enabled(qtbot, ed, True)
+    with qtbot.waitSignal(ed.redaction_flow.finished, timeout=8000):
+        ed.markup_bar.find_btn.click()
+        assert not ed.markup_bar.find_btn.isEnabled()
+        gate.set()
+    assert ed.markup_bar.find_btn.isEnabled()
+    ed.set_step(None)  # no step selected
+    _wait_enabled(qtbot, ed, False)
+
+
+def test_shortcut_ctrl_shift_d(qtbot, setup):
+    from PySide6.QtTest import QTest
+
+    ed, _doc, _step = setup
+    _three(ed)
+    _wait_enabled(qtbot, ed, True)
+    mods = Qt.ControlModifier | Qt.ShiftModifier
+    for target in (ed.preview, ed.caption):  # the editor, then the caption box
+        target.setFocus()
+        ed.redaction_flow.clear()
+        with qtbot.waitSignal(ed.redaction_flow.finished, timeout=5000):
+            QTest.keyClick(target, Qt.Key_D, mods)
+        assert ed.redaction_flow.review is not None
+    assert ed.caption.text() == "login"  # the keystroke did not type a "D"
+
+
+def test_missing_ocr_opens_setup(qtbot, setup, monkeypatch):
+    ed, _doc, _step = setup
+    monkeypatch.setattr(redaction_flow.ocr, "available", lambda: False)
+    opened = []
+    monkeypatch.setattr(redaction_flow, "ensure_ocr", lambda parent: opened.append(parent) or False)
+    _wait_enabled(qtbot, ed, True)
+    with qtbot.waitSignal(ed.redaction_flow.finished, timeout=5000):
+        ed.markup_bar.find_btn.click()
+    assert opened == [ed]  # the card-94 setup dialog, not just a status message
+    assert ed.redaction_flow.last_message == "Text recognition isn't installed"
+
+
+def test_shield_icon_draws():
+    from snapdoc.gui import icons
+
+    assert not icons.icon("shield", "#000000").isNull()

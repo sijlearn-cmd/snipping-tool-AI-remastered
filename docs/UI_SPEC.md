@@ -295,8 +295,8 @@ Following the Windows accent colour is still not built (see §9).
 One row above the preview (replaces today's two rows). Icon-only 32 × 32 px buttons, grouped:
 
 ```
-[↖ Select V] │ [▭ R] [◯ E] [╱ L] [↗ A] │ [▬ H] [① N] [T T] │ [⊘ O] [⌗ C] │ (● colour ▾) (═ width ▾) … [↶] [↷] [⋯]
-  select         shapes                    emphasis + labels      redact, crop     style (follows the tool)   undo redo  More: Clear marks, Reset crop
+[↖ Select V] │ [▭ R] [◯ E] [╱ L] [↗ A] │ [▬ H] [① N] [T T] │ [⊘ O] [🛡 ▾] [⌗ C] │ (● colour ▾) (═ width ▾) … [↶] [↷] [⋯]
+  select         shapes                    emphasis + labels      redact, find sensitive data (Ctrl+Shift+D, a command), crop     style (follows the tool)   undo redo  More: Clear marks, Reset crop
 ```
 
 | Tool | Key | Source of the key |

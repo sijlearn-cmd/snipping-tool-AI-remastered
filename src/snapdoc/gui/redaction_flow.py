@@ -70,6 +70,7 @@ class RedactionFlow(QObject):
         self._queue: list[Step] = []
         self._checked = 0
         self._searching = False
+        self._pending = False  # a one-step search is running
         self._signals = _Signals(self)
         self._signals.done.connect(self._on_done)
         self.bar = self._make_bar()
@@ -79,6 +80,15 @@ class RedactionFlow(QObject):
         self.all_action = editor.markup_bar.more_btn.menu().addAction(ALL_ACTION)
         self.all_action.triggered.connect(self.find_all)
         editor.preview.overlayClicked.connect(self._toggle)
+        bar = editor.markup_bar  # the shield button and Ctrl+Shift+D
+        bar.findRequested.connect(self.find)
+        bar.findAllRequested.connect(self.find_all)
+        self.sync_enabled()
+
+    def sync_enabled(self) -> None:
+        """The shield button works only with a step selected and no search running."""
+        busy = self._pending or self._searching
+        self.editor.markup_bar.find_btn.setEnabled(self.editor.step is not None and not busy)
 
     def _make_bar(self) -> QWidget:
         bar = QWidget(self.editor)
@@ -120,9 +130,14 @@ class RedactionFlow(QObject):
         self._say(LOOKING)
         # Redactions already on the step are applied; no operations, so boxes are in original pixels.
         img = render_step(step, apply_operations=False)
+        self._pending = True
+        self.sync_enabled()
         QThreadPool.globalInstance().start(_Worker(self._signals, self._token, step.id, img))
 
     def _on_done(self, token: int, step_id: str, outcome: str, findings: list[Finding]) -> None:
+        if token == self._token and self._pending:
+            self._pending = False
+            self.sync_enabled()
         if self._searching:
             self._on_done_all(token, step_id, outcome, findings)
             return
@@ -182,6 +197,7 @@ class RedactionFlow(QObject):
 
     def drop(self) -> None:
         """The editor changed step. One-step proposals go; an all-steps review follows to the new step."""
+        QTimer.singleShot(0, self.sync_enabled)  # the editor sets its step after calling this
         if self._all is not None and not self._searching:
             QTimer.singleShot(0, self._sync_current)  # the editor sets its step after calling this
             return
@@ -191,7 +207,9 @@ class RedactionFlow(QObject):
         """Forget every proposal (Dismiss, Redact, or a new search). A late worker answer is ignored."""
         self._token += 1
         self._all, self._queue, self._searching = None, [], False
+        self._pending = False
         self.review = None
+        self.sync_enabled()
         self.bar.hide()
         self.editor.preview.set_overlay([])
 
@@ -209,6 +227,7 @@ class RedactionFlow(QObject):
         self._queue, self._all, self._checked, self._searching = list(steps), {}, 0, True
         self._buttons(searching=True)
         self.bar.show()
+        self.sync_enabled()
         self._start_next()
 
     def _start_next(self) -> None:
@@ -247,6 +266,7 @@ class RedactionFlow(QObject):
 
     def _finish_search(self) -> None:
         self._searching = False
+        self.sync_enabled()
         if not self._all:
             self._say(NONE_FOUND)
             self.clear()
