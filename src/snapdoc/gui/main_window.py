@@ -278,7 +278,7 @@ class MainWindow(QMainWindow):
         group = QActionGroup(self.theme_menu)
         current = theme.saved_theme(self.qs)
         for name in theme.THEMES:
-            a = self.theme_menu.addAction(name.capitalize())
+            a = self.theme_menu.addAction(theme.display_name(name))
             a.setCheckable(True)
             a.setActionGroup(group)
             a.setChecked(name == current)

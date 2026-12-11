@@ -320,7 +320,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
         "Shortcuts\u2026",
     ]
     items = {a.text(): a for a in window.theme_menu.actions()}
-    assert list(items) == ["Light", "Dark", "System"]
+    assert list(items) == ["Light", "Dark", "Navy and sky", "System"]
     assert all(a.isCheckable() for a in items.values())
     window.theme_menu.actions()[0].setChecked(True)
     items["Dark"].trigger()
@@ -337,7 +337,7 @@ def test_theme_checked_item_follows_saved_choice(qtbot, tmp_path, qsettings):
     qsettings.setValue("theme", "dark")
     w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
     qtbot.addWidget(w)
-    assert [a.isChecked() for a in w.theme_menu.actions()] == [False, True, False]
+    assert [a.isChecked() for a in w.theme_menu.actions()] == [False, True, False, False]
 
 
 def test_toolbar_fits_1024_px(qapp, window):

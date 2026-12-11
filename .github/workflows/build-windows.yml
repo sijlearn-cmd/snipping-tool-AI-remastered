@@ -51,6 +51,29 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
           Get-ChildItem selftest-built\sample.docx, selftest-built\sample.pdf
 
+      # Card 95: every other test uses a fake engine, so this is the one check that downloads the
+      # real text-recognition pack (about 95 MB, files.pythonhosted.org) and reads text with the
+      # BUILT exe. It catches a broken download/unpack and frozen-app import or DLL problems.
+      - name: Work out the text-recognition pack cache key
+        shell: pwsh
+        run: |
+          $pack = python -c "from snapdoc import ocr_models; print(ocr_models.PACK_VERSION)"
+          $hash = (Get-FileHash src\snapdoc\ocr_models.py -Algorithm SHA256).Hash
+          "OCR_CACHE_KEY=ocr-pack-$pack-$hash" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "SNAPDOC_OCR_DIR=$env:RUNNER_TEMP\snapdoc-ocr" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Cache the text-recognition pack
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/snapdoc-ocr
+          key: ${{ env.OCR_CACHE_KEY }}
+
+      - name: Check the built app reads text with the real pack (self-test --ocr)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\SnapDoc\SnapDoc.exe -ArgumentList '--self-test', "$PWD\selftest-ocr", '--ocr' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "OCR self-test failed with exit code $($p.ExitCode); see the log in Documents\SnapDoc" }
+
       - name: Install Inno Setup if missing
         shell: pwsh
         run: |

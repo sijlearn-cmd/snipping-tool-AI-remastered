@@ -214,6 +214,21 @@ The brand blue moves from `#2f6fdb` to Fluent's `#0f6cbd`, the Windows 11 defaul
 looks native next to Snipping Tool. **[Standard]** for the values, **[Our choice]** to adopt them.
 Following the Windows accent colour the user picked is a later idea (Qt 6.6+ exposes it), not this round.
 
+**"Navy and sky" theme** (card 96, **[Our choice]**; light base, brand colours from the owner's colour research,
+[OWNER_FEEDBACK_2026-12-10.md](OWNER_FEEDBACK_2026-12-10.md) §2). Only the tokens below differ from Light; every other token is the same.
+The bright logo blue `#0099D8` gives white text only 3.2 : 1, so accents use the darker logo blue.
+
+| Token | Navy and sky | Contrast |
+|---|---|---|
+| `window` | `#F7F9FB` | `text` 14.7 |
+| `border` | `#B9C3CD` | decorative |
+| `muted` | `#5C5D60` | 6.6 on panel |
+| `accent`, `accent_fill` | `#0076BC` | white text 4.9; `accent` on panel 4.9 |
+| `accent_fill_hover` | `#00629D` | white text 6.5 |
+| `accent_fill_pressed` | `#003057` | white text 13.5 |
+| `accent_subtle` | `#E6F4FB` | `accent` on it 4.3 |
+| `focus` | `#003057` | 13.5 on panel |
+
 ### 6.2 States
 
 | State | Look | Source |
