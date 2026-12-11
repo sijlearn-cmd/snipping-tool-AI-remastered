@@ -15,11 +15,11 @@ size: S
 - Narrow windows (1024 px): fields shrink to their minimum before anything is cut off.
 
 ## Acceptance criteria
-- [ ] Given a 1920 px wide window, then the three header fields are no wider than their maximums and sit together on the left.
-- [ ] Given a 1024 px wide window, then all three fields and labels are fully visible.
-- [ ] Given the tips strip on a 1920 px window, then the three tips are left-aligned next to each other and **Got it** is at the right edge.
-- [ ] Error case: given a Test case ID longer than the field, then the field scrolls its text (no truncation of stored data) and the tooltip shows the full value.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a 1920 px wide window, then the three header fields are no wider than their maximums and sit together on the left.
+- [x] Given a 1024 px wide window, then all three fields and labels are fully visible.
+- [x] Given the tips strip on a 1920 px window, then the three tips are left-aligned next to each other and **Got it** is at the right edge.
+- [x] Error case: given a Test case ID longer than the field, then the field scrolls its text (no truncation of stored data) and the tooltip shows the full value.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
