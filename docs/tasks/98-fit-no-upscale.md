@@ -14,11 +14,11 @@ size: S
 - The zoom label then reads "100 %" for small images in Fit mode; "Fit" stays the active mode, so a window resize still re-fits.
 
 ## Acceptance criteria
-- [ ] Given a 956 x 488 screenshot in a 1400 x 700 view, when Fit runs, then the zoom is exactly 1.0.
-- [ ] Given a 1920 x 1080 screenshot in a 1400 x 700 view, when Fit runs, then the zoom is below 1.0 and the whole image is visible (unchanged).
-- [ ] Given a small image at Fit, when the tester presses + , then it zooms past 100 % as before.
-- [ ] Error case: given a 1 x 1 image, then Fit gives 1.0 and nothing divides by zero.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a 956 x 488 screenshot in a 1400 x 700 view, when Fit runs, then the zoom is exactly 1.0.
+- [x] Given a 1920 x 1080 screenshot in a 1400 x 700 view, when Fit runs, then the zoom is below 1.0 and the whole image is visible (unchanged).
+- [x] Given a small image at Fit, when the tester presses + , then it zooms past 100 % as before.
+- [x] Error case: given a 1 x 1 image, then Fit gives 1.0 and nothing divides by zero.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

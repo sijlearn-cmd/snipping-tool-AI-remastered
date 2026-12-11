@@ -27,10 +27,13 @@ class Viewport:
 
     # ---------- modes ----------
     def fit_zoom(self) -> float:
-        """The zoom that shows the whole image inside the view, with a small margin."""
+        """The zoom that shows the whole image inside the view, with a small margin.
+
+        Never above 100 %: a small screenshot is shown at its real size, not blown up.
+        """
         aw = max(1, self.view_w - 2 * MARGIN) / self.img_w
         ah = max(1, self.view_h - 2 * MARGIN) / self.img_h
-        return _clamp(min(aw, ah), MIN_ZOOM, MAX_ZOOM)
+        return _clamp(min(aw, ah), MIN_ZOOM, 1.0)
 
     def fit(self) -> None:
         self.zoom = self.fit_zoom()
