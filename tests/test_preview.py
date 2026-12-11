@@ -7,8 +7,8 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 
 from snapdoc.gui import theme
 from snapdoc.gui.preview import Preview
-from snapdoc.gui.tools import RectTool, SelectTool, Style
-from snapdoc.imaging.annotations import Box
+from snapdoc.gui.tools import PenTool, RectTool, SelectTool, Style
+from snapdoc.imaging.annotations import Box, Marker
 
 
 @pytest.fixture(params=["light", "dark"])
@@ -103,3 +103,40 @@ def test_no_hex_literals_left():
     src = Path(theme.__file__).parent
     for name in ("preview.py", "region_selector.py"):
         assert not re.search(r"#[0-9a-fA-F]{6}\b", (src / name).read_text()), name
+
+
+def test_live_stroke_painted(qtbot, themed):
+    w = _preview(qtbot)
+    pen = PenTool("highlight", "Highlight", "tip", style=Style())
+    w.set_tool(pen)
+    before = _render(w)
+    pen.press(20, 60)
+    for x, y in [(60, 40), (100, 80), (140, 50)]:
+        pen.move(x, y)
+    w.update()
+    after = _render(w)
+    r = w.image_rect()
+    px = after.pixel(r.left() + 60, r.top() + 40)  # on the stroke; the image is magenta under it
+    assert px != before.pixel(r.left() + 60, r.top() + 40)
+
+
+def test_marker_select_move_undo(tmp_path):
+    from PIL import Image
+
+    from snapdoc.document import Document
+    from snapdoc.imaging.hit import hit_test
+
+    doc = Document(tmp_path)
+    step = doc.add_image(Image.new("RGB", (200, 100), "white"))
+    doc.add_annotation(step.id, Marker([(10, 10), (60, 10)], width=18))
+    assert hit_test(step.annotations, 30, 10) == 0  # Select can pick it
+    doc.move_annotation(step.id, 0, 5, 7)
+    assert step.annotations[0].points[0] == (15, 17)
+    assert doc.restyle_annotation(step.id, 0, color="#76ff03", width=28)
+    assert (step.annotations[0].color, step.annotations[0].width) == ("#76ff03", 28)
+    doc.remove_annotation(step.id, 0)
+    assert step.annotations == []
+    for _ in range(4):  # remove, restyle, move, add
+        assert doc.undo(step.id)
+    assert step.annotations == []
+    assert not doc.undo(step.id)

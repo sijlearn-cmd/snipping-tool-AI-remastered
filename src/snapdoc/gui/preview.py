@@ -10,14 +10,16 @@ no tool) pans, double-click toggles Fit / 100 %.
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
 from snapdoc.gui import theme
-from snapdoc.gui.tools import LineTool, SelectTool, Tool
+from snapdoc.gui.tools import LineTool, PenTool, SelectTool, Tool
+from snapdoc.imaging.annotations import Marker
 from snapdoc.imaging.hit import Mark, bounds
 from snapdoc.viewport import Viewport
 
+MARKER_OPACITY = Marker.__dataclass_fields__["opacity"].default  # same see-through level as the saved mark
 ZOOM_STEP = 1.25  # one wheel notch or one +/- press
 
 
@@ -144,7 +146,11 @@ class Preview(QWidget):
             self._pan_from = e.position()
             self.setCursor(Qt.ClosedHandCursor)
         elif self.tool and e.button() == Qt.LeftButton:
-            self.tool.press(*self.to_image(e.position()))
+            x, y = self.to_image(e.position())
+            if isinstance(self.tool, PenTool):
+                self.tool.press(x, y, straight=bool(e.modifiers() & Qt.ShiftModifier))
+            else:
+                self.tool.press(x, y)
             self.update()
 
     def mouseMoveEvent(self, e):
@@ -267,6 +273,8 @@ class Preview(QWidget):
 
     def _paint_drag_outline(self, p: QPainter, tk: dict[str, str]) -> None:
         """Dashed accent-colour outline of the mark being dragged (rectangle, ellipse or line)."""
+        if isinstance(self.tool, PenTool):
+            return self._paint_live_stroke(p, self.tool)
         p.setPen(QPen(QColor(tk["accent"]), 2, Qt.DashLine))
         if isinstance(self.tool, LineTool):
             if line := self.tool.current_line():
@@ -276,6 +284,28 @@ class Preview(QWidget):
         elif self.tool and (cur := self.tool.current_rect()):
             r = self.to_widget(cur.x, cur.y, cur.w, cur.h)
             p.drawEllipse(r) if self.tool.outline == "ellipse" else p.drawRect(r)
+
+    def _paint_live_stroke(self, p: QPainter, pen: PenTool) -> None:
+        """The highlighter stroke while it is dragged: round pen, multiplied into the picture, like the final mark."""
+        pts = pen.current_path()
+        if not pts or not self.vp:
+            return
+        view = [QPointF(*self.vp.image_to_view(x + 0.5, y + 0.5)) for x, y in pts]
+        width = pen.style.width_for_marker * self.vp.zoom
+        colour = QColor(pen.style.highlight_color)
+        colour.setAlphaF(MARKER_OPACITY)
+        p.save()
+        p.setCompositionMode(QPainter.CompositionMode_Multiply)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(colour, width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        path = QPainterPath(view[0])
+        if len(view) == 1:
+            path.lineTo(view[0])  # a zero-length line with round caps draws the dot
+        for pt in view[1:]:
+            path.lineTo(pt)
+        p.drawPath(path)
+        p.restore()
 
     def _paint_selection(self, p: QPainter, tool: SelectTool, tk: dict[str, str]) -> None:
         """Dashed outline around the selected mark (follows the mouse while it is being dragged)."""
