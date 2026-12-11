@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, Qt
 from snapdoc.gui.preview import Preview
 from snapdoc.gui.tools import SelectTool, default_tools
 from snapdoc.imaging import Arrow, Box, Ellipse, Highlight, Line
-from snapdoc.imaging.annotations import Badge, ClickMarker, Redact, Text
+from snapdoc.imaging.annotations import Badge, ClickMarker, Marker, Redact, Text
 from snapdoc.imaging.hit import bounds, hit_test, moved
 
 # (mark, a point on/in it, a point well outside it)
@@ -123,3 +123,17 @@ def test_delete_and_escape(qtbot):
     qtbot.mouseClick(p, Qt.LeftButton, pos=_widget_pt(p, 80, 80))
     qtbot.keyClick(p, Qt.Key_Backspace)
     assert deleted == [0]
+
+
+def test_marker_hit_and_bounds():
+    m = Marker(points=[(10, 10), (110, 10), (110, 60)], width=18)
+    assert hit_test([m], 60, 12) == 0
+    assert hit_test([m], 110, 40) == 0
+    assert hit_test([m], 60, 50) is None  # 40 px from the stroke
+    assert bounds(m) == (1, 1, 118, 68)  # points' box grown by width / 2
+
+
+def test_marker_moved():
+    m = Marker(points=[(10, 10), (20, 30)])
+    assert moved(m, 5, -2).points == [(15, 8), (25, 28)]
+    assert m.points == [(10, 10), (20, 30)]

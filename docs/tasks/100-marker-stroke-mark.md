@@ -18,14 +18,14 @@ size: M
 - Old `Highlight` (box) marks stay registered and draw as today, so old sessions open unchanged.
 
 ## Acceptance criteria
-- [ ] Given a `Marker` with 3 points on a white image, when `draw_all` runs, then pixels along the path are yellow-ish and pixels 30 px away are white.
-- [ ] Given black text under the stroke, then those pixels stay black (multiply), not grey-yellow.
-- [ ] Given a stroke that crosses itself, then the crossing pixel has the same colour as a single-pass pixel.
-- [ ] Given a session with a marker, when saved and loaded, then the points, width, colour and opacity come back identical; an old session with box highlights loads and draws as before.
-- [ ] Given 1000 points along a nearly straight line, when `simplify` runs, then fewer than 20 points are kept and both ends are kept.
-- [ ] Given a marker, then `hit_test` finds it on the stroke and not 40 px away; `moved` shifts every point; `scaled(marker, 4)` multiplies points and width by 4 (the `GEOMETRY_FIELDS` test still passes).
-- [ ] Error case: given a marker with 1 point (a click), then it draws a round dot; with 0 points it draws nothing and doesn't crash.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a `Marker` with 3 points on a white image, when `draw_all` runs, then pixels along the path are yellow-ish and pixels 30 px away are white.
+- [x] Given black text under the stroke, then those pixels stay black (multiply), not grey-yellow.
+- [x] Given a stroke that crosses itself, then the crossing pixel has the same colour as a single-pass pixel.
+- [x] Given a session with a marker, when saved and loaded, then the points, width, colour and opacity come back identical; an old session with box highlights loads and draws as before.
+- [x] Given 1000 points along a nearly straight line, when `simplify` runs, then fewer than 20 points are kept and both ends are kept.
+- [x] Given a marker, then `hit_test` finds it on the stroke and not 40 px away; `moved` shifts every point; `scaled(marker, 4)` multiplies points and width by 4 (the `GEOMETRY_FIELDS` test still passes).
+- [x] Error case: given a marker with 1 point (a click), then it draws a round dot; with 0 points it draws nothing and doesn't crash.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

@@ -14,6 +14,7 @@ SUPERSAMPLE = 4  # preferred enlargement; lowered for big screenshots
 MAX_LAYER_PIXELS = 40_000_000  # budget for the enlarged layer (about 160 MB as RGBA); 1080p x4 fits
 # Fields that are positions or sizes in screenshot pixels. Anything else numeric (number, opacity) is not.
 GEOMETRY_FIELDS = ("x", "y", "w", "h", "x1", "y1", "x2", "y2", "width", "radius", "size")
+POINT_FIELDS = ("points",)  # lists of (x, y) pixel pairs, scaled like positions
 
 
 def supersample_factor(size: tuple[int, int], budget: int = MAX_LAYER_PIXELS) -> int:
@@ -36,4 +37,7 @@ def scaled(mark: Any, k: int) -> Any:
         if n in names:
             v = getattr(mark, n)
             new[n] = (v + 1) * k - 1 if n in ("w", "h") else v * k
+    for n in POINT_FIELDS:
+        if n in names:
+            new[n] = [(x * k, y * k) for x, y in getattr(mark, n)]
     return dataclasses.replace(mark, **new)

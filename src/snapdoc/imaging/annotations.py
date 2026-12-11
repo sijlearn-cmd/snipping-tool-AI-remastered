@@ -22,7 +22,7 @@ import math
 from dataclasses import dataclass
 from typing import ClassVar
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from snapdoc.imaging.registry import Registry, Serializable, Unknown
 from snapdoc.imaging.smooth import scaled, supersample_factor
@@ -85,6 +85,59 @@ class Highlight(Annotation):
         layer.rectangle(
             (self.x, self.y, self.x + self.w, self.y + self.h), fill=hex_to_rgba(self.color, self.opacity)
         )
+
+
+@ANNOTATIONS.register
+@dataclass
+class Marker(Annotation):
+    """A free-form highlighter stroke: one flat colour multiplied into the screenshot, so text stays dark.
+
+    The whole stroke is one mask, so a stroke crossing itself is not darker where it overlaps.
+    """
+
+    kind: ClassVar[str] = "marker"
+    points: list[tuple[int, int]]  # screenshot pixels; JSON gives lists back, so __post_init__ makes tuples
+    width: int = 18
+    color: str = "#FFEB3B"
+    opacity: float = 0.45
+
+    def __post_init__(self) -> None:
+        self.points = [(int(x), int(y)) for x, y in self.points]
+
+    def draw(self, layer: ImageDraw.ImageDraw) -> None:
+        pass  # all the work is in apply(): multiply needs the screenshot's pixels
+
+    def _mask(self, box: tuple[int, int, int, int]) -> Image.Image:
+        """The stroke as an 'L' mask for the region `box`, drawn k times bigger then shrunk (smooth edges)."""
+        left, top, right, bottom = box
+        k = supersample_factor((right - left, bottom - top))
+        mask = Image.new("L", ((right - left) * k, (bottom - top) * k), 0)
+        d, r = ImageDraw.Draw(mask), self.width * k / 2
+        pts = [((x - left + 0.5) * k, (y - top + 0.5) * k) for x, y in self.points]
+        if len(pts) > 1:
+            d.line(pts, fill=255, width=round(self.width * k), joint="curve")
+        for cx, cy in (pts[0], pts[-1]):  # round caps (a lone point becomes a dot)
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=255)
+        return mask.reduce(k) if k > 1 else mask
+
+    def apply(self, img: Image.Image) -> Image.Image:
+        if not self.points:
+            return img
+        pad = math.ceil(self.width / 2) + 2
+        xs, ys = [p[0] for p in self.points], [p[1] for p in self.points]
+        box = (
+            max(0, min(xs) - pad),
+            max(0, min(ys) - pad),
+            min(img.width, max(xs) + pad + 1),
+            min(img.height, max(ys) + pad + 1),
+        )
+        if box[2] <= box[0] or box[3] <= box[1]:
+            return img  # entirely outside the image
+        region = img.crop(box)
+        mask = self._mask(box).point(lambda v: round(v * max(0.0, min(1.0, self.opacity))))
+        tinted = ImageChops.multiply(region, Image.new("RGB", region.size, hex_to_rgba(self.color)[:3]))
+        img.paste(Image.composite(tinted, region, mask), box)
+        return img
 
 
 @ANNOTATIONS.register

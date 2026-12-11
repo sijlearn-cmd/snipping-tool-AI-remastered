@@ -6,7 +6,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from snapdoc.imaging import ANNOTATIONS, Arrow, Box, Ellipse, Highlight, Line
-from snapdoc.imaging.annotations import Badge, ClickMarker, draw_all, hex_to_rgba
+from snapdoc.imaging.annotations import Badge, ClickMarker, Marker, draw_all, hex_to_rgba
 from snapdoc.imaging.smooth import GEOMETRY_FIELDS, MAX_LAYER_PIXELS, SUPERSAMPLE, scaled, supersample_factor
 
 RED, WHITE = (255, 0, 0), (255, 255, 255)
@@ -106,3 +106,8 @@ def test_scaled_multiplies_geometry_only():
     assert (h.x, h.y, h.w, h.h, h.opacity) == (2, 4, 7, 9, 0.4)  # w, h: the edge pixel counts, (w+1)*k-1
     assert b.x == 10  # the original is untouched
     assert hex_to_rgba("#FF0000")  # (keeps the import honest)
+
+
+def test_marker_points_scaled():
+    s = scaled(Marker(points=[(1, 2), (3, 4)], width=10, opacity=0.5), 4)
+    assert s.points == [(4, 8), (12, 16)] and s.width == 40 and s.opacity == 0.5
