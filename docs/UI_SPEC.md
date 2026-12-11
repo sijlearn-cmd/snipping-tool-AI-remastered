@@ -307,7 +307,7 @@ One row above the preview (replaces today's two rows). Icon-only 32 × 32 px but
 | Ellipse | **E** | Greenshot (Figma uses O, taken by Redact here) **[Best practice]** |
 | Line | **L** | Greenshot, Figma **[Best practice]** |
 | Arrow | **A** | Greenshot **[Best practice]** |
-| Highlight | **H** | Greenshot **[Best practice]** |
+| Highlight | **H** | Greenshot **[Best practice]**; free-form pen, Shift = straight line (card 101) |
 | Badge (numbered) | **N** | **[Our choice]**: "N for number" (Greenshot uses I) |
 | Text | **T** | Greenshot, Figma **[Best practice]** |
 | Redact | **O** | Greenshot "Obfuscate (O)" **[Best practice]** |
@@ -342,7 +342,7 @@ One row above the preview (replaces today's two rows). Icon-only 32 × 32 px but
 
 **Rules**
 - **Options follow the tool** [S1]: Box, Ellipse, Line, Arrow, Badge and Text show the **line palette**; Highlight shows
-  the **highlight palette**; the width control appears only for Box, Ellipse, Line and Arrow; Select (no mark
+  the **highlight palette**; the width control appears for Box, Ellipse, Line, Arrow and Highlight (pen widths are the line widths ×4.5: Medium = 18 px); Select (no mark
   selected), Redact and Crop show neither. With a mark selected, the chip shows that mark's colour and a pick
   restyles it (today's behaviour, card 10). **[Best practice]**
 - **Two clicks** to any palette or recent colour: chip, then swatch. The pop-over closes on pick; Esc closes it

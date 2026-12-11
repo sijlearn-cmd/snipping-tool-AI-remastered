@@ -16,6 +16,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from snapdoc.colours import marker_width
 from snapdoc.geometry import Rect
 from snapdoc.imaging.annotations import (
     Annotation,
@@ -23,13 +24,14 @@ from snapdoc.imaging.annotations import (
     Badge,
     Box,
     Ellipse,
-    Highlight,
     Line,
+    Marker,
     Redact,
     Text,
 )
 from snapdoc.imaging.hit import Mark, hit_test
 from snapdoc.imaging.operations import Crop, Operation
+from snapdoc.imaging.stroke import simplify
 
 MIN_DRAG_PX = 4  # smaller drags are treated as accidental clicks
 
@@ -41,6 +43,11 @@ class Style:
     color: str = "#E53935"  # Box, Ellipse, Line, Arrow
     highlight_color: str = "#FFEB3B"  # Highlight
     width: int = 4  # outline / line width in screenshot pixels
+
+    @property
+    def width_for_marker(self) -> int:
+        """The highlighter pen's width: the chosen line width, scaled up (Medium 4 -> 18 px)."""
+        return marker_width(self.width)
 
 
 @dataclass
@@ -119,6 +126,61 @@ class LineTool:
         if line is None or math.hypot(line[2] - line[0], line[3] - line[1]) < MIN_DRAG_PX:
             return None
         return self.make(*line, self.style)
+
+
+PEN_MIN_STEP_PX = 2  # a move is recorded only when it is at least this far from the last point
+
+
+@dataclass
+class PenTool:
+    """Free-form highlighter: drag to paint a stroke; Shift held at press makes it a straight line.
+
+    A click without a drag gives a single point, which draws as a round dot.
+    """
+
+    id: str
+    label: str
+    tip: str
+    style: Style = field(default_factory=Style)
+    outline: str = "rect"
+    _points: list[tuple[float, float]] = field(default_factory=list, init=False)
+    _straight: bool = field(default=False, init=False)
+
+    def press(self, x: float, y: float, straight: bool = False) -> None:
+        self._points, self._straight = [(x, y)], straight
+
+    def move(self, x: float, y: float, snap: bool = False) -> None:
+        if not self._points:
+            return
+        if self._straight:
+            self._points = [self._points[0], snap_45(*self._points[0], x, y)]
+        elif math.hypot(x - self._points[-1][0], y - self._points[-1][1]) >= PEN_MIN_STEP_PX:
+            self._points.append((x, y))
+
+    def current_path(self) -> list[tuple[float, float]]:
+        """The stroke so far, in screenshot pixels (empty when no stroke is being drawn)."""
+        return list(self._points)
+
+    def current_rect(self) -> Rect | None:
+        """Bounds of the stroke so far, including half the pen width (for the repaint area)."""
+        if not self._points:
+            return None
+        xs, ys = [p[0] for p in self._points], [p[1] for p in self._points]
+        pad = self.style.width_for_marker / 2
+        return Rect(min(xs) - pad, min(ys) - pad, max(xs) - min(xs) + 2 * pad, max(ys) - min(ys) + 2 * pad)
+
+    def release(self, x: float, y: float, snap: bool = False) -> Annotation | None:
+        self.move(x, y, snap)
+        if not self._points:
+            return None
+        if not self._straight and len(self._points) > 1 and self._points[-1] != (x, y):
+            self._points.append((x, y))  # always end exactly where the pointer was released
+        if self._straight and len(self._points) > 1:
+            pts = [(round(px), round(py)) for px, py in self._points]
+        else:
+            pts = simplify([(round(px), round(py)) for px, py in self._points])
+        self._points, self._straight = [], False
+        return Marker(pts, width=self.style.width_for_marker, color=self.style.highlight_color)
 
 
 @dataclass
@@ -217,7 +279,7 @@ class PointTool:
         return TextRequest(self, *point) if self.ask_text else self.make(*point, self.style, "")
 
 
-Tool = RectTool | LineTool | PointTool | SelectTool
+Tool = RectTool | LineTool | PenTool | PointTool | SelectTool
 
 
 def default_tools(style: Style | None = None, next_number: Callable[[], int] | None = None) -> list[Tool]:
@@ -225,13 +287,7 @@ def default_tools(style: Style | None = None, next_number: Callable[[], int] | N
     st = style or Style()
     number = next_number or (lambda: 1)  # the editor passes "next badge number of the current step"
     return [
-        RectTool(
-            "highlight",
-            "Highlight",
-            "Drag over text to highlight it",
-            lambda r, s: Highlight(r.x, r.y, r.w, r.h, color=s.highlight_color),
-            style=st,
-        ),
+        PenTool("highlight", "Highlight", "Drag over text to highlight it (Shift = straight line)", style=st),
         RectTool(
             "box",
             "Box",
