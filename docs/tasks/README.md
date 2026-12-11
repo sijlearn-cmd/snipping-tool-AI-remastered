@@ -225,15 +225,17 @@ Owner decision (2026-12-10): the theme and template are called "Navy and sky" (c
 | [x] done | [98 "Fit" never enlarges a small screenshot](98-fit-no-upscale.md) | S | — | Owner feedback (3) |
 | [x] done | [99 Header fields and first-run tips sized to content](99-compact-header-tips.md) | S | — | Owner feedback (3) |
 | [x] done | [100 Free-form highlighter stroke (mark, no Qt)](100-marker-stroke-mark.md) | M | — | Owner feedback (4) |
-| todo | [101 Highlighter pen tool in the editor](101-highlighter-pen-tool.md) | M | 100 | Owner feedback (4) |
-| todo | [102 Find sensitive data button on the mark-up row](102-find-sensitive-button.md) | S | 94 | Owner feedback (6) |
-| todo | [103 Docs for Round 11](103-round11-docs.md) | S | 92-102 | Owner feedback (all) |
+| [x] done | [101 Highlighter pen tool in the editor](101-highlighter-pen-tool.md) | M | 100 | Owner feedback (4) |
+| todo | [102 Find sensitive data button on the mark-up row](102-find-sensitive-button.md) | S | 94, 104 | Owner feedback (6) |
+| todo | [104 Text-recognition pack that fails to load opens the setup dialog](104-ocr-load-failure.md) | S | 94 | Owner feedback (5), card 94 gap |
+| todo | [105 Width menu sets the right width on a highlighter stroke](105-highlighter-width-menu.md) | S | 101 | Owner feedback (4), card 101 gap |
+| todo | [103 Docs for Round 11](103-round11-docs.md) | S | 92-102, 104, 105 | Owner feedback (all) |
 
 Why this order: the bug (93) goes first because a privacy feature that never works is worse than any polish; 94 and 95
 build on its unpack step. 100 (the mark, pure logic) comes before 101 (the pen tool). 102 waits for 94 so the new button
 never leads into the old download loop. 101 and 102 both touch UI_SPEC §7, so they sit in different waves.
-Parallel waves (no shared files inside a wave): **92, 93, 98, 100** → **94, 95, 96, 97** → **99, 101** → **102** → **103**.
-Dependencies: 93 → 94, 95; 94 → 102; 100 → 101; all → 103.
+Parallel waves (no shared files inside a wave): **92, 93, 98, 100** → **94, 95, 96, 97** → **99, 101** → **104, 105** → **102** → **103**.
+Dependencies: 93 → 94, 95; 94 → 104 → 102; 100 → 101 → 105; all → 103. (104 and 105 were added after waves 2 and 3 found gaps in cards 94 and 101; 102 waits for 104 because both change `redaction_flow.py`.)
 
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
