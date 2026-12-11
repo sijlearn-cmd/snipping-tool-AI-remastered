@@ -15,7 +15,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
 from snapdoc import APP_NAME, captioning, ocr
-from snapdoc.gui.ocr_setup import ensure_ocr
+from snapdoc.gui.ocr_setup import ensure_ocr, offer_repair
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.imaging.operations import Crop, Resize
 from snapdoc.imaging.render import render_step
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 
 class _ReadSignals(QObject):
-    done = Signal(object, str)  # lines of text (a list), or [] with a plain error message
+    done = Signal(object, str, bool)  # lines (a list), or [] with a plain error; True = needs repair
 
 
 class _ReadWorker(QRunnable):
@@ -39,9 +39,11 @@ class _ReadWorker(QRunnable):
     def run(self) -> None:
         try:
             lines = [b.text for b in ocr.recognize(self.img)]
-            self.signals.done.emit(lines, "")
+            self.signals.done.emit(lines, "", False)
+        except ocr.OcrUnavailable as err:
+            self.signals.done.emit([], str(err) or "Text recognition is not available", True)
         except Exception as err:  # noqa: BLE001 - any failure becomes a plain status message
-            self.signals.done.emit([], str(err) or "Reading text failed")
+            self.signals.done.emit([], str(err) or "Reading text failed", False)
 
 
 class StepFlow:
@@ -220,9 +222,12 @@ class StepFlow:
         signals.done.connect(self._on_text_read)
         QThreadPool.globalInstance().start(_ReadWorker(render_step(step), signals))
 
-    def _on_text_read(self, lines: list, error: str) -> None:
+    def _on_text_read(self, lines: list, error: str, needs_repair: bool = False) -> None:
         bar = self.w.statusBar()
-        if error:
+        if needs_repair:
+            offer_repair(self.w)  # found but would not load: the shared setup dialog, once
+            bar.showMessage(error, 8000)
+        elif error:
             bar.showMessage(error, 8000)
         elif not lines:
             bar.showMessage("No text found on this step", 8000)

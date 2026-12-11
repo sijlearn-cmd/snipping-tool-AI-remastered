@@ -143,6 +143,15 @@ class OcrSetupDialog(QDialog):
             offer_download=False,
         )
 
+    def show_needs_repair(self, reason: str) -> None:
+        """The files are there but the engine fails to load: say so, and offer a fresh download (repair)."""
+        self._show_problem(
+            "Text recognition needs repair: its files were found but could not start.\n"
+            f"Reason: {reason or 'unknown'}\nFolder: {ocr_models.model_dir()}\n"
+            "Download the files again to repair it.",
+            offer_download=True,
+        )
+
     def _on_finished(self, message: str, problem: str = "") -> None:
         self.finished_download = True
         if message:
@@ -177,5 +186,20 @@ def ensure_ocr(parent: QWidget | None = None) -> bool:
     dialog = OcrSetupDialog(parent)
     if ocr_models.is_installed():  # unpacked already: downloading again would not help
         dialog.show_installed_but_broken(engine_problem())
+    dialog.exec()
+    return dialog.succeeded
+
+
+def offer_repair(parent: QWidget | None = None) -> bool:
+    """Shared by every caller whose engine raised on load. True if the engine starts (now or after repair).
+
+    Opens the setup dialog in its "needs repair" state. If the repair fails too, the dialog shows one
+    message with no download button, and this returns False: callers must not retry on their own.
+    """
+    problem = engine_problem()
+    if not problem:
+        return True  # it starts now (a one-off hiccup): nothing to repair
+    dialog = OcrSetupDialog(parent)
+    dialog.show_needs_repair(problem)
     dialog.exec()
     return dialog.succeeded
