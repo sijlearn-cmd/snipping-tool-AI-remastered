@@ -69,6 +69,7 @@ What the numbers say, in plain words:
    No SnapDoc-hosted file is needed. Files are unzipped to `%LOCALAPPDATA%\SnapDoc\ocr\<pack version>\`
    (macOS/Linux: `~/.local/share/SnapDoc/ocr/...`), a per-user folder; nothing needs admin rights.
    The pins must match the build's Python (cp312); a Python bump is a new pack version.
+   Unpacked to `<folder>/site`; card 93.
 
    | File (win_amd64) | MB | SHA-256 |
    |---|---|---|

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import zipfile
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from snapdoc import ocr
+from snapdoc import ocr, ocr_models
 from snapdoc.ocr_types import TextBox
 
 
@@ -84,3 +85,39 @@ def test_real_engine_reads_email():
     assert hit, [b.text for b in boxes]
     b = hit[0]
     assert b.x < 300 and b.x + b.w > 20 and b.y < 40 and b.y + b.h > 20
+
+
+def test_available_after_unpack(tmp_path, monkeypatch):
+    """A tiny fake wheel holding a `rapidocr_onnxruntime` package is unpacked, then found."""
+    wheel = tmp_path / "w.whl"
+    with zipfile.ZipFile(wheel, "w") as zf:
+        zf.writestr("rapidocr_onnxruntime/__init__.py", "")
+    data = wheel.read_bytes()
+    import hashlib
+
+    entry = ocr_models.ModelFile(
+        "w.whl", "https://files.example.test/w.whl", hashlib.sha256(data).hexdigest(), len(data)
+    )
+    monkeypatch.setattr(ocr_models, "MODEL_FILES", (entry,))
+    monkeypatch.setenv("SNAPDOC_OCR_DIR", str(tmp_path / "pack"))
+    monkeypatch.setattr(sys, "path", list(sys.path))  # undo the path change afterwards
+    monkeypatch.delitem(sys.modules, "rapidocr_onnxruntime", raising=False)
+    if ocr.available():
+        pytest.skip("real engine installed")
+    import io
+
+    ocr_models.download(opener=lambda url: io.BytesIO(data))
+    assert (tmp_path / "pack" / "site" / "rapidocr_onnxruntime" / "__init__.py").is_file()
+    assert ocr.available()
+
+
+def test_one_models_folder(tmp_path, monkeypatch):
+    monkeypatch.delenv("SNAPDOC_OCR_DIR", raising=False)
+    for xdg in (None, str(tmp_path / "xdg")):
+        if xdg is None:
+            monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+        else:
+            monkeypatch.setenv("XDG_DATA_HOME", xdg)
+        assert ocr.default_models_dir() == ocr_models.model_dir()
+    monkeypatch.setenv("SNAPDOC_OCR_DIR", str(tmp_path / "own"))
+    assert ocr.default_models_dir() == ocr_models.model_dir() == tmp_path / "own"

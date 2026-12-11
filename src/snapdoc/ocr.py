@@ -18,13 +18,13 @@ from typing import Any
 
 from PIL import Image
 
+from snapdoc import ocr_models
 from snapdoc.ocr_types import TextBox
 
 # What an engine returns for one image: (four corner points, text, confidence) per line.
 Line = tuple[Sequence[Sequence[float]], str, float]
 Engine = Callable[[Image.Image], Sequence[Line]]
 
-PACK_VERSION = "1"  # bump with the pack's wheels (ADR 0004); a new folder per version
 MAX_WIDTH = 1920  # wider images are scaled down first (ADR 0004: limits time and memory)
 _MODULE = "rapidocr_onnxruntime"
 _MESSAGE = (
@@ -33,6 +33,7 @@ _MESSAGE = (
 )
 
 _engine: Engine | None = None
+_dll_dirs: dict[str, Any] = {}  # kept so Windows does not drop the added DLL folders
 
 
 class OcrUnavailable(Exception):
@@ -40,12 +41,8 @@ class OcrUnavailable(Exception):
 
 
 def default_models_dir() -> Path:
-    """Per-user folder of the downloaded pack (no admin rights needed)."""
-    if sys.platform == "win32":
-        root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    else:
-        root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    return root / "SnapDoc" / "ocr" / PACK_VERSION
+    """Per-user folder of the downloaded pack (no admin rights needed); one function, in `ocr_models`."""
+    return ocr_models.model_dir()
 
 
 def set_engine(engine: Engine | None) -> None:
@@ -55,10 +52,17 @@ def set_engine(engine: Engine | None) -> None:
 
 
 def _add_to_path(models: Path | None) -> None:
-    folder = models if models is not None else default_models_dir()
-    if folder.is_dir() and str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
+    """Put the unpacked pack (`<folder>/site`) on `sys.path`, and its DLL folders on Windows."""
+    site = (models if models is not None else default_models_dir()) / "site"
+    if not site.is_dir():
+        return
+    if str(site) not in sys.path:
+        sys.path.insert(0, str(site))
         importlib.invalidate_caches()
+    if sys.platform == "win32":  # Python 3.8+ does not search PATH for DLLs (os.add_dll_directory)
+        for sub in (Path("onnxruntime") / "capi", Path("cv2")):
+            if (site / sub).is_dir() and str(site / sub) not in _dll_dirs:
+                _dll_dirs[str(site / sub)] = os.add_dll_directory(str(site / sub))
 
 
 def available(models: Path | None = None) -> bool:

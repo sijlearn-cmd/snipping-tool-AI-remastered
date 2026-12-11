@@ -17,13 +17,13 @@ size: M
 - Leave ADR 0004 as is but add one line under Decision 3: "Unpacked to `<folder>/site`; card 93."
 
 ## Acceptance criteria
-- [ ] Given the 12 wheels downloaded and checked, when `download()` finishes, then `model_dir()/site/rapidocr_onnxruntime/__init__.py` exists and `is_installed()` is True.
-- [ ] Given a pack folder that has the `.whl` files but no `site/` (what testers on 0.3.0 have today), when `download()` runs, then it unpacks without opening any URL.
-- [ ] Given the pack unpacked, when `ocr.available()` runs, then it returns True (tested with a tiny fake wheel that holds a `rapidocr_onnxruntime` package).
-- [ ] Error case: given a wheel holding a member `../evil.py` or an absolute path, when unpacking, then it raises `ModelDownloadError`, nothing is written outside the folder and `is_installed()` stays False.
-- [ ] Error case: given unpacking stops halfway (e.g. disk full), then no `site/` folder is left and the next run starts the unpack again.
-- [ ] `ocr.default_models_dir()` and `ocr_models.model_dir()` return the same folder with and without `XDG_DATA_HOME` / `SNAPDOC_OCR_DIR`.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the 12 wheels downloaded and checked, when `download()` finishes, then `model_dir()/site/rapidocr_onnxruntime/__init__.py` exists and `is_installed()` is True.
+- [x] Given a pack folder that has the `.whl` files but no `site/` (what testers on 0.3.0 have today), when `download()` runs, then it unpacks without opening any URL.
+- [x] Given the pack unpacked, when `ocr.available()` runs, then it returns True (tested with a tiny fake wheel that holds a `rapidocr_onnxruntime` package).
+- [x] Error case: given a wheel holding a member `../evil.py` or an absolute path, when unpacking, then it raises `ModelDownloadError`, nothing is written outside the folder and `is_installed()` stays False.
+- [x] Error case: given unpacking stops halfway (e.g. disk full), then no `site/` folder is left and the next run starts the unpack again.
+- [x] `ocr.default_models_dir()` and `ocr_models.model_dir()` return the same folder with and without `XDG_DATA_HOME` / `SNAPDOC_OCR_DIR`.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
