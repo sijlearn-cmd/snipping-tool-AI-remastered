@@ -35,3 +35,18 @@ def test_header_above_preview(editor):
     assert editor.header.geometry().bottom() <= editor.preview.geometry().top()
     editor.set_position(1, 5)
     assert editor.header.heading_text() == "Step 2 of 5"
+
+
+def test_restyle_marker_width_scaled(editor, monkeypatch):
+    from snapdoc.colours import marker_width
+    from snapdoc.imaging.annotations import Box, Marker
+
+    got = []
+    editor.annotationRestyled.connect(lambda i, c, w: got.append((i, c, w)))
+    monkeypatch.setattr(editor, "selected_mark", lambda: (0, Marker([(0, 0), (4, 4)], width=18)))
+    editor.colour_bar.set_width(4)  # "Medium"
+    assert got == [(0, None, marker_width(4))] and marker_width(4) == 18
+    got.clear()
+    monkeypatch.setattr(editor, "selected_mark", lambda: (1, Box(0, 0, 5, 5)))
+    editor.colour_bar.set_width(4)  # a box keeps the raw width
+    assert got == [(1, None, 4)]

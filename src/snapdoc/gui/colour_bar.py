@@ -19,6 +19,7 @@ from snapdoc.colours import (
     WIDTH_PRESETS,
     RecentColours,
     colour_name,
+    marker_width,
     normalise,
     palette_for,
     uses_width,
@@ -26,6 +27,7 @@ from snapdoc.colours import (
 from snapdoc.gui import theme
 from snapdoc.gui.colour_popover import ColourPopover
 from snapdoc.gui.tools import Style
+from snapdoc.imaging.annotations import Marker
 
 RECENT_KEY = "marks/recent_colours"
 BUTTON = 32  # px, same as the tool buttons
@@ -198,11 +200,20 @@ class ColourBar(QWidget):
         if mark is not None:
             self._shown = (
                 getattr(mark, "color", "").lower(),
-                getattr(mark, "width", None),
+                self._menu_width(mark),
                 hasattr(mark, "opacity"),
             )
             self._sel = (bool(self._shown[0]), self._shown[1] is not None, self._shown[2])
         self._refresh()
+
+    @staticmethod
+    def _menu_width(mark: object) -> int | None:
+        """The width-menu value for a mark. A Marker stores pen pixels, so map them back to the preset
+        that draws them; 0 means no preset does (nothing is checked)."""
+        width = getattr(mark, "width", None)
+        if width is None or not isinstance(mark, Marker):
+            return width
+        return next((px for _, px in WIDTH_PRESETS if marker_width(px) == width), 0)
 
     def _pick_more(self) -> None:
         current = self.style_.highlight_color if self._state()[2] else self.style_.color
@@ -259,13 +270,13 @@ class ColourBar(QWidget):
         presets = [px for _, px in WIDTH_PRESETS]
         for a in self.width_btn.menu().actions():
             if a is self.custom_width:
-                a.setChecked(width not in presets)
-                a.setText("Custom…" if width in presets else f"Custom… ({width} px)")
+                a.setChecked(width != 0 and width not in presets)
+                a.setText("Custom…" if width in presets or not width else f"Custom… ({width} px)")
             else:
                 a.setIcon(_line_icon(a.data(), ink))
                 a.setChecked(a.data() == width)
-        self.width_btn.setIcon(_line_icon(min(width, 10), ink))
-        self.width_btn.setToolTip(f"Line width: {width} px")
+        self.width_btn.setIcon(_line_icon(max(1, min(width, 10)), ink))
+        self.width_btn.setToolTip(f"Line width: {width} px" if width else "Line width: custom")
 
     def changeEvent(self, e) -> None:
         if e.type() in (e.Type.StyleChange, e.Type.PaletteChange) and hasattr(self, "width_btn"):

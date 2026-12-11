@@ -255,3 +255,33 @@ def test_invalid_hex_keeps_popover_opaque(bar):
     assert theme.current_tokens()["danger"] in bar.popover.hex_edit.styleSheet()
     c = bar.popover.grab().toImage().pixelColor(6, 6)
     assert c.alpha() == 255 and c.rgb() == QColor(theme.current_tokens()["panel"]).rgb()
+
+
+def _checked(bar):
+    return [a.isChecked() for a in bar.width_btn.menu().actions()]
+
+
+def test_marker_width_menu_shows_preset(bar):
+    from snapdoc.colours import marker_width
+    from snapdoc.imaging.annotations import Marker
+
+    bar.set_tool("select")
+    bar.show_selection(Marker([(0, 0), (5, 5)], width=marker_width(4)))  # what the pen draws for Medium
+    assert _checked(bar) == [False, True, False, False, False]
+
+
+def test_other_marks_width_unchanged(bar):
+    from snapdoc.imaging.annotations import Box
+
+    bar.set_tool("select")
+    bar.show_selection(Box(0, 0, 5, 5, color="#8e24aa", width=6))
+    assert _checked(bar) == [False, False, True, False, False]
+    assert bar.width_spin.value() == 6
+
+
+def test_unmatched_width_no_check(bar):
+    from snapdoc.imaging.annotations import Marker
+
+    bar.set_tool("select")
+    bar.show_selection(Marker([(0, 0), (5, 5)], width=20))  # no preset draws 20 px
+    assert not any(_checked(bar))

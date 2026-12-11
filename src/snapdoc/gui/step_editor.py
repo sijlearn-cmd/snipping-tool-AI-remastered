@@ -11,6 +11,7 @@ from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+from snapdoc.colours import marker_width
 from snapdoc.gui.colour_bar import ColourBar
 from snapdoc.gui.first_run import FirstRunTips
 from snapdoc.gui.markup_bar import MarkupBar, typing_in_text_field
@@ -20,7 +21,7 @@ from snapdoc.gui.redaction_flow import RedactionFlow
 from snapdoc.gui.step_header import StepHeader
 from snapdoc.gui.theme import set_role
 from snapdoc.gui.tools import SelectTool, Style, TextRequest, Tool, default_tools
-from snapdoc.imaging.annotations import Annotation, Highlight, next_badge_number
+from snapdoc.imaging.annotations import Annotation, Highlight, Marker, next_badge_number
 from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
 from snapdoc.model import STEP_NOTE_KEYS, Step
@@ -212,6 +213,8 @@ class StepEditor(QWidget):
         """Highlight swatches only restyle a Highlight, the other swatches never do."""
         sel = self.selected_mark()
         if sel and (color is None or isinstance(sel[1], Highlight) == highlight):
+            if width is not None and isinstance(sel[1], Marker):
+                width = marker_width(width)  # menu widths are line widths; the pen scales them
             self.annotationRestyled.emit(sel[0], color, width)
 
     def sync_colour_bar(self) -> None:
