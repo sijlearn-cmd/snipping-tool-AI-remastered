@@ -114,6 +114,27 @@ It writes `main-`, `settings-collapsed-` and `colour-popover-` PNGs for **light 
 folder and temporary settings; nothing of yours is touched). The Export menu can't be grabbed offscreen, so it isn't included.
 **Every UI pull request attaches before/after pictures in both themes**, so the owner can compare them with `docs/design/`.
 
+## Round 11 notes: the highlighter pen and the text-recognition unpack
+
+**The `Marker` mark** (`src/snapdoc/imaging/annotations.py`, card 100, with notes in `changes/100-marker-stroke-mark.md`).
+A highlighter stroke is data, like every mark: a list of `points` (screenshot pixels), a `width` (18 by default),
+a `color` and an `opacity`. It has no Qt in it.
+- **Multiply:** `apply(img)` draws the whole stroke as one mask, then multiplies the colour into the picture
+  (`ImageChops.multiply`). White turns yellow, black stays black, and one mask means a self-crossing stroke
+  is not darker where it overlaps. `draw()` does nothing; all the work is in `apply()`.
+- **Simplify:** `imaging/stroke.py: simplify` thins a long path (Ramer-Douglas-Peucker) so saved sessions stay small.
+- **The tool** (card 101): while you drag, the preview paints a temporary Qt stroke; on release the points
+  become a `Marker` through `Document`. Shift at press = a straight line. Card 105: the width menu converts
+  between line widths and the stroke's pen pixels with `colours.marker_width`.
+- Old `highlight` boxes still load; they are not converted.
+
+**Unpacking the text-recognition pack** (`src/snapdoc/ocr_models.py`, card 93, notes in `changes/93-ocr-pack-unpack.md`).
+The download is 12 `.whl` files, and a wheel is a zip. After the checksum check they are unpacked into
+`%LOCALAPPDATA%\SnapDoc\ocr\1\site\` (built in `site.part/`, then renamed, and unsafe paths refused), and a marker file
+`.snapdoc-pack` is written last. "Installed" means that marker has the right version. Card 94 shows progress
+and the real failure reason; card 104 sends a found-but-broken install to `ocr_setup.offer_repair`.
+Card 95 makes the Windows build download the real pack and read text once (`--ocr`); unit tests use a fake engine.
+
 ## 6. Glossary
 | Word | Meaning |
 |---|---|
