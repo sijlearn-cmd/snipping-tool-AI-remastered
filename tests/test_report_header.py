@@ -45,3 +45,38 @@ def test_title_is_in_export_dialog_not_strip(header, qtbot):
     dlg.show()
     assert dlg.form.f_title.isVisibleTo(dlg) and dlg.form.f_title.text() == "T"
     assert not header.form.f_title.isVisibleTo(header)
+
+
+def _fields(h):
+    return [h.f_case, h.f_tester, h.f_env]
+
+
+def test_fields_capped_on_wide_window(header):
+    header.resize(1920, 60)
+    header.layout().activate()
+    case, tester, env = _fields(header)
+    assert case.width() <= 180 and tester.width() <= 240 and env.width() <= 240
+    # they sit together on the left: the last field ends well before the right edge
+    assert env.geometry().right() < header.width() // 2
+
+
+def test_fields_visible_on_narrow_window(header):
+    header.resize(1024, 60)
+    header.layout().activate()
+    for field in _fields(header):
+        assert field.width() >= 120
+        assert field.geometry().right() <= header.width()
+    from PySide6.QtWidgets import QLabel
+
+    for label in header.findChildren(QLabel):
+        if label.isVisibleTo(header) and label.text():
+            assert label.geometry().right() <= header.width()
+
+
+def test_long_value_tooltip(header):
+    long_id = "TC-" + "9" * 80
+    header.f_case.setText(long_id)
+    assert header.f_case.text() == long_id  # stored data is not truncated
+    assert header.f_case.toolTip() == long_id
+    header.f_case.setText("")
+    assert header.f_case.toolTip() == ""

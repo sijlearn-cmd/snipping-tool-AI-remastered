@@ -43,6 +43,18 @@ def test_tip_names_region_key(qtbot, qs):
     assert "Ctrl+Shift+2" in w.tip_labels[0].text()
 
 
+def test_tips_left_aligned_got_it_right(qtbot, qs):
+    w = make(qtbot, qs)
+    w.resize(1920, 40)
+    w.layout().activate()
+    a, b, c = w.tip_labels
+    assert a.geometry().left() < 40  # starts at the left
+    assert a.geometry().right() < b.geometry().left() < b.geometry().right() < c.geometry().left()
+    assert c.geometry().right() < w.width() // 2  # tips stay together, not stretched edge to edge
+    assert w.got_it.geometry().right() > w.width() - 40  # Got it at the right edge
+    assert all(label.wordWrap() for label in w.tip_labels)
+
+
 def test_tokens_only():
     source = Path(first_run.__file__).read_text(encoding="utf-8")
     assert find_hard_coded_colours(source, "gui/first_run.py") == []
