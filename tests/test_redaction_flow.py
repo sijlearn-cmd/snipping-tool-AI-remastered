@@ -124,7 +124,10 @@ def test_unavailable_message(qtbot, setup, monkeypatch):
 
     monkeypatch.setattr(redaction_flow.ocr, "recognize", boom)
     monkeypatch.setattr(redaction_flow, "ensure_ocr", lambda _parent: True)  # no modal dialog
+    asked = []
+    monkeypatch.setattr(redaction_flow, "offer_repair", lambda parent: asked.append(parent) or False)
     _find(qtbot, ed)
+    assert len(asked) == 1  # the shared repair helper is offered once (card 104)
     assert ed.redaction_flow.last_message == "Text recognition isn't installed"
     assert not ed.redaction_flow.bar.isVisible() and step.annotations == []
 

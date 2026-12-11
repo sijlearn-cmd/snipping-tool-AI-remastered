@@ -31,6 +31,7 @@ size: S
 - src/snapdoc/gui/step_flow.py
 - src/snapdoc/gui/redaction_flow.py
 - tests/test_ocr_setup.py
+- tests/test_redaction_flow.py (one test stubs the new repair dialog; found when it hung CI)
 
 ## Tests to add
 - `tests/test_ocr_setup.py`: `test_load_failure_opens_setup`, `test_load_failure_in_copy_text`, `test_healthy_pack_no_dialog`, `test_repair_fails_once_no_loop`.
