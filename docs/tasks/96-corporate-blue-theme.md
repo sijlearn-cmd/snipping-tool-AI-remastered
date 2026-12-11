@@ -29,12 +29,12 @@ size: S
 - No hex colour outside `theme.py` (guard test in `tests/test_architecture.py`).
 
 ## Acceptance criteria
-- [ ] Given More ▸ Theme, then "Navy and sky" is listed; when chosen, then the Export button is `#0076BC` with white text and the choice is remembered after a restart.
-- [ ] Given the `NAVY_SKY` tokens, then they have exactly the same keys as `LIGHT` and `DARK`.
-- [ ] Given every text token on `panel` and `window`, then contrast ≥ 4.5 : 1; `on_accent` on `accent_fill` ≥ 4.5 : 1; `border_strong` and `focus` ≥ 3 : 1 (WCAG 2.2 SC 1.4.3 and 1.4.11).
-- [ ] Error case: given a saved theme name that no longer exists, then the app falls back to Light (existing `saved_theme` rule still holds).
-- [ ] docs/UI_SPEC.md §6.1 gets a short "Navy and sky" column or table with the values and ratios.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given More ▸ Theme, then "Navy and sky" is listed; when chosen, then the Export button is `#0076BC` with white text and the choice is remembered after a restart.
+- [x] Given the `NAVY_SKY` tokens, then they have exactly the same keys as `LIGHT` and `DARK`.
+- [x] Given every text token on `panel` and `window`, then contrast ≥ 4.5 : 1; `on_accent` on `accent_fill` ≥ 4.5 : 1; `border_strong` and `focus` ≥ 3 : 1 (WCAG 2.2 SC 1.4.3 and 1.4.11).
+- [x] Error case: given a saved theme name that no longer exists, then the app falls back to Light (existing `saved_theme` rule still holds).
+- [x] docs/UI_SPEC.md §6.1 gets a short "Navy and sky" column or table with the values and ratios.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

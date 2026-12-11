@@ -14,7 +14,7 @@ from PySide6.QtCore import QPointF, QSettings, Qt
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleOptionToolButton, QToolButton, QWidget
 
-THEMES = ("light", "dark", "system")  # the order the toolbar button cycles through
+THEMES = ("light", "dark", "navy_sky", "system")  # the order the toolbar button cycles through
 SETTINGS_KEY = "theme"
 
 # Each token's comment names its Fluent 2 alias (@fluentui/tokens), see docs/UI_SPEC.md section 6.1.
@@ -41,6 +41,20 @@ LIGHT = {
     "danger": "#bc2f32",  # red shade10
     "warning": "#c43501",  # darkOrange shade10
     "danger_subtle": "#fdf6f6",  # red tint60
+}
+# "Navy and sky" (card 96): a light theme in navy and blue. Only the brand tokens differ from LIGHT.
+# The bright logo blue #0099D8 gives white text only 3.2 : 1, so accents use #0076BC (4.9 : 1).
+NAVY_SKY = {
+    **LIGHT,
+    "window": "#F7F9FB",  # cool grey, so the blue reads as brand
+    "border": "#B9C3CD",  # decorative
+    "muted": "#5C5D60",  # 6.6 : 1 (the logo grey #77787B fails as text)
+    "accent": "#0076BC",  # logo blue
+    "accent_fill": "#0076BC",  # white text 4.9 : 1
+    "accent_fill_hover": "#00629D",  # one step darker
+    "accent_fill_pressed": "#003057",  # navy
+    "accent_subtle": "#E6F4FB",  # checked-tool background
+    "focus": "#003057",  # navy focus ring
 }
 DARK = {
     "window": "#1f1f1f",  # neutralBackground2
@@ -231,7 +245,7 @@ def tokens(name: str) -> dict[str, str]:
     """The colour tokens for a theme name. 'system' follows the OS; unknown names fall back to light."""
     if name == "system":
         return DARK if _system_is_dark() else LIGHT
-    return DARK if name == "dark" else LIGHT
+    return {"dark": DARK, "navy_sky": NAVY_SKY}.get(name, LIGHT)
 
 
 def stylesheet(name: str) -> str:
@@ -271,9 +285,17 @@ def saved_theme(qs: QSettings) -> str:
     return name if name in THEMES else "light"
 
 
+DISPLAY_NAMES = {"navy_sky": "Navy and sky"}
+
+
+def display_name(name: str) -> str:
+    """Menu text for a theme name: 'Dark', 'Navy and sky'."""
+    return DISPLAY_NAMES.get(name, name.capitalize())
+
+
 def label(name: str) -> str:
     """Text for the toolbar button, e.g. 'Theme: Dark'."""
-    return f"Theme: {name.capitalize()}"
+    return f"Theme: {display_name(name)}"
 
 
 def cycle_theme(qs: QSettings) -> str:
