@@ -1,10 +1,16 @@
-# Runs on every push and pull request: format + lint, type check, tests on several
-# Python versions, and a sample report you can download.
+# Two tiers, so CI stays cheap while main stays strict:
+# - Pull requests (not drafts, not docs-only): the fast checks. Lint, types, tests on one Python version.
+# - main, integration/** (the merge train's batch) and the "Run workflow" button: everything. Every Python
+#   version, the real text recognition (OCR) tests and a sample report you can download.
 name: tests
 
 on:
   push:
+    branches: [main, "integration/**"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["docs/**", "**/*.md", "changes/**"]
+  workflow_dispatch:   # adds a "Run workflow" button on the Actions tab (full checks on any branch)
 
 concurrency:  # a newer push cancels the still-running checks of an older one
   group: tests-${{ github.ref }}
@@ -12,6 +18,7 @@ concurrency:  # a newer push cancels the still-running checks of an older one
 
 jobs:
   lint:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,12 +36,14 @@ jobs:
         run: mypy
 
   test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        # Pull requests test one version; the batch and main test all three.
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.12", "3.13"]') }}
     env:
       QT_QPA_PLATFORM: offscreen   # run Qt without a real screen
     steps:
@@ -62,6 +71,8 @@ jobs:
 
   ocr:
     # The one job that installs the real text recognition engine (ADR 0004); tests skip without it.
+    # Not on pull requests: it downloads the engine (~95 MB). The merge train's batch runs it before any merge.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

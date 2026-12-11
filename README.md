@@ -80,11 +80,12 @@ pytest -q
 
 Optional: `pre-commit install` runs the formatter and linter automatically on every commit.
 
-On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` (CI does this). GitHub Actions runs lint and tests on every push and pull request and uploads a sample report (docx + pdf) as a downloadable artifact.
+On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` (CI does this). GitHub Actions runs quick checks (lint, types, tests on Python 3.12) on pull requests, and everything (three Python versions, real OCR tests, a sample report as a docx + pdf artifact) on `main` and on the merge train's `integration/**` branches.
 
 ## Build the Windows app and installer
 
-GitHub builds it automatically: every push runs `.github/workflows/build-windows.yml` on a Windows
+GitHub builds it automatically: every push to `main` or an `integration/**` branch runs
+`.github/workflows/build-windows.yml` (for any other branch, use **Actions → build-windows → Run workflow**) on a Windows
 machine, which builds the app, installs it silently, runs `SnapDoc.exe --self-test`, uninstalls it, and
 uploads the installer and portable zip as artifacts. Pushing a tag such as `v0.3.0` also publishes a
 GitHub Release with both files.

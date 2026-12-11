@@ -88,6 +88,8 @@ Gotchas:
   Toolbar icons need `ActionSpec.icon`; `env_info` never reads the host name (privacy).
 - Marks are anti-aliased by supersampling in `draw_all` (`imaging/smooth.py`): numeric size/position fields must be in `GEOMETRY_FIELDS` or the test fails.
 - The owner tests as a customer: installer from the build-windows artifacts, no Word installed.
+- CI has two tiers: PRs get fast checks (lint, mypy, pytest on 3.12; none on drafts or docs-only PRs). `main`,
+  `integration/**` and "Run workflow" get everything (3 Pythons, real OCR, Windows build). `tests/test_ci_workflows.py`.
 - OCR is an optional one-time download (about 95 MB from `files.pythonhosted.org`, SHA-256 pinned; ADR 0004).
   `snapdoc.ocr` imports its engine only on first use, so the app runs without it. Heavy work runs in a
   `QRunnable`; results come back by signal, with a token that drops answers for a step the tester left.
@@ -100,7 +102,10 @@ Gotchas:
 - Coaching: on
 - Board: docs/tasks/README.md
 - Playbook pin: none
-- Orchestrator may merge: yes, card PRs one at a time, as soon as every check is green (including the Windows build) and there are no conflicts; otherwise stop and ask
+- Orchestrator may merge: yes, merge train (playbook `task-cards.md`): card PRs pass their fast PR checks, the batch on
+  `integration/<round>` passes the full checks (Windows build included), then merge one at a time. A red PR is found
+  (re-run once, then bisect), dropped and sent back to its card session (2 fix attempts); the rest merge. Stop and ask
+  only on the playbook's listed cases
 
 ## Session rules (follow in every session)
 - One task per session. **If the task is a card in `docs/tasks/`, work from that one card and read
@@ -118,9 +123,8 @@ Gotchas:
   `changes/README.md`): its CHANGELOG line and any new concept for LEARNING.md. Do not edit CHANGELOG.md,
   LEARNING.md, ROADMAP.md or the board: the manager session ticks them after merging and runs
   `python scripts/fold_changes.py` after a round. Add anything new about the project to this file (briefly).
-- Merging: the owner allows a manager session to merge card PRs one at a time (merge train) as soon as every
-  check is green, including the Windows build, and there are no conflicts (no extra merge-main-and-re-run step);
-  it stops and asks on anything else.
+- Merging: a manager session runs the merge train as in "Playbook settings" above. It merges the rest of a batch when
+  one PR fails, sends the failed PR back to its card session, and tells the owner once per wave.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me
   exactly what's blocked instead of working around it.
 - Roles live in `.claude/agents/` (developer, qa). Label advice as an industry standard (with source),

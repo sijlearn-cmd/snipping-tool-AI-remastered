@@ -1,14 +1,20 @@
 # Builds the Windows app on a real Windows machine and checks it like a customer would:
 # install it, run it, uninstall it. Download the result from the run page ("Artifacts").
 # Pushing a tag like v0.2.0 also publishes it as a GitHub Release.
+# Windows minutes are the most expensive, so this runs on main, on the merge train's batch
+# (integration/**) and on tags, not on every pull request push. To try one PR's installer before it
+# merges: Actions -> build-windows -> Run workflow -> pick the PR's branch.
 name: build-windows
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, "integration/**"]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:   # adds a "Run workflow" button on the Actions tab
+
+concurrency:  # a newer push (or merge to main) cancels the still-running build of an older one
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   windows:

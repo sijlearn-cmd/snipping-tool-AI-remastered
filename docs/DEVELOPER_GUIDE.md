@@ -22,8 +22,9 @@ step-by-step change recipes see [ARCHITECTURE.md](ARCHITECTURE.md).
   that run without a screen ("offscreen").
 - **ruff** checks style and common mistakes and formats code; **mypy** checks that types fit
   (e.g. you didn't pass text where a number is expected).
-- **CI (continuous integration)** runs all of those on GitHub for every PR, on Windows too, and
-  builds the Windows installer.
+- **CI (continuous integration)** runs those checks on GitHub. A PR gets the quick ones (Linux, one
+  Python version). Before anything merges, the whole batch gets everything: three Python versions,
+  text recognition, and the Windows installer build.
 - **Diff** means "what changed": removed lines shown with `-` (red), added lines with `+` (green).
 
 ## 2. One-time setup
@@ -91,9 +92,11 @@ file grows past 1000 lines (Pylint's default).
    files, ask why; usually the answer is a new card.
 5. **Review the diff** in the pull request. Check that the changed files match the card, and
    that tests were added. Ask Claude: *"Explain this diff in plain words."*
-6. **Check CI** on the PR: all checks green (tests, ruff, mypy, Windows build).
-7. **Try it yourself**: download the installer from the PR's *build-windows* artifacts (or run
-   from the repo) and go through each acceptance criterion.
+6. **Check CI** on the PR: all checks green (tests, ruff, mypy). The Windows build runs on the
+   merge train's batch and on main, not on every PR push.
+7. **Try it yourself**: to get one PR's installer, open **Actions → build-windows → Run workflow**
+   and pick the PR's branch, then download it from that run's artifacts (or run from the repo) and
+   go through each acceptance criterion.
 8. **Approve**: merge the PR, then tick the card in `docs/tasks/README.md`.
 9. If something is wrong, describe exactly what you saw ("the arrow lands 20 px left of where I
    clicked when zoomed in"). That's the most useful feedback.
@@ -117,7 +120,7 @@ folder and temporary settings; nothing of yours is touched). The Export menu can
 | Acceptance criteria | Checklist that says when a card is done |
 | Annotation / mark | A shape on a screenshot (box, highlight, arrow…), stored as data, drawn at export |
 | Branch | A separate line of changes in Git |
-| CI | GitHub running the checks and the Windows build for every PR |
+| CI | GitHub running the checks: quick ones on every PR, all of them (Windows build too) before a merge |
 | Commit | A saved snapshot of changes with a message |
 | Diff | The lines added and removed |
 | Document | The object (`document.py`) through which every change to a session goes |
