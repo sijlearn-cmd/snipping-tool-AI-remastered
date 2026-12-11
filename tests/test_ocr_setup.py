@@ -187,11 +187,12 @@ def test_offline_message(qtbot, monkeypatch, missing, tmp_path):
 
 
 # ---------- card 104: a pack that is found but fails to load ----------
-def _repair_dialogs(monkeypatch, click_download: bool = False):
-    """Patch the dialog's exec; collect the dialogs the helper opens."""
+def _repair_dialogs(qtbot, monkeypatch):
+    """Patch the dialog's exec; collect the dialogs the helper opens (qtbot deletes them afterwards)."""
     seen: list[ocr_setup.OcrSetupDialog] = []
 
     def fake_exec(self):
+        qtbot.addWidget(self)
         seen.append(self)
         self.cancel_btn.click()
         return self.result()
@@ -205,7 +206,7 @@ def test_load_failure_opens_setup(qtbot, monkeypatch, tmp_path):
     monkeypatch.setenv("SNAPDOC_OCR_DIR", str(tmp_path / "ocr"))
     monkeypatch.setattr(ocr, "available", lambda models=None: True)  # found, not loaded
     _engine_loads(monkeypatch, _broken_engine())
-    seen = _repair_dialogs(monkeypatch)
+    seen = _repair_dialogs(qtbot, monkeypatch)
     doc = Document(tmp_path)
     step = doc.add_image(Image.new("RGB", (200, 100), "white"), "s")
     ed = StepEditor()
@@ -233,7 +234,7 @@ def test_load_failure_in_copy_text(qtbot, monkeypatch, tmp_path):
     window.step_flow.refresh(step.id)
     monkeypatch.setattr(ocr, "available", lambda models=None: True)
     _engine_loads(monkeypatch, _broken_engine())
-    seen = _repair_dialogs(monkeypatch)
+    seen = _repair_dialogs(qtbot, monkeypatch)
     window.step_flow.copy_text()
     qtbot.waitUntil(lambda: len(seen) == 1, timeout=5000)
     assert "needs repair" in seen[0].text.text()
@@ -259,6 +260,7 @@ def test_repair_fails_once_no_loop(qtbot, monkeypatch, tmp_path):
     seen: list[ocr_setup.OcrSetupDialog] = []
 
     def fake_exec(self):
+        qtbot.addWidget(self)
         seen.append(self)
         self.download_btn.click()
         qtbot.waitUntil(lambda: self.finished_download, timeout=5000)
