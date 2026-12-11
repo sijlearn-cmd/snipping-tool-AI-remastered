@@ -228,7 +228,7 @@ Owner decision (2026-12-10): the theme and template are called "Navy and sky" (c
 | [x] done | [101 Highlighter pen tool in the editor](101-highlighter-pen-tool.md) | M | 100 | Owner feedback (4) |
 | todo | [102 Find sensitive data button on the mark-up row](102-find-sensitive-button.md) | S | 94, 104 | Owner feedback (6) |
 | todo | [104 Text-recognition pack that fails to load opens the setup dialog](104-ocr-load-failure.md) | S | 94 | Owner feedback (5), card 94 gap |
-| todo | [105 Width menu sets the right width on a highlighter stroke](105-highlighter-width-menu.md) | S | 101 | Owner feedback (4), card 101 gap |
+| [x] done | [105 Width menu sets the right width on a highlighter stroke](105-highlighter-width-menu.md) | S | 101 | Owner feedback (4), card 101 gap |
 | todo | [103 Docs for Round 11](103-round11-docs.md) | S | 92-102, 104, 105 | Owner feedback (all) |
 
 Why this order: the bug (93) goes first because a privacy feature that never works is worse than any polish; 94 and 95
