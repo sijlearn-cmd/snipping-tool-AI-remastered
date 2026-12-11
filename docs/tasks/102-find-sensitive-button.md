@@ -1,7 +1,7 @@
 # 102 · "Find sensitive data" button on the mark-up row
 
 role: frontend
-depends: 94
+depends: 94, 104
 size: S
 
 **Story:** As a tester, I want a visible Find sensitive data button next to Redact, so that I can check a screenshot for emails, card numbers and keys in one click instead of hunting in the ⋯ menu.
