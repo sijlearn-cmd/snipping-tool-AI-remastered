@@ -14,11 +14,11 @@ size: S
 - Show the current stroke's width back in the menu by the reverse of the same conversion, so the check mark sits on the right preset.
 
 ## Acceptance criteria
-- [ ] Given a marker stroke is selected, when the tester picks Medium, then the stroke's width equals what the pen draws for Medium (18 px).
-- [ ] Given a marker stroke is selected, then the width menu shows the matching preset as chosen.
-- [ ] Given a line, box or highlight box is selected, then width picking works exactly as before.
-- [ ] Error case: given a width that matches no preset, then no preset shows as chosen and nothing crashes.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a marker stroke is selected, when the tester picks Medium, then the stroke's width equals what the pen draws for Medium (18 px).
+- [x] Given a marker stroke is selected, then the width menu shows the matching preset as chosen.
+- [x] Given a line, box or highlight box is selected, then width picking works exactly as before.
+- [x] Error case: given a width that matches no preset, then no preset shows as chosen and nothing crashes.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
