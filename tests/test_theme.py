@@ -340,3 +340,58 @@ def test_focus_ring_is_two_px_focus_colour(qapp, name):
     assert _px(host, b.x() + b.width() // 2, b.y() + 1) == t["focus"]
     host.close()
     qapp.setStyleSheet("")
+
+
+# ---- card 96: "Navy and sky" theme ------------------------------------------------------------------
+
+from PySide6.QtCore import QSettings  # noqa: E402
+
+
+def test_navy_sky_same_keys():
+    assert theme.NAVY_SKY.keys() == theme.LIGHT.keys() == theme.DARK.keys()
+    assert theme.tokens("navy_sky") is theme.NAVY_SKY
+    assert theme.THEMES == ("light", "dark", "navy_sky", "system")
+    assert theme.label("navy_sky") == "Theme: Navy and sky"
+    assert theme.display_name("navy_sky") == "Navy and sky"
+    assert theme.display_name("dark") == "Dark"
+
+
+def test_navy_sky_contrast():
+    t = theme.NAVY_SKY
+    assert (t["accent"], t["accent_fill"]) == ("#0076BC", "#0076BC")
+    assert t["accent_fill_pressed"] == "#003057"
+    for bg in ("panel", "window"):
+        for fg in ("text", "muted", "accent"):
+            assert contrast_ratio(t[fg], t[bg]) >= 4.5, (fg, bg)
+    for fg, bg in AA_TEXT:
+        if (fg, bg) != ("accent", "accent_subtle"):  # an icon colour: needs 3, the card asks 4.3 (below)
+            assert contrast_ratio(t[fg], t[bg]) >= 4.5, (fg, bg)
+    assert contrast_ratio(t["on_accent"], t["accent_fill"]) >= 4.5
+    assert contrast_ratio(t["on_accent"], t["accent_fill_hover"]) >= 4.5
+    assert contrast_ratio(t["border_strong"], t["panel"]) >= 3
+    assert contrast_ratio(t["focus"], t["window"]) >= 3
+    assert contrast_ratio(t["accent"], t["accent_subtle"]) >= 4.3
+
+
+def test_navy_sky_in_menu_and_saved(qapp, tmp_path):
+    from snapdoc.gui.main_window import MainWindow
+
+    qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    qs.setValue(theme.SETTINGS_KEY, "navy_sky")
+    assert theme.saved_theme(qs) == "navy_sky"
+    theme.apply_theme(qapp, "navy_sky")
+    assert theme.current_tokens() == theme.NAVY_SKY
+    assert "#0076BC" in theme.stylesheet("navy_sky")
+    win = MainWindow(base_dir=tmp_path, qsettings=qs, global_hotkeys=False)
+    actions = {a.text(): a for a in win.theme_menu.actions()}
+    assert "Navy and sky" in actions
+    assert actions["Navy and sky"].isChecked()  # the saved choice is the one ticked after a restart
+    win.close()
+    qapp.setStyleSheet("")
+
+
+def test_unknown_theme_falls_back(tmp_path):
+    qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    qs.setValue(theme.SETTINGS_KEY, "corporate_blue")
+    assert theme.saved_theme(qs) == "light"
+    assert theme.tokens("corporate_blue") == theme.LIGHT
