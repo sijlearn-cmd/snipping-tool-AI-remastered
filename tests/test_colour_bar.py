@@ -113,7 +113,7 @@ def test_custom_colour_uses_dialog(bar, monkeypatch):
         ("ellipse", True, True),
         ("line", True, True),
         ("arrow", True, True),
-        ("highlight", True, False),
+        ("highlight", True, True),
         ("badge", True, False),
         ("text", True, False),
         ("redact", False, False),

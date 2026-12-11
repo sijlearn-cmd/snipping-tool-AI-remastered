@@ -11,6 +11,7 @@ from snapdoc.colours import (
     WIDTH_PRESETS,
     RecentColours,
     colour_name,
+    marker_width,
     normalise,
     palette_for,
     uses_width,
@@ -124,8 +125,8 @@ def test_palette_for_tools(tool_id, expected):
 
 @pytest.mark.parametrize(
     ("tool_id", "expected"),
-    [("box", True), ("ellipse", True), ("line", True), ("arrow", True)]
-    + [(t, False) for t in ("highlight", "badge", "text", "select", "redact", "crop", "x")],
+    [("box", True), ("ellipse", True), ("line", True), ("arrow", True), ("highlight", True)]
+    + [(t, False) for t in ("badge", "text", "select", "redact", "crop", "x")],
 )
 def test_uses_width(tool_id, expected):
     assert uses_width(tool_id) is expected
@@ -136,3 +137,9 @@ def test_width_presets_and_labels():
     assert width_label(4) == "Medium"
     assert width_label(10) == "Extra thick"
     assert width_label(7) == "7 px"
+
+
+def test_highlight_uses_width():
+    assert uses_width("highlight")
+    assert marker_width(4) == 18  # Medium line width -> M highlighter
+    assert marker_width(2) < marker_width(4) < marker_width(6) < marker_width(10)

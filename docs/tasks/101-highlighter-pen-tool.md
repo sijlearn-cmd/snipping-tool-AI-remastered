@@ -18,12 +18,12 @@ size: M
 - UI_SPEC §7: Highlight row says "free-form pen; Shift = straight".
 
 ## Acceptance criteria
-- [ ] Given the H tool, when the tester drags a wavy path over the preview, then a translucent stroke follows the pointer live, and on release one `Marker` mark is added (one undo step).
-- [ ] Given Shift held at press, when dragging, then the stroke is a straight line (snapped to 0°/45°/90°).
-- [ ] Given the colour bar, when the tester picks a highlight colour and width M, then the next stroke uses them.
-- [ ] Given a drawn marker, when the tester uses Select, then it can be selected, moved, restyled and deleted, and Ctrl+Z removes it.
-- [ ] Error case: given a click without dragging, then a round dot is added (a dot, not an empty mark); given a drag that leaves the image, then points are clamped to the image edge.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the H tool, when the tester drags a wavy path over the preview, then a translucent stroke follows the pointer live, and on release one `Marker` mark is added (one undo step).
+- [x] Given Shift held at press, when dragging, then the stroke is a straight line (snapped to 0°/45°/90°).
+- [x] Given the colour bar, when the tester picks a highlight colour and width M, then the next stroke uses them.
+- [x] Given a drawn marker, when the tester uses Select, then it can be selected, moved, restyled and deleted, and Ctrl+Z removes it.
+- [x] Error case: given a click without dragging, then a round dot is added (a dot, not an empty mark); given a drag that leaves the image, then points are clamped to the image edge.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

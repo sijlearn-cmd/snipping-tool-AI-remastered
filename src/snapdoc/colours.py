@@ -54,7 +54,15 @@ WIDTH_PRESETS: tuple[tuple[str, int], ...] = (
 )
 
 _LINE_TOOLS = frozenset({"box", "ellipse", "line", "arrow", "badge", "text"})
-_WIDTH_TOOLS = frozenset({"box", "ellipse", "line", "arrow"})
+_WIDTH_TOOLS = frozenset({"box", "ellipse", "line", "arrow", "highlight"})
+
+# A highlighter tip is wide: the width menu's line widths (2/4/6/10) are scaled up, so Medium (4) = 18 px.
+MARKER_WIDTH_SCALE = 4.5
+
+
+def marker_width(line_width: int) -> int:
+    """Highlighter stroke width in screenshot pixels for a width-menu choice (4 -> 18, 6 -> 27)."""
+    return max(1, round(line_width * MARKER_WIDTH_SCALE))
 
 
 def normalise(color: str) -> str:
@@ -81,7 +89,7 @@ def palette_for(tool_id: str) -> tuple[str, ...]:
 
 
 def uses_width(tool_id: str) -> bool:
-    """True for tools that draw an outline whose thickness the tester can choose."""
+    """True for tools whose thickness the tester can choose (outlines, lines and the highlighter pen)."""
     return tool_id in _WIDTH_TOOLS
 
 
