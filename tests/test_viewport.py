@@ -77,3 +77,31 @@ def test_actual_is_exactly_100_percent(size):
     vp = Viewport(*size)
     vp.actual()
     assert vp.zoom == 1.0  # exact, not approx: the label and pixel-perfect view rely on it
+
+
+def test_fit_does_not_upscale_small_image():
+    vp = Viewport(956, 488, 1400, 700)
+    assert vp.fit_zoom() == 1.0
+    assert vp.zoom == 1.0
+    assert vp.fitted  # still in Fit mode, so a resize re-fits
+
+
+def test_fit_shrinks_big_image():
+    vp = Viewport(1920, 1080, 1400, 700)
+    assert vp.zoom < 1.0
+    x, y, w, h = vp.image_rect()
+    assert x >= 0 and y >= 0 and x + w <= 1400 and y + h <= 700
+
+
+def test_zoom_in_past_100_after_fit():
+    vp = Viewport(956, 488, 1400, 700)
+    vp.zoom_at(1.25, (700, 350))
+    assert vp.zoom == pytest.approx(1.25)
+    assert not vp.fitted
+
+
+def test_fit_tiny_image():
+    vp = Viewport(1, 1, 1400, 700)
+    assert vp.zoom == 1.0
+    vp = Viewport(0, 0, 0, 0)  # degenerate sizes must not divide by zero
+    assert vp.zoom == 1.0
