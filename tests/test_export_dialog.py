@@ -107,10 +107,10 @@ def test_no_horizontal_scroll_at_default_size(qtbot, tmp_path):
 def test_size_remembered(qtbot, tmp_path):
     qs = _qs(tmp_path)
     d = _make(qtbot, qs)
-    d.resize(800, 600)
+    d.resize(720, 560)
     d.accept()
     d2 = _make(qtbot, qs)
-    assert (d2.width(), d2.height()) == (800, 600)
+    assert (d2.width(), d2.height()) == (720, 560)
 
 
 def test_size_clamped_to_screen(qtbot, tmp_path):

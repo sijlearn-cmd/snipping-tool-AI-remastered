@@ -17,12 +17,12 @@ size: S
 - Format list: each item shows the same icon as the Export menu (`icons.icon("word")`, …), 32 px rows, theme colours (no hard-coded hex: the guard test).
 
 ## Acceptance criteria
-- [ ] Given a 1366 x 768 screen or larger, when the Export dialog opens for the first time, then no horizontal scroll bar shows and every combo box's arrow is fully inside the visible area.
-- [ ] Given the tester resizes the dialog and closes it, when it opens again, then it has the same size (never larger than the screen).
-- [ ] Given a screen smaller than the default size, when the dialog opens, then it fits on the screen (vertical scrolling is allowed, horizontal is not).
-- [ ] Given the format list, then each format shows its icon and name, and the current one is highlighted with the theme accent.
-- [ ] Error case: given a saved size larger than the current screen (e.g. after a monitor change), when it opens, then it is clamped to the screen.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a 1366 x 768 screen or larger, when the Export dialog opens for the first time, then no horizontal scroll bar shows and every combo box's arrow is fully inside the visible area.
+- [x] Given the tester resizes the dialog and closes it, when it opens again, then it has the same size (never larger than the screen).
+- [x] Given a screen smaller than the default size, when the dialog opens, then it fits on the screen (vertical scrolling is allowed, horizontal is not).
+- [x] Given the format list, then each format shows its icon and name, and the current one is highlighted with the theme accent.
+- [x] Error case: given a saved size larger than the current screen (e.g. after a monitor change), when it opens, then it is clamped to the screen.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

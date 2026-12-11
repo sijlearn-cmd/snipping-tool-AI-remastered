@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QRectF, QSettings, QSize, Qt
+from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -23,11 +23,16 @@ from PySide6.QtWidgets import (
 
 from snapdoc.export.page_sketch import Box, sketch
 from snapdoc.export.templates import STANDARD, ReportTemplate
-from snapdoc.gui import theme
+from snapdoc.gui import icons, theme
 from snapdoc.gui.export_flow import DEFAULT_FORMAT, FORMAT_LABELS, FORMATS, ORIGINAL_KINDS
 from snapdoc.gui.report_form import ReportForm
 from snapdoc.model import ReportSettings
 
+SIZE_KEY = "export/dialog_size"
+DEFAULT_SIZE = (880, 620)
+MIN_SIZE = (720, 520)
+FORMAT_ROW_HEIGHT = 32
+FORMAT_ICONS = {"docx": "word", "pdf": "pdf", "html": "html", "md": "markdown", "json": "json"}
 LAYOUT_TIP = "Applies to Word, PDF and HTML reports."
 # box kind -> theme token used to fill it
 FILLS = {
@@ -92,27 +97,41 @@ class ExportDialog(QDialog):
         templates: dict[str, ReportTemplate],
         kind: str = DEFAULT_FORMAT,
         parent: QWidget | None = None,
+        qs: QSettings | None = None,
     ):
         super().__init__(parent)
         self.setWindowTitle("Export")
+        self._qs = qs if qs is not None else QSettings()
         self._templates = templates
         self._settings = replace(settings)  # edits go to this copy; Cancel leaves the caller's alone
         self._choice: tuple[str, ReportSettings] | None = None
 
         self.formats = QListWidget()
+        tokens = theme.current_tokens()
         for key in FORMATS:
-            item = QListWidgetItem(FORMAT_LABELS[key])
+            item = QListWidgetItem(icons.icon(FORMAT_ICONS.get(key, key), tokens["text"]), FORMAT_LABELS[key])
             item.setData(Qt.UserRole, key)
+            item.setSizeHint(QSize(0, FORMAT_ROW_HEIGHT))
             self.formats.addItem(item)
-        self.formats.setMaximumWidth(140)
+        self.formats.setFixedWidth(150)
+        self.formats.setStyleSheet(
+            f"QListWidget::item:selected {{ background: {tokens['accent_subtle']};"
+            f" color: {tokens['text']}; }}"
+        )
 
         self.form = ReportForm(templates, sections={"report"})
         self.form.set_settings(self._settings)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.setWidget(self.form)
+        # the form's own minimum width is honoured, so no field is squeezed or hidden
+        scroll.setMinimumWidth(
+            self.form.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width()
+        )
         self.sketch_widget = PageSketch()
+        self.sketch_widget.setFixedWidth(260)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept)
@@ -120,8 +139,8 @@ class ExportDialog(QDialog):
 
         row = QHBoxLayout()
         row.addWidget(self.formats)
-        row.addWidget(scroll, 1)
-        row.addWidget(self.sketch_widget, 1)
+        row.addWidget(scroll, 3)
+        row.addWidget(self.sketch_widget)
         col = QVBoxLayout(self)
         col.addLayout(row)
         col.addWidget(buttons)
@@ -130,6 +149,27 @@ class ExportDialog(QDialog):
         self.formats.currentRowChanged.connect(lambda _row: self._kind_changed())
         self.select_kind(kind)
         self._refresh()
+        self.setMinimumSize(*MIN_SIZE)
+        self.resize(self._start_size())
+
+    def _start_size(self) -> QSize:
+        """The saved size (or the default), never larger than the screen's usable area."""
+        w, h = DEFAULT_SIZE
+        saved = self._qs.value(SIZE_KEY)
+        try:
+            w, h = int(saved[0]), int(saved[1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            pass
+        screen = self.screen() or QGuiApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            w = min(w, int(avail.width() * 0.9))
+            h = min(h, int(avail.height() * 0.9))
+        return QSize(max(w, 1), max(h, 1))
+
+    def done(self, result: int) -> None:
+        self._qs.setValue(SIZE_KEY, [self.width(), self.height()])
+        super().done(result)
 
     def select_kind(self, kind: str) -> None:
         keys = list(FORMATS)
