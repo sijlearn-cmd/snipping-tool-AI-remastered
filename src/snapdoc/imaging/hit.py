@@ -21,6 +21,7 @@ from snapdoc.imaging.annotations import (
     Ellipse,
     Highlight,
     Line,
+    Marker,
     Redact,
     Text,
     load_font,
@@ -52,6 +53,12 @@ def bounds(a: Mark) -> tuple[int, int, int, int] | None:
     if isinstance(a, Line | Arrow):
         x, y = min(a.x1, a.x2), min(a.y1, a.y2)
         return x, y, abs(a.x2 - a.x1), abs(a.y2 - a.y1)
+    if isinstance(a, Marker):
+        if not a.points:
+            return None
+        r = a.width // 2
+        xs, ys = [p[0] for p in a.points], [p[1] for p in a.points]
+        return min(xs) - r, min(ys) - r, max(xs) - min(xs) + 2 * r, max(ys) - min(ys) + 2 * r
     if isinstance(a, ClickMarker):
         return a.x - a.radius, a.y - a.radius, 2 * a.radius, 2 * a.radius
     return None
@@ -81,6 +88,11 @@ def _hits(a: Mark, x: float, y: float, tol: float) -> bool:
         return abs(d - 1.0) <= reach
     if isinstance(a, Line | Arrow):
         return _near_segment(x, y, a.x1, a.y1, a.x2, a.y2, tol + a.width / 2)
+    if isinstance(a, Marker):
+        reach = tol + a.width / 2
+        if len(a.points) == 1:
+            return math.hypot(x - a.points[0][0], y - a.points[0][1]) <= reach
+        return any(_near_segment(x, y, *p, *q, reach) for p, q in zip(a.points, a.points[1:], strict=False))
     if isinstance(a, ClickMarker):
         return math.hypot(x - a.x, y - a.y) <= a.radius + tol
     if isinstance(a, Badge):
@@ -103,6 +115,8 @@ def moved(a: Annotation, dx: int, dy: int) -> Annotation:
     """A copy of the mark shifted by (dx, dy). A kind without a position is returned unchanged."""
     if isinstance(a, Line | Arrow):
         return dataclasses.replace(a, x1=a.x1 + dx, y1=a.y1 + dy, x2=a.x2 + dx, y2=a.y2 + dy)
+    if isinstance(a, Marker):
+        return dataclasses.replace(a, points=[(x + dx, y + dy) for x, y in a.points])
     if isinstance(a, Box | Highlight | Ellipse | ClickMarker | Badge | Text | Redact):
         return dataclasses.replace(a, x=a.x + dx, y=a.y + dy)
     return a
