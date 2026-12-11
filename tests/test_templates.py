@@ -4,7 +4,8 @@ import pytest
 from docx import Document as DocxDocument
 from pypdf import PdfReader
 
-from snapdoc.export import export_docx, export_pdf, templates
+from snapdoc.colours import contrast_ratio
+from snapdoc.export import export_docx, export_html, export_pdf, templates
 from snapdoc.export.common import fit_image
 
 
@@ -140,3 +141,43 @@ def test_step_pages_pairs_and_odd_count():
     assert step_pages(3, 1) == [[0], [1], [2]]
     assert step_pages(3, 7) == [[0], [1], [2]]
     assert step_pages(0, 2) == []
+
+
+# --- card 97: "Navy and sky" template ---
+
+
+def test_navy_sky_template_listed():
+    t = templates.available()["navy_sky"]
+    assert t.name == "Navy and sky (Letter)"
+    assert (t.accent, t.table_fill, t.table_border, t.muted) == ("#003057", "#E6F4FB", "#0076BC", "#5C5D60")
+    assert t.page_size == "letter"
+    assert t.status_pass == templates.STANDARD.status_pass  # status colours keep their meaning
+
+
+def test_navy_sky_contrast():
+    t = templates.BUILTIN["navy_sky"]
+    assert contrast_ratio(t.accent, "#FFFFFF") >= 4.5
+    assert contrast_ratio(t.muted, "#FFFFFF") >= 4.5
+    assert contrast_ratio(t.table_border, "#FFFFFF") >= 3.0  # decorative border
+
+
+def test_unknown_template_falls_back():
+    # a session saved with "navy_sky" and opened in a build without it
+    assert templates.get("navy_sky_from_the_future") is templates.STANDARD
+
+
+def test_navy_sky_exports_use_its_colours(tmp_path, sample_steps, settings):
+    t = templates.BUILTIN["navy_sky"]
+    html = export_html(sample_steps, settings, str(tmp_path / "r.html"), t)
+    text = (tmp_path / "r.html").read_text(encoding="utf-8")
+    assert html and "#003057" in text and "#E6F4FB" in text and "#0076BC" in text
+
+    out = tmp_path / "r.docx"
+    export_docx(sample_steps, settings, str(out), t)
+    doc = DocxDocument(str(out))
+    assert str(doc.styles["Heading 1"].font.color.rgb) == "003057"
+    assert 'w:fill="E6F4FB"' in doc.element.xml
+
+    pdf = tmp_path / "r.pdf"
+    export_pdf(sample_steps, settings, str(pdf), t)
+    assert pdf.stat().st_size > 0
