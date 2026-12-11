@@ -15,12 +15,12 @@ size: S
 - Shortcut Ctrl+Shift+D (not a single letter: it starts a slow job). Check it doesn't clash with existing shortcuts (`hotkeys` table / test).
 
 ## Acceptance criteria
-- [ ] Given a selected step, then a shield button sits right after Redact with the tooltip above; clicking it starts the same search as the ⋯ item.
-- [ ] Given its ▾ menu, when the tester picks "On all steps", then the all-steps search starts.
-- [ ] Given a search running or no step selected, then the button is disabled.
-- [ ] Given Ctrl+Shift+D with focus in the editor, then the search starts; with focus in the caption box, then also (it's a modifier shortcut, not a letter key).
-- [ ] Error case: given text recognition isn't installed, then the button opens the card-94 setup dialog (not a silent status message).
-- [ ] UI_SPEC §7 diagram shows the button. ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a selected step, then a shield button sits right after Redact with the tooltip above; clicking it starts the same search as the ⋯ item.
+- [x] Given its ▾ menu, when the tester picks "On all steps", then the all-steps search starts.
+- [x] Given a search running or no step selected, then the button is disabled.
+- [x] Given Ctrl+Shift+D with focus in the editor, then the search starts; with focus in the caption box, then also (it's a modifier shortcut, not a letter key).
+- [x] Error case: given text recognition isn't installed, then the button opens the card-94 setup dialog (not a silent status message).
+- [x] UI_SPEC §7 diagram shows the button. ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

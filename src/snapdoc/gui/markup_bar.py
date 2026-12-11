@@ -1,6 +1,6 @@
 """The mark-up bar above the preview: icon tools, letter keys, colour bar, undo / redo and "more".
 
-One row (docs/UI_SPEC.md section 7): Select | shapes | emphasis + labels | redact, crop | colours ... undo redo more.
+One row (docs/UI_SPEC.md section 7): Select | shapes | emphasis + labels | redact + find sensitive data, crop | colours ... undo redo more.
 `TOOL_KEYS` is the one table the tooltip, the shortcut and the tests read.
 """
 
@@ -45,6 +45,8 @@ TOOL_GROUPS = (
 )
 TOOL_ORDER = [t for group in TOOL_GROUPS for t in group]
 BUTTON_SIZE = 32
+FIND_KEYS = "Ctrl+Shift+D"
+FIND_TIP = f"Find sensitive data ({FIND_KEYS}): look for emails, phone and card numbers, keys"
 _TEXT_WIDGETS = (QLineEdit, QTextEdit, QPlainTextEdit)
 
 
@@ -67,6 +69,8 @@ class MarkupBar(QWidget):
     redoRequested = Signal()
     clearRequested = Signal()
     resetCropRequested = Signal()
+    findRequested = Signal()  # "Find sensitive data" on this step
+    findAllRequested = Signal()  # ... on all steps
 
     def __init__(self, tools: list[Tool], colour_bar: QWidget, owner: QWidget):
         """`owner` is the editor panel: the letter keys work while focus is anywhere inside it."""
@@ -81,6 +85,8 @@ class MarkupBar(QWidget):
                 lay.addWidget(_divider())
             for tid in group:
                 lay.addWidget(self._tool_button(by_id[tid], owner))
+                if tid == "redact":  # the command sits right after Redact, in the same group
+                    lay.addWidget(self._find_button(owner))
         lay.addWidget(_divider())
         lay.addWidget(colour_bar)
         self.colour_bar = colour_bar
@@ -123,6 +129,30 @@ class MarkupBar(QWidget):
         b.setFocusPolicy(Qt.TabFocus)
         b.setAutoRaise(True)
         return b
+
+    def _find_button(self, owner: QWidget) -> QToolButton:
+        """A command, not a tool: it never stays pressed. Click = this step; the small arrow = more choices."""
+        b = self._icon_button("shield", FIND_TIP)
+        b.setFixedSize(BUTTON_SIZE + 12, BUTTON_SIZE)  # room for the small arrow
+        b.setPopupMode(QToolButton.MenuButtonPopup)
+        menu = QMenu(b)
+        menu.addAction("On this step").triggered.connect(self.findRequested.emit)
+        menu.addAction("On all steps").triggered.connect(self.findAllRequested.emit)
+        b.setMenu(menu)
+        b.clicked.connect(self.findRequested.emit)
+        self.find_btn = b
+        # A modifier shortcut, so it also works while the caption box has focus (letter keys do not).
+        QShortcut(
+            QKeySequence(FIND_KEYS),
+            owner,
+            activated=self._find_key_pressed,
+            context=Qt.WidgetWithChildrenShortcut,
+        )
+        return b
+
+    def _find_key_pressed(self) -> None:
+        if self.find_btn.isEnabled():  # not while a search runs or with no step
+            self.findRequested.emit()
 
     def _tool_button(self, tool: Tool, owner: QWidget) -> QToolButton:
         key, icon_name = TOOL_KEYS[tool.id]
@@ -172,7 +202,7 @@ class MarkupBar(QWidget):
         if colour == self._icon_colour:
             return
         self._icon_colour = colour
-        for b in (*self.tool_buttons.values(), self.undo_btn, self.redo_btn, self.more_btn):
+        for b in (*self.tool_buttons.values(), self.find_btn, self.undo_btn, self.redo_btn, self.more_btn):
             b.setIcon(icons.icon(b.property("icon_name"), colour))
         self.clear_action.setIcon(icons.icon("clear-marks", colour))
         self.reset_crop_action.setIcon(icons.icon("reset-crop", colour))
