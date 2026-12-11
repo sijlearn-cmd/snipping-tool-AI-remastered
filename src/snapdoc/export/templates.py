@@ -72,6 +72,15 @@ BUILTIN: dict[str, ReportTemplate] = {
             margin_top_in=0.7,
         ),
         replace(
+            STANDARD,
+            id="navy_sky",
+            name="Navy and sky (Letter)",
+            accent="#003057",  # navy headings, 13.5 : 1 on white
+            table_fill="#E6F4FB",
+            table_border="#0076BC",  # brand blue, decorative
+            muted="#5C5D60",  # 6.6 : 1 on white
+        ),
+        replace(
             STANDARD, id="compact", name="Compact (small margins)", margin_side_in=0.5, margin_top_in=0.6
         ),
     )

@@ -16,11 +16,11 @@ size: S
 - Check the sample: `python scripts/make_sample_report.py sample-report` with the new template, and look at the PDF (LibreOffice for the Word file, CLAUDE.md gotcha).
 
 ## Acceptance criteria
-- [ ] Given the Export dialog's Template list, then "Navy and sky (Letter)" is offered.
-- [ ] Given that template, when exporting Word, PDF and HTML, then headings use `#003057` and the summary table uses the blue fill and border (checked in the exported files).
-- [ ] Given the template's colours, then `accent` and `muted` on white are ≥ 4.5 : 1 (test with `colours.contrast_ratio`).
-- [ ] Error case: given a saved session whose template id is "navy_sky" opened in an older build, then it falls back to Standard (existing `get()` rule; no new code, but a test pins it).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the Export dialog's Template list, then "Navy and sky (Letter)" is offered.
+- [x] Given that template, when exporting Word, PDF and HTML, then headings use `#003057` and the summary table uses the blue fill and border (checked in the exported files).
+- [x] Given the template's colours, then `accent` and `muted` on white are ≥ 4.5 : 1 (test with `colours.contrast_ratio`).
+- [x] Error case: given a saved session whose template id is "navy_sky" opened in an older build, then it falls back to Standard (existing `get()` rule; no new code, but a test pins it).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
