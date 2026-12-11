@@ -96,6 +96,10 @@ Gotchas:
 - Found sensitive text lives only in memory (`redaction_review.Review`). Only the black Redact marks are saved,
   so never write found text to session.json, logs or exports.
 - `sensitive.DETECTORS` is data: add a detector there, not in the GUI. Card numbers pass a Luhn check; IBANs pass mod 97.
+- OCR pack: the wheels are unpacked into `ocr/<version>/site/`; "installed" = the `.snapdoc-pack` marker inside `site/`
+  (`ocr_models.site_dir`). Download alone is not enough; unpack into `site.part/`, then rename. Changing the pack needs a new `PACK_VERSION`.
+- `smooth.py` scales number fields in `GEOMETRY_FIELDS` and lists of points in `POINT_FIELDS` (e.g. `Marker.points`):
+  a new mark with a point list must be added to `POINT_FIELDS` or it is drawn unscaled (no guard test; `test_marker_points_scaled` covers `Marker` only).
 - The all-steps sensitive-data search is wired in `gui/redaction_wiring.py` (steps, goto, `allRedactionsAccepted`).
 
 ## Playbook settings

@@ -39,7 +39,9 @@ The bar across the top is grouped: **Region, Full screen, Window, Repeat, Record
 - **Record:** turns red and reads "Recording" while on; each click is captured.
 - F9/F10 work even while SnapDoc is minimized; you'll hear a beep per capture.
 - Every capture is saved as a lossless PNG at full resolution.
-- **Theme:** under **⋯ > Theme** choose Light, Dark or System. On Windows 11 the window shows the soft
+- **Theme:** under **⋯ > Theme** choose Light, Dark, **Navy and sky** or System (the toolbar button cycles
+  through them too). *Navy and sky* is a light theme in navy and blue; its Export button is blue with white
+  text. SnapDoc remembers your choice. On Windows 11 the window shows the soft
   Mica background; on other systems it looks the same as before.
 
 ### Quick card after a capture
@@ -60,12 +62,14 @@ Pass, Fail, Enter or Undo. The card is on by default; turn it off under **⋯ > 
 back. Drag the bar by its grip (⋮⋮); SnapDoc remembers where you left it.
 
 ### First-run tips
-Until you click **Got it**, a thin strip above the mark-up row shows three tips: capture with your region key,
+Until you click **Got it** (on the right), a thin strip above the mark-up row shows three tips: capture with your region key,
 caption the step, and export. After that click it stays hidden, for every session.
 
 ## Working with steps
 Above the step list, the header reads "Steps · N" with small icon buttons: **Duplicate, Replace image,
 Move up, Move down, Delete** and a menu with **Auto-fit all**. The same commands are in the right-click menu.
+- **Preview size:** **Fit** shows a screenshot that already fits the window at 100 %, so small
+  screenshots stay sharp; only big ones shrink. Use **+** or the mouse wheel to zoom in.
 - **Caption:** select a step and type in the box under the preview (pre-filled from the window title).
 - **Reorder:** drag in the list, or use *Move up* / *Move down*.
 - **Delete:** select and press **Delete** (several at once with Ctrl/Shift-click).
@@ -87,12 +91,17 @@ Above the preview is one row of tools. Click one, or press its letter key.
 | Ellipse | E | Drag to circle something |
 | Line | L | Drag a line (Shift = straight) |
 | Arrow | A | Drag an arrow (Shift = straight) |
-| Highlight | H | Drag over text for a see-through block |
+| Highlight | H | Drag like a highlighter pen over text |
 | Badge | N | Click to place numbered badges 1, 2, 3... |
 | Text | T | Click, type a label, Enter to place it |
 | Redact | O | Hide sensitive data |
 | Crop | C | Drag over the part to keep |
 
+- **Highlighter pen:** with Highlight, press and drag to draw freehand where your hand goes, like a real
+  highlighter. Hold **Shift** when you press to draw a straight line instead. The text under the stroke stays
+  dark, and a stroke that crosses itself does not get darker. The width button works too (Thin, Medium,
+  Thick...); Medium is a good size for one line of text. Highlights drawn as boxes in older sessions still
+  open and can be moved.
 - Press the same key again, or **Esc**, to put the tool down (dragging then pans). With Select and a mark
   selected, Esc only deselects it first.
 - Letter keys work while the editor has focus, and not while you are typing in a caption, note or text label.
@@ -110,10 +119,14 @@ SnapDoc can look for personal or secret values in a screenshot, so you can black
 you share the report. You stay responsible for the report: the finder can miss values, so always
 check each screenshot yourself.
 
-**Where to find it:** open the **⋯** menu of the mark-up row and choose one of these:
+**Where to find it:** click the **shield button** right after *Redact* in the mark-up row, or press
+**Ctrl+Shift+D** (it works even while you type in the caption box). The shield's small arrow offers:
 
-- **Find sensitive data** checks the current step only.
-- **Find sensitive data on all steps** checks every step in one go.
+- **On this step** checks the current step only.
+- **On all steps** checks every step in one go.
+
+The same two items are also in the row's **⋯** menu. The shield is greyed out while a search runs or when no
+step is selected. If text recognition is not installed yet, the shield opens its setup window.
 
 **What it looks for:**
 
@@ -146,6 +159,23 @@ The first time you use it, SnapDoc asks you to download it. It is about 95 MB, a
 `files.pythonhosted.org` (the Python package site). You download it once, it is checked against a
 fingerprint, and then it stays on your PC. If your network blocks that address, ask IT to allow it.
 
+While it downloads, the window says "Downloading 34 of 95 MB…", then "Unpacking…", then "Text recognition
+is ready". After that, finding sensitive data and **Copy text** just work and never ask again.
+
+### Text recognition won't start
+If the files are on your PC but the engine can't start, **Find sensitive data** and **Copy text** open the
+setup window with a "needs repair" message and a **Download** button. Click it to get the files again.
+If that fails too, you see one clear message and the folder, with an **Open folder** button.
+
+To start clean by hand:
+1. Close SnapDoc.
+2. Delete the folder `%LOCALAPPDATA%\SnapDoc\ocr\1\` (paste that into the Explorer address bar).
+3. Start SnapDoc, use **Find sensitive data**, and click **Download** again (about 95 MB).
+
+The pack is checked automatically: every Windows build downloads the real pack and reads an email address
+from a test picture before a release, so a broken pack is caught before you install it. If it still fails,
+send the log (`Documents/SnapDoc/snapdoc.log`) to the project owner.
+
 **Your screenshots and text never leave your PC.** Text recognition runs on your computer. The only
 internet use is the one-time download above, and it sends nothing about your screenshots.
 
@@ -161,8 +191,14 @@ The report options are in two places:
 To open the Export dialog without exporting, choose **⋯ > Report settings…**. Press OK to keep your
 changes, or Cancel to change nothing. Clicking **Export** opens the same dialog (see *Export* below).
 
-Template choices: Letter or A4, portrait or landscape, compact margins. You can add your own
+Template choices: Letter or A4, portrait or landscape, compact margins, and **Navy and sky (Letter)**, which
+has navy headings and blue table borders in Word, PDF and HTML reports. Use it with the *Navy and sky* theme,
+or on its own. (It uses blue colours only; there is no company logo, so add your own under **Logo**.) Older
+SnapDoc versions don't know this template and use Standard instead. You can add your own
 as a JSON file in `Documents/SnapDoc/templates/`; it appears in the list on the next start.
+The Export dialog opens big enough to show every control (about 880 x 620, never bigger than your screen)
+and remembers the size you leave it at. The three header fields stay a sensible width on wide screens;
+a long Test case ID scrolls inside its box and shows in full as a tooltip.
 The window title shows the report title and step count.
 
 ## Report layout and logo
