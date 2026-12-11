@@ -16,12 +16,12 @@ size: S
 - No modal `QMessageBox` (hangs GUI tests, CLAUDE.md gotcha); everything stays inside `OcrSetupDialog`.
 
 ## Acceptance criteria
-- [ ] Given a download in progress, then the dialog shows the MB done and total, then "Unpacking…".
-- [ ] Given the download and unpack succeed and the engine loads, then the dialog says text recognition is ready, and the search starts after OK.
-- [ ] Given the download succeeds but the engine can't load, then the dialog shows the reason and the folder with an Open folder button, and does not offer Download again.
-- [ ] Given the pack is already installed but broken, when the tester clicks Find sensitive data, then they see "installed but could not start" with the reason, not the download offer.
-- [ ] Error case: given no network, then the dialog shows the existing plain message (host name, folder for copying by hand) and a Close button.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a download in progress, then the dialog shows the MB done and total, then "Unpacking…".
+- [x] Given the download and unpack succeed and the engine loads, then the dialog says text recognition is ready, and the search starts after OK.
+- [x] Given the download succeeds but the engine can't load, then the dialog shows the reason and the folder with an Open folder button, and does not offer Download again.
+- [x] Given the pack is already installed but broken, when the tester clicks Find sensitive data, then they see "installed but could not start" with the reason, not the download offer.
+- [x] Error case: given no network, then the dialog shows the existing plain message (host name, folder for copying by hand) and a Close button.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
