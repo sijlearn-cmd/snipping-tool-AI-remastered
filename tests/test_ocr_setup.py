@@ -184,3 +184,90 @@ def test_offline_message(qtbot, monkeypatch, missing, tmp_path):
     assert "files.pythonhosted.org" in dialog.text.text() and str(tmp_path / "ocr") in dialog.text.text()
     assert dialog.cancel_btn.text() == "Close" and dialog.cancel_btn.isEnabled()
     assert not dialog.succeeded
+
+
+# ---------- card 104: a pack that is found but fails to load ----------
+def _repair_dialogs(qtbot, monkeypatch):
+    """Patch the dialog's exec; collect the dialogs the helper opens (qtbot deletes them afterwards)."""
+    seen: list[ocr_setup.OcrSetupDialog] = []
+
+    def fake_exec(self):
+        qtbot.addWidget(self)
+        seen.append(self)
+        self.cancel_btn.click()
+        return self.result()
+
+    monkeypatch.setattr(ocr_setup.OcrSetupDialog, "exec", fake_exec)
+    return seen
+
+
+def test_load_failure_opens_setup(qtbot, monkeypatch, tmp_path):
+    """Find sensitive data: the pack is found, the engine raises on load -> setup dialog, 'needs repair'."""
+    monkeypatch.setenv("SNAPDOC_OCR_DIR", str(tmp_path / "ocr"))
+    monkeypatch.setattr(ocr, "available", lambda models=None: True)  # found, not loaded
+    _engine_loads(monkeypatch, _broken_engine())
+    seen = _repair_dialogs(qtbot, monkeypatch)
+    doc = Document(tmp_path)
+    step = doc.add_image(Image.new("RGB", (200, 100), "white"), "s")
+    ed = StepEditor()
+    qtbot.addWidget(ed)
+    ed.set_step(step)
+    ed.redaction_flow.find()
+    qtbot.waitUntil(lambda: ed.redaction_flow.last_message == redaction_flow.UNAVAILABLE, timeout=5000)
+    assert len(seen) == 1
+    assert "needs repair" in seen[0].text.text()
+    assert "DLL load failed" in seen[0].text.text()
+
+
+def test_load_failure_in_copy_text(qtbot, monkeypatch, tmp_path):
+    from snapdoc import capture
+    from snapdoc.gui import main_window as mw
+
+    monkeypatch.setattr(capture, "check_supported", lambda *a, **k: None)
+    monkeypatch.setenv("SNAPDOC_OCR_DIR", str(tmp_path / "ocr"))
+    from PySide6.QtCore import QSettings
+
+    qs = QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat)
+    window = mw.MainWindow(base_dir=tmp_path, qsettings=qs, global_hotkeys=False)
+    qtbot.addWidget(window)
+    step = window.doc.add_image(Image.new("RGB", (200, 100), "white"))
+    window.step_flow.refresh(step.id)
+    monkeypatch.setattr(ocr, "available", lambda models=None: True)
+    _engine_loads(monkeypatch, _broken_engine())
+    seen = _repair_dialogs(qtbot, monkeypatch)
+    window.step_flow.copy_text()
+    qtbot.waitUntil(lambda: len(seen) == 1, timeout=5000)
+    assert "needs repair" in seen[0].text.text()
+
+
+def test_healthy_pack_no_dialog(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setattr(ocr, "available", lambda models=None: True)
+    _engine_loads(monkeypatch)
+
+    def boom(self):
+        raise AssertionError("no dialog expected")
+
+    monkeypatch.setattr(ocr_setup.OcrSetupDialog, "exec", boom)
+    assert ocr_setup.offer_repair(None) is True  # engine starts: nothing to repair
+
+
+def test_repair_fails_once_no_loop(qtbot, monkeypatch, tmp_path):
+    """Repair (download) runs, the engine still fails: one clear message, no second dialog or download."""
+    monkeypatch.setenv("SNAPDOC_OCR_DIR", str(tmp_path / "ocr"))
+    downloads = []
+    monkeypatch.setattr(ocr_models, "download", lambda progress=None, opener=None: downloads.append(1))
+    _engine_loads(monkeypatch, _broken_engine())
+    seen: list[ocr_setup.OcrSetupDialog] = []
+
+    def fake_exec(self):
+        qtbot.addWidget(self)
+        seen.append(self)
+        self.download_btn.click()
+        qtbot.waitUntil(lambda: self.finished_download, timeout=5000)
+        return self.result()
+
+    monkeypatch.setattr(ocr_setup.OcrSetupDialog, "exec", fake_exec)
+    assert ocr_setup.offer_repair(None) is False
+    assert len(seen) == 1 and downloads == [1]
+    assert "could not start" in seen[0].text.text()
+    assert not seen[0].download_btn.isVisibleTo(seen[0])  # no way to loop from here
