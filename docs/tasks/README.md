@@ -223,7 +223,7 @@ Owner decision (2026-12-10): the theme and template are called "Navy and sky" (c
 | [x] done | [96 "Navy and sky" app theme](96-corporate-blue-theme.md) | S | — | Owner feedback (2) |
 | [x] done | [97 "Navy and sky" report template](97-corporate-blue-report.md) | S | — | Owner feedback (2) |
 | [x] done | [98 "Fit" never enlarges a small screenshot](98-fit-no-upscale.md) | S | — | Owner feedback (3) |
-| todo | [99 Header fields and first-run tips sized to content](99-compact-header-tips.md) | S | — | Owner feedback (3) |
+| [x] done | [99 Header fields and first-run tips sized to content](99-compact-header-tips.md) | S | — | Owner feedback (3) |
 | [x] done | [100 Free-form highlighter stroke (mark, no Qt)](100-marker-stroke-mark.md) | M | — | Owner feedback (4) |
 | todo | [101 Highlighter pen tool in the editor](101-highlighter-pen-tool.md) | M | 100 | Owner feedback (4) |
 | todo | [102 Find sensitive data button on the mark-up row](102-find-sensitive-button.md) | S | 94 | Owner feedback (6) |
