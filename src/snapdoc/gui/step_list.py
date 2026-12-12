@@ -156,7 +156,10 @@ class _CaptionDelegate(QStyledItemDelegate):
             rect = rects[status]
             if status == current:
                 fill = tokens[STATUS_TOKENS[status]]
-                ink = max(("#ffffff", "#000000"), key=lambda c: colours.contrast_ratio(c, fill))
+                ink = max(
+                    (tokens["on_accent"], tokens["text"], tokens["window"]),
+                    key=lambda c: colours.contrast_ratio(c, fill),
+                )
                 border = fill
             else:
                 fill, ink, border = tokens["panel"], tokens["text"], tokens["border_strong"]
