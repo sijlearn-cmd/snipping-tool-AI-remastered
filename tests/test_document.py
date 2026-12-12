@@ -257,3 +257,47 @@ def test_add_annotations_empty_is_noop(doc):
     doc.add_annotations(s.id, [])
     assert s.annotations == []
     assert not doc.undo(s.id)
+
+
+SOURCE = {"kind": "button", "name": "Add to Cart"}
+
+
+def test_caption_source_stored_and_saved(tmp_path):
+    d = Document.new(tmp_path)
+    step = d.add_image(Image.new("RGB", (40, 30)), "Click “Add to Cart”", SOURCE)
+    assert d.caption_source(step.id) == SOURCE
+    d.save()
+    again = Document.open(d.folder)
+    assert again.caption_source(again.steps[0].id) == SOURCE
+
+
+def test_edit_clears_caption_source(tmp_path):
+    d = Document.new(tmp_path)
+    step = d.add_image(Image.new("RGB", (40, 30)), "Click “Add to Cart”", SOURCE)
+    d.set_caption(step.id, "Add the shoes to the basket")
+    assert d.caption_source(step.id) is None
+
+
+def test_same_caption_keeps_source(tmp_path):
+    d = Document.new(tmp_path)
+    step = d.add_image(Image.new("RGB", (40, 30)), "Click “Add to Cart”", SOURCE)
+    d.set_caption(step.id, "Click “Add to Cart”")
+    assert d.caption_source(step.id) == SOURCE
+
+
+def test_old_session_without_source(tmp_path):
+    d = Document.new(tmp_path)
+    d.add_image(Image.new("RGB", (40, 30)), "plain")
+    d.save()
+    again = Document.open(d.folder)
+    assert again.caption_source(again.steps[0].id) is None
+    assert "caption_source" not in (d.folder / "session.json").read_text(encoding="utf-8")
+
+
+def test_duplicate_copies_caption_source(tmp_path):
+    d = Document.new(tmp_path)
+    step = d.add_image(Image.new("RGB", (40, 30)), "Click “Add to Cart”", SOURCE)
+    twin = d.duplicate(step.id)
+    assert d.caption_source(twin.id) == SOURCE
+    d.set_caption(twin.id, "other")
+    assert d.caption_source(step.id) == SOURCE  # a deep copy, not shared

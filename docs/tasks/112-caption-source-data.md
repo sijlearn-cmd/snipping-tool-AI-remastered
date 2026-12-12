@@ -15,12 +15,12 @@ size: S
 - Undo/redo and duplicate keep or copy the key like other extras.
 
 ## Acceptance criteria
-- [ ] Given `add_image(img, "Click “Add to Cart”", {"kind": "button", "name": "Add to Cart"})`, then `caption_source` returns that dict and session.json round-trips it.
-- [ ] Given the tester changes the caption, then `caption_source` returns None.
-- [ ] Given `set_caption` with the same text, then the source stays.
-- [ ] Given a step with a caption source, when it is exported to Word, PDF, HTML, Markdown and JSON, then the name "Add to Cart" appears only where the caption shows it and the words "caption_source" appear in no export.
-- [ ] Given a version-2 session.json without the key, then it loads and `caption_source` is None.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given `add_image(img, "Click “Add to Cart”", {"kind": "button", "name": "Add to Cart"})`, then `caption_source` returns that dict and session.json round-trips it.
+- [x] Given the tester changes the caption, then `caption_source` returns None.
+- [x] Given `set_caption` with the same text, then the source stays.
+- [x] Given a step with a caption source, when it is exported to Word, PDF, HTML, Markdown and JSON, then the name "Add to Cart" appears only where the caption shows it and the words "caption_source" appear in no export.
+- [x] Given a version-2 session.json without the key, then it loads and `caption_source` is None.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
