@@ -31,8 +31,8 @@ def test_short_placeholders(editor):
     assert editor.notes["actual"].placeholderText() == "Actual result"
 
 
-def test_header_above_preview(editor):
-    assert editor.header.geometry().bottom() <= editor.preview.geometry().top()
+def test_details_beside_preview(editor):
+    assert editor.details.parent() is None  # the main window places the panel beside the editor
     editor.set_position(1, 5)
     assert editor.header.heading_text() == "Step 2 of 5"
 

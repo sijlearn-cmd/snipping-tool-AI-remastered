@@ -1,4 +1,4 @@
-"""Middle panel: preview of the selected step, its caption, result and the editing tools.
+"""Middle panel: preview of the selected step and the editing tools (its details are in `StepDetails`).
 
 Shows one Step (with its annotations drawn) and reports edits through signals;
 the main window applies them to the Document.
@@ -18,13 +18,13 @@ from snapdoc.gui.markup_bar import MarkupBar, typing_in_text_field
 from snapdoc.gui.preview import ZOOM_STEP, Preview
 from snapdoc.gui.qt_utils import pil_to_pixmap
 from snapdoc.gui.redaction_flow import RedactionFlow
-from snapdoc.gui.step_header import StepHeader
+from snapdoc.gui.step_details import StepDetails
 from snapdoc.gui.theme import set_role
 from snapdoc.gui.tools import SelectTool, Style, TextRequest, Tool, default_tools
 from snapdoc.imaging.annotations import Annotation, Highlight, Marker, next_badge_number
 from snapdoc.imaging.operations import Crop
 from snapdoc.imaging.render import render_step
-from snapdoc.model import STEP_NOTE_KEYS, Step
+from snapdoc.model import Step
 
 
 def _with_crop_frame(img, crop: Crop):
@@ -95,12 +95,16 @@ class StepEditor(QWidget):
         cb.highlightPicked.connect(lambda c: self._restyle_selected(color=c, highlight=True))
         cb.widthPicked.connect(lambda w: self._restyle_selected(width=w))
 
-        self.header = StepHeader()  # "Step N of M", caption and result chips sit above the preview
-        self.header.captionEdited.connect(self.captionEdited)
-        self.header.statusChanged.connect(self.statusChanged)
-        self.caption = self.header.caption
-        self.status_buttons = self.header.chips
-        lay.addWidget(self.header)
+        # "Step N of M", caption, result chips and notes live in the panel on the right (card 108);
+        # the main window places `editor.details` beside the editor.
+        self.details = StepDetails()
+        self.header = self.details  # same small API the old strip had (set_status, heading_text...)
+        self.details.captionEdited.connect(self.captionEdited)
+        self.details.statusChanged.connect(self.statusChanged)
+        self.details.noteEdited.connect(self.noteEdited)
+        self.caption = self.details.caption
+        self.status_buttons = self.details.chips
+        self.notes = self.details.notes
 
         self.preview = Preview()
         self.preview.annotationCreated.connect(self._on_mark)
@@ -120,7 +124,6 @@ class StepEditor(QWidget):
         self.info = QLabel("")
         set_role(self.info, "caption")
         lay.addLayout(self._zoom_bar())
-        lay.addLayout(self._result_bar())
         self.set_step(None)
 
     def _next_badge_number(self) -> int:
@@ -179,18 +182,6 @@ class StepEditor(QWidget):
         for key in ("in", "fit", "actual"):
             bar.addWidget(self.zoom_buttons[key])
         pv.zoomChanged.connect(lambda z: self.zoom_label.setText(f"{round(z * 100)} %"))
-        return bar
-
-    def _result_bar(self) -> QHBoxLayout:
-        """Expected [....]   Actual [....] (the Pass / Fail / Blocked chips live in the header)"""
-        bar = QHBoxLayout()
-        self.notes: dict[str, QLineEdit] = {}
-        for key in STEP_NOTE_KEYS:
-            e = QLineEdit()
-            e.setPlaceholderText(f"{key.capitalize()} result")
-            e.textEdited.connect(lambda text, k=key: self.noteEdited.emit(k, text))
-            bar.addWidget(e, 1)
-            self.notes[key] = e
         return bar
 
     def _select_tool(self, tool: Tool | None) -> None:

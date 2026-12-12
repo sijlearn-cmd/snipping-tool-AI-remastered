@@ -5,7 +5,7 @@
     step edits           gui/step_flow.py  (add/import/move/delete, caption, status, notes, marks)
     step list (left)     gui/step_list.py
     preview + tools      gui/step_editor.py, gui/preview.py, gui/tools.py
-    header strip (top)   gui/report_header.py (Test case ID, Tester, Environment)
+    details panel (right) gui/step_details.py (caption, result, notes; hosts gui/report_header.py)
     new/open/autosave    gui/session_controller.py
     export dialog        gui/export_flow.py
     colour theme         gui/theme.py
@@ -29,14 +29,12 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QToolBar,
-    QVBoxLayout,
-    QWidget,
 )
 
 from snapdoc import APP_NAME, capture, session
 from snapdoc.document import Document
 from snapdoc.export import templates
-from snapdoc.gui import icons, quick_card, redaction_wiring, theme
+from snapdoc.gui import icons, quick_card, redaction_wiring, step_details, theme
 from snapdoc.gui.actions import ActionSpec, build_toolbar, retint
 from snapdoc.gui.capture_flow import CaptureFlow
 from snapdoc.gui.export_flow import (
@@ -315,6 +313,10 @@ class MainWindow(QMainWindow):
         sc.triggered.connect(self._open_shortcuts)
         self.shortcuts_item = sc
 
+    def _remember_details_width(self, *_args) -> None:
+        """Dragging the splitter saves the panel's width, so it reopens the same size."""
+        self.qs.setValue(step_details.WIDTH_KEY, self.editor.details.width())
+
     def _open_report_settings(self) -> None:
         """Show the Export dialog to edit the report options; OK saves them, Cancel changes nothing."""
         from snapdoc.gui.export_dialog import ExportDialog  # lazy: export_dialog imports export_flow
@@ -405,19 +407,22 @@ class MainWindow(QMainWindow):
             lambda: self.doc.settings.image_quality,
             self.set_image_quality,
         )
+        details = self.editor.details  # caption, result, notes and the report fields (card 108)
+        details.set_report_header(self.header)
+        details.editReportRequested.connect(self._open_report_settings)
         split = QSplitter(Qt.Horizontal)
-        for w in (self.steps_panel, self.editor):
+        for w in (self.steps_panel, self.editor, details):
             split.addWidget(w)
         split.setCollapsible(0, False)  # the step list can't be dragged to 0 px
-        split.setSizes([300, 980])
+        split.setCollapsible(2, False)
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)  # the screenshot area takes all spare room
+        split.setStretchFactor(2, 0)
+        panel = step_details.usable_width(self.qs.value(step_details.WIDTH_KEY), self.width())
+        split.setSizes([300, self.width() - 300 - panel, panel])
+        split.splitterMoved.connect(self._remember_details_width)
         self.splitter = split
-        body = QWidget()
-        col = QVBoxLayout(body)
-        col.setContentsMargins(0, 0, 0, 0)
-        col.setSpacing(0)
-        col.addWidget(self.header)
-        col.addWidget(split, 1)
-        self.setCentralWidget(body)
+        self.setCentralWidget(split)
         self._build_settings_menu_item()
         self.size_notice = SizeNotice()
         self.size_notice.reexportRequested.connect(self._reexport_at_standard)
