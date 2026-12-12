@@ -92,6 +92,12 @@ def test_toolbar_is_built_from_specs(window):
     assert set(window.actions) == {spec.id for spec in mw.MAIN_TOOLBAR}
 
 
+def test_right_click_menu_cannot_hide_the_toolbar(window):
+    menu = window.createPopupMenu()
+    assert menu is None or not any(a.isVisible() for a in menu.actions())
+    assert window.findChild(QToolBar).isVisibleTo(window)
+
+
 def test_full_screen_capture_adds_step(qtbot, window, fake_capture):
     window.capture_flow.start("full")
     qtbot.waitUntil(lambda: window.steps_panel.list.count() == 1, timeout=3000)

@@ -223,6 +223,8 @@ class MainWindow(QMainWindow):
         tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         tb.setIconSize(QSize(20, 20))
         self.addToolBar(tb)
+        # Qt's right-click menu lists "Main" as a tick box; un-ticking it hides the toolbar for good.
+        tb.toggleViewAction().setVisible(False)
         self.actions = build_toolbar(
             tb,
             self,
