@@ -171,6 +171,11 @@ class _ComUia:  # pragma: no cover - needs a real Windows desktop
     """The real UI Automation layer. Created inside the lookup thread, after COM is started."""
 
     def __init__(self) -> None:
+        # comtypes starts COM on the importing thread when it is first imported, in the apartment mode
+        # named by `sys.coinit_flags` (default: single-threaded). `_ComInit` already chose
+        # multi-threaded, so ask comtypes for the same, or the import fails with RPC_E_CHANGED_MODE
+        # ("Cannot change thread mode after it is set"). Must be set before comtypes is imported.
+        sys.coinit_flags = 0x0  # type: ignore[attr-defined]  # COINIT_MULTITHREADED
         from comtypes.client import CreateObject, GetModule
 
         GetModule("UIAutomationCore.dll")

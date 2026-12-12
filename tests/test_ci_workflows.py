@@ -136,3 +136,11 @@ def test_windows_build_shows_the_app_log_when_the_self_test_fails() -> None:
     step = next(s for s in steps if s.get("name") == "Show the app log")
     assert step["if"] == "always()"
     assert steps.index(step) > _step_index(steps, "--self-test")
+
+
+def test_uia_wrapper_asks_comtypes_for_the_same_com_mode_before_importing_it() -> None:
+    # Card 111: the built exe failed with RPC_E_CHANGED_MODE because comtypes started COM in a
+    # different mode from `_ComInit` when it was first imported.
+    source = (ROOT / "src" / "snapdoc" / "element_info.py").read_text(encoding="utf-8")
+    assert "sys.coinit_flags = 0x0" in source  # COINIT_MULTITHREADED, same as _ComInit
+    assert source.index("sys.coinit_flags") < source.index("from comtypes.client import")
