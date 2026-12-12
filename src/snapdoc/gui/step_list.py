@@ -34,14 +34,22 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from snapdoc import colours
 from snapdoc.gui import icons, theme
 from snapdoc.model import Step
 
 THUMB = QSize(96, 54)  # 16:9, about the mockup's 96 x 54
-ROW_HEIGHT = 66
-CAPTION_LINES = 2
+ROW_HEIGHT = 104  # 4 + "Step N" line + 3 caption lines + 4 + result buttons + 4
+CAPTION_LINES = 3
 THUMB_ROLE = Qt.UserRole + 1  # the plain thumbnail, so the status dot can be redrawn
 STATUS_TOKENS = {"pass": "success", "fail": "danger", "blocked": "warning"}  # status -> theme token
+CAPTION_ROLE = Qt.UserRole + 3  # caption text (with the mark count) drawn beside the thumbnail
+NUMBER_ROLE = Qt.UserRole + 4  # the step's 1-based position, drawn as "Step N"
+RESULT_BUTTON_HEIGHT = 28  # px; WCAG 2.2 SC 2.5.8 asks for at least 24 x 24
+# (status, label, width) of the result buttons on each row, left to right
+RESULT_BUTTONS = (("pass", "✓ Pass", 64), ("fail", "✕ Fail", 56), ("blocked", "–", 32))
+RESULT_GAP = 6
+STATUS_KEYS = {Qt.Key_P: "pass", Qt.Key_F: "fail", Qt.Key_B: "blocked", Qt.Key_0: ""}  # list focus only
 STATUS_ROLE = Qt.UserRole + 2  # the step's result ("pass" / "fail" / "blocked" / ""), for the edge bar
 EDGE_WIDTH = 3  # px; the result colour bar on the row's left edge
 BUTTON_SIZE = 28
@@ -71,6 +79,17 @@ def _with_dot(thumb: QPixmap, status: str) -> QPixmap:
     return pm
 
 
+def row_button_rects(row: QRect) -> dict[str, QRect]:
+    """Where the Pass / Fail / Blocked buttons sit in a row's rectangle (bottom, beside the thumbnail)."""
+    x = row.left() + THUMB.width() + 14
+    y = row.bottom() - 3 - RESULT_BUTTON_HEIGHT
+    out: dict[str, QRect] = {}
+    for status, _label, width in RESULT_BUTTONS:
+        out[status] = QRect(x, y, width, RESULT_BUTTON_HEIGHT)
+        x += width + RESULT_GAP
+    return out
+
+
 def elide_lines(text: str, font: QFont, width: int, max_lines: int = CAPTION_LINES) -> list[str]:
     """Word-wrap `text` to `width` px and keep `max_lines` lines; the last one ends in "…" if text was cut."""
     layout = QTextLayout(text, font)
@@ -88,7 +107,7 @@ def elide_lines(text: str, font: QFont, width: int, max_lines: int = CAPTION_LIN
 
 
 class _CaptionDelegate(QStyledItemDelegate):
-    """A fixed-height row: thumbnail on the left, the caption beside it in at most two lines."""
+    """A fixed-height row: thumbnail on the left; "Step N", the caption (3 lines) and result buttons beside it."""
 
     def sizeHint(self, option, index) -> QSize:
         return QSize(0, ROW_HEIGHT)
@@ -96,7 +115,7 @@ class _CaptionDelegate(QStyledItemDelegate):
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
-        text, opt.text = opt.text, ""  # the style draws background, selection and icon; the text is ours
+        opt.text = ""  # the style draws background, selection and icon; the text is ours
         style = opt.widget.style() if opt.widget else None
         if style is not None:
             style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
@@ -107,18 +126,75 @@ class _CaptionDelegate(QStyledItemDelegate):
                 QColor(theme.current_tokens()[token]),
             )
         left = opt.rect.left() + THUMB.width() + 14
-        area = QRect(left, opt.rect.top() + 4, opt.rect.right() - left - 4, opt.rect.height() - 8)
         role = QPalette.HighlightedText if opt.state & QStyle.State_Selected else QPalette.Text
         painter.save()
         painter.setPen(opt.palette.color(role))
+        bold = QFont(opt.font)
+        bold.setBold(True)
+        painter.setFont(bold)
+        line_h = QFontMetrics(opt.font).lineSpacing()
+        width = opt.rect.right() - left - 4
+        head = QRect(left, opt.rect.top() + 4, width, line_h)
+        painter.drawText(head, int(Qt.AlignVCenter | Qt.AlignLeft), f"Step {index.data(NUMBER_ROLE) or ''}")
         painter.setFont(opt.font)
-        lines = elide_lines(text, opt.font, area.width())
-        painter.drawText(area, int(Qt.AlignVCenter | Qt.AlignLeft), "\n".join(lines))
+        caption = index.data(CAPTION_ROLE) or ""
+        area = QRect(left, head.bottom() + 1, width, line_h * CAPTION_LINES)
+        lines = elide_lines(caption, opt.font, area.width())
+        painter.drawText(area, int(Qt.AlignTop | Qt.AlignLeft), "\n".join(lines))
+        painter.restore()
+        self._paint_buttons(painter, opt, index.data(STATUS_ROLE) or "")
+
+    @staticmethod
+    def _paint_buttons(painter: QPainter, opt: QStyleOptionViewItem, current: str) -> None:
+        """Pass / Fail / Blocked: the current one filled with its theme colour, the others outlined."""
+        tokens = theme.current_tokens()
+        rects = row_button_rects(opt.rect)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setFont(opt.font)
+        for status, label, _w in RESULT_BUTTONS:
+            rect = rects[status]
+            if status == current:
+                fill = tokens[STATUS_TOKENS[status]]
+                ink = max(("#ffffff", "#000000"), key=lambda c: colours.contrast_ratio(c, fill))
+                border = fill
+            else:
+                fill, ink, border = tokens["panel"], tokens["text"], tokens["border_strong"]
+            painter.setPen(QColor(border))
+            painter.setBrush(QColor(fill))
+            painter.drawRoundedRect(
+                rect.adjusted(0, 0, -1, -1), theme.RADIUS["control"], theme.RADIUS["control"]
+            )
+            painter.setPen(QColor(ink))
+            painter.drawText(rect, int(Qt.AlignCenter), label)
         painter.restore()
 
 
 class _List(QListWidget):
     dropped = Signal()
+    statusRequested = Signal(str, str)  # step id, new status ("" clears)
+
+    def _request(self, item: QListWidgetItem | None, status: str) -> None:
+        """Ask for `status` on `item`; asking for the one it already has clears it."""
+        if item is not None:
+            sid = item.data(Qt.UserRole)
+            has = item.data(STATUS_ROLE) or ""
+            self.statusRequested.emit(sid, "" if status == has else status)
+
+    def mousePressEvent(self, e):
+        item = self.itemAt(e.position().toPoint())
+        if item is not None and e.button() == Qt.LeftButton:
+            for status, rect in row_button_rects(self.visualItemRect(item)).items():
+                if rect.contains(e.position().toPoint()):
+                    self._request(item, status)
+                    return  # a button press doesn't select or start a drag
+        super().mousePressEvent(e)
+
+    def keyPressEvent(self, e):
+        if not e.modifiers() & ~Qt.KeypadModifier and e.key() in STATUS_KEYS:
+            self._request(self.currentItem(), STATUS_KEYS[e.key()])
+            return
+        super().keyPressEvent(e)
 
     def dropEvent(self, e):
         super().dropEvent(e)
@@ -136,6 +212,7 @@ class StepListPanel(QWidget):
     replaceRequested = Signal()
     moveRequested = Signal(int)  # -1 = up, 1 = down
     autoFitRequested = Signal()
+    statusRequested = Signal(str, str)  # step id, "pass" / "fail" / "blocked", or "" to clear
 
     def __init__(self):
         super().__init__()
@@ -151,6 +228,7 @@ class StepListPanel(QWidget):
         self.list.setDragDropMode(QAbstractItemView.InternalMove)
         self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.list.currentItemChanged.connect(lambda cur, _prev: self.currentChanged.emit(self._id(cur)))
+        self.list.statusRequested.connect(self.statusRequested)
         self.list.dropped.connect(lambda: self.orderChanged.emit(self.ids()))
         lay.addWidget(self.list)
         sc = QShortcut(QKeySequence.Delete, self.list, activated=self.request_delete)
@@ -279,6 +357,8 @@ class StepListPanel(QWidget):
             if step:
                 marks = f"  ✎{len(step.annotations)}" if step.annotations else ""
                 it.setText(f"{i + 1}. {step.caption or '(no caption)'}{marks}")
+                it.setData(CAPTION_ROLE, f"{step.caption or '(no caption)'}{marks}")
+                it.setData(NUMBER_ROLE, i + 1)
                 status = step.extra.get("status", "")
                 it.setIcon(QIcon(_with_dot(it.data(THUMB_ROLE), status)))
                 it.setData(STATUS_ROLE, status)
