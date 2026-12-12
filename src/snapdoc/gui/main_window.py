@@ -57,63 +57,57 @@ from snapdoc.gui.step_flow import StepFlow
 from snapdoc.gui.step_list import StepListPanel
 
 # toolbar button id -> (hotkeys action, tooltip with {} where the saved key goes)
+CAPTURE_MODES = {"region": "Region", "window": "Window", "full": "Full screen"}
+LAST_MODE_KEY = "capture/last_mode"
+
+
+def last_mode(qs: QSettings) -> str:
+    """The capture mode New capture repeats; an unknown saved value means Region."""
+    mode = str(qs.value(LAST_MODE_KEY, "region"))
+    return mode if mode in CAPTURE_MODES else "region"
+
+
 KEY_TIPS = {
     "capture_region": ("region", "Region: capture part of the screen ({})"),
     "capture_full": ("full", "Full screen: capture the whole screen ({})"),
     "capture_window": ("window", "Window: capture the front window ({}, Windows)"),
-    "capture_repeat": ("repeat_region", "Repeat: capture the same area as the last region again ({})"),
-    "record": ("record", "Record: capture every click as a step ({} to start or stop)"),
+    "capture_repeat": (
+        "repeat_region",
+        "Repeat last region: capture the same area as the last region again ({})",
+    ),
+    "record": ("record", "Record clicks: capture every click as a step ({} to start or stop)"),
 }
 
 MAIN_TOOLBAR = [
     ActionSpec(
-        "capture_region",
-        "Region",
-        "Region: capture part of the screen (F10)",
+        "new_capture",
+        "New capture",
+        "New capture: Region (F10)",  # the real mode and key are filled in by _refresh_key_tips
         icon="capture-region",
         group="capture",
-    ),
-    ActionSpec(
-        "capture_full",
-        "Full screen",
-        "Full screen: capture the whole screen (F9)",
-        icon="capture-full",
-        group="capture",
-    ),
-    ActionSpec(
-        "capture_window",
-        "Window",
-        "Window: capture the front window (F11, Windows)",
-        icon="capture-window",
-        group="capture",
-    ),
-    ActionSpec(
-        "capture_repeat",
-        "Repeat",
-        "Repeat: capture the same area as the last region again (Shift+F10)",
-        icon="repeat",
-        group="capture",
+        split=True,
+        menu=(
+            "capture_region",
+            "capture_window",
+            "capture_full",
+            "capture_repeat",
+            "-",
+            "delay",
+            "monitor",
+        ),
     ),
     ActionSpec(
         "record",
-        "Record",
+        "Record clicks",
         "Record: capture every click as a step (F8 to start or stop)",
         icon="record",
         checkable=True,
         group="capture",
     ),
-    ActionSpec(
-        "capture_options",
-        "No delay",
-        "Capture options: delay before a capture and which screen Full screen uses",
-        icon="capture-options",
-        group="capture",
-        menu=("delay", "monitor"),
-    ),
     ActionSpec("import", "Import", "Import: add existing screenshots", icon="import", group="add"),
     ActionSpec(
         "export",
-        "Export Word",
+        "Export report",
         "Export: save a report in your last format; use the arrow to pick another",
         icon="export",
         group="export",
@@ -139,6 +133,20 @@ MAIN_TOOLBAR = [
     ActionSpec("export_html", "HTML", "HTML: export one web page", icon="html"),
     ActionSpec("export_md", "Markdown", "Markdown: export .md plus an images folder", icon="markdown"),
     ActionSpec("export_json", "JSON", "JSON: export .json plus an images folder", icon="json"),
+    # the capture modes live in the New capture drop-down
+    ActionSpec("capture_region", "Region", "Region: capture part of the screen (F10)", icon="capture-region"),
+    ActionSpec(
+        "capture_window", "Window", "Window: capture the front window (F11, Windows)", icon="capture-window"
+    ),
+    ActionSpec(
+        "capture_full", "Full screen", "Full screen: capture the whole screen (F9)", icon="capture-full"
+    ),
+    ActionSpec(
+        "capture_repeat",
+        "Repeat last region",
+        "Repeat: capture the same area as the last region again (Shift+F10)",
+        icon="repeat",
+    ),
     ActionSpec("new_session", "New session", "New session: start a new session", icon="new"),
     ActionSpec("open_session", "Open session…", "Open session: open a saved session", icon="open"),
     ActionSpec("mini", "Mini mode", "Mini mode: fold SnapDoc into a slim floating capture bar", icon="mini"),
@@ -185,10 +193,11 @@ class MainWindow(QMainWindow):
     # ---------- building the window ----------
     def _handlers(self) -> dict:
         return {
-            "capture_full": lambda: self.capture_flow.start("full"),
-            "capture_region": lambda: self.capture_flow.start("region"),
+            "new_capture": lambda: self._capture(last_mode(self.qs)),
+            "capture_full": lambda: self._capture("full"),
+            "capture_region": lambda: self._capture("region"),
             "capture_repeat": self.capture_flow.repeat_region,
-            "capture_window": lambda: self.capture_flow.start("window"),
+            "capture_window": lambda: self._capture("window"),
             "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
             "import": lambda: self.step_flow.import_images(),
             "export": lambda: self.export(last_format(self.qs)),
@@ -202,13 +211,18 @@ class MainWindow(QMainWindow):
             "mini": self.enter_mini,
         }
 
+    def _capture(self, mode: str) -> None:
+        """Start a capture from the toolbar or menu and make it the mode New capture repeats."""
+        self.qs.setValue(LAST_MODE_KEY, mode)
+        self._refresh_key_tips()
+        self.capture_flow.start(mode)
+
     def _build_capture_controls(self):
         self.delay = QSpinBox()
         self.delay.setRange(0, 10)
         self.delay.setSuffix(" s")
         self.delay.setPrefix("Delay ")
         self.delay.setToolTip("Wait before capturing (e.g. to open a menu)")
-        self.delay.valueChanged.connect(self._update_delay_label)
         self.monitor = QComboBox()
         self.monitor.addItem("All screens", 0)
         for i in range(1, capture.monitor_count() + 1):
@@ -329,6 +343,9 @@ class MainWindow(QMainWindow):
                 else self.capture_flow.key_text(key_action)
             )
             self.actions[action_id].setToolTip(template.format(key))
+        mode = last_mode(self.qs)
+        key = self.capture_flow.key_text(mode)
+        self.actions["new_capture"].setToolTip(f"New capture: {CAPTURE_MODES[mode]} ({key})")
 
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]
@@ -345,11 +362,8 @@ class MainWindow(QMainWindow):
         self._style_export_button()
         self.mini_bar.retint()
 
-    def _update_delay_label(self, seconds: int) -> None:
-        self.actions["capture_options"].setText(f"Delay {seconds} s" if seconds else "No delay")
-
     def _on_record_toggled(self, on: bool) -> None:
-        self.actions["record"].setText("Recording" if on else "Record")
+        self.actions["record"].setText("Recording" if on else "Record clicks")
         self.record_button.setProperty("recording", "true" if on else "false")
         self._style_record_button()
 
@@ -502,7 +516,10 @@ class MainWindow(QMainWindow):
             self._show_export_size(kind, path)
 
     def _update_export_label(self) -> None:
-        self.actions["export"].setText(f"Export {FORMAT_LABELS[last_format(self.qs)]}")
+        label = FORMAT_LABELS[last_format(self.qs)]
+        self.actions["export"].setToolTip(
+            f"Export report: save a {label} report; use the arrow to pick another"
+        )
 
     def closeEvent(self, e):
         self.mini_bar.active = False

@@ -346,17 +346,36 @@ def test_theme_checked_item_follows_saved_choice(qtbot, tmp_path, qsettings):
     assert [a.isChecked() for a in w.theme_menu.actions()] == [False, True, False, False]
 
 
-def test_toolbar_fits_1024_px(qapp, window):
-    from PySide6.QtWidgets import QToolBar
-
+def _bar_at(qapp, window, width):
     from snapdoc.gui import theme
 
     theme.apply_theme(qapp, "light")  # padding comes from the style sheet
+    window.resize(width, 700)
+    window.show()
+    qapp.processEvents()
+    return window.findChild(QToolBar)
+
+
+def test_toolbar_labels_fit_at_1280(qapp, window):
+    from PySide6.QtWidgets import QToolButton
+
     try:
-        window.resize(1024, 700)
-        window.show()
-        qapp.processEvents()
-        bar = window.findChild(QToolBar)
+        bar = _bar_at(qapp, window, 1280)
+        for spec in mw.MAIN_TOOLBAR:
+            button = bar.widgetForAction(window.actions[spec.id])
+            if not isinstance(button, QToolButton):
+                continue  # menu entries have no button on the bar
+            expect_text = spec.text_beside
+            style = button.toolButtonStyle()
+            assert (style == Qt.ToolButtonStyle.ToolButtonTextBesideIcon) == expect_text, spec.id
+            assert button.width() >= button.sizeHint().width(), spec.id  # nothing cut to "R…n"
+    finally:
+        qapp.setStyleSheet("")
+
+
+def test_no_overflow_at_1024(qapp, window):
+    try:
+        bar = _bar_at(qapp, window, 1024)
         ext = bar.findChild(QWidget, "qt_toolbar_ext_button")
         assert ext is None or not ext.isVisible()
     finally:
@@ -377,8 +396,7 @@ def test_toolbar_order_and_labels(window):
         else:
             names.append(a.objectName())
     assert names == [
-        "capture_region", "capture_full", "capture_window", "capture_repeat", "record",
-        "capture_options", "|", "import", "<>",
+        "new_capture", "record", "|", "import", "<>",
         "export", "|", "more",
     ]  # fmt: skip
     for a in bar.actions():
@@ -390,14 +408,9 @@ def test_toolbar_order_and_labels(window):
     assert bar.iconSize().width() == 20
 
 
-def test_capture_options_label_and_values(window):
-    opts = window.actions["capture_options"]
-    assert opts.text() == "No delay"
-    window.delay.setValue(3)
-    assert opts.text() == "Delay 3 s"
-    window.delay.setValue(0)
-    assert opts.text() == "No delay"
-    menu_widgets = [a.defaultWidget() for a in opts.menu().actions() if hasattr(a, "defaultWidget")]
+def test_capture_options_live_in_new_capture_menu(window):
+    menu = window.actions["new_capture"].menu()
+    menu_widgets = [a.defaultWidget() for a in menu.actions() if hasattr(a, "defaultWidget")]
     assert window.delay in menu_widgets and window.monitor in menu_widgets
     assert (window.delay.minimum(), window.delay.maximum()) == (0, 10)
     assert window.monitor.itemText(0) == "All screens"
@@ -406,16 +419,79 @@ def test_capture_options_label_and_values(window):
     assert window.capture_flow.monitor() == window.monitor.currentData()
 
 
+def test_mode_menu_order(window):
+    menu = window.actions["new_capture"].menu()
+    seen = []
+    for a in menu.actions():
+        if a.isSeparator():
+            seen.append("-")
+        elif hasattr(a, "defaultWidget"):
+            seen.append("delay" if a.defaultWidget() is window.delay else "monitor")
+        else:
+            seen.append(a.objectName())
+    assert seen == [
+        "capture_region", "capture_window", "capture_full", "capture_repeat", "-", "delay", "monitor",
+    ]  # fmt: skip
+    assert window.actions["new_capture"].text() == "New capture"
+
+
+@pytest.fixture
+def started(window, monkeypatch):
+    modes = []
+    monkeypatch.setattr(window.capture_flow, "start", lambda mode, from_hotkey=False: modes.append(mode))
+    return modes
+
+
+def test_new_capture_defaults_to_region(window, started):
+    window.actions["new_capture"].trigger()
+    assert started == ["region"]
+    assert window.actions["new_capture"].toolTip().startswith("New capture: Region (")
+
+
+def test_new_capture_repeats_last_mode(window, started, qsettings):
+    window.actions["capture_window"].trigger()
+    window.actions["new_capture"].trigger()
+    assert started == ["window", "window"]
+    assert qsettings.value("capture/last_mode") == "window"
+    assert window.actions["new_capture"].toolTip().startswith("New capture: Window (")
+    window.actions["capture_full"].trigger()
+    window.actions["new_capture"].trigger()
+    assert started[-2:] == ["full", "full"]
+
+
+def test_unknown_last_mode_falls_back_to_region(
+    qtbot, tmp_path, qsettings, fake_capture, no_dialogs, monkeypatch
+):
+    qsettings.setValue("capture/last_mode", "teleport")
+    w = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(w)
+    modes = []
+    monkeypatch.setattr(w.capture_flow, "start", lambda mode, from_hotkey=False: modes.append(mode))
+    w.actions["new_capture"].trigger()
+    assert modes == ["region"]
+
+
+def test_repeat_region_does_not_change_last_mode(window, started, qsettings):
+    window.actions["capture_window"].trigger()
+    window.actions["capture_repeat"].trigger()
+    assert qsettings.value("capture/last_mode") == "window"
+
+
+def test_export_button_says_export_report(window):
+    assert window.actions["export"].text() == "Export report"
+    assert window.actions["record"].text() == "Record clicks"
+
+
 def test_record_button_shows_recording_state(window, monkeypatch):
     monkeypatch.setattr(window.recorder_flow, "start", lambda: None)  # no real mouse hook here
     monkeypatch.setattr(window.recorder_flow, "stop", lambda: None)
     rec = window.actions["record"]
     button = window.findChild(QToolBar).widgetForAction(rec)
-    assert rec.text() == "Record" and button.property("recording") in (None, "false")
+    assert rec.text() == "Record clicks" and button.property("recording") in (None, "false")
     rec.setChecked(True)
     assert rec.text() == "Recording" and button.property("recording") == "true"
     rec.setChecked(False)
-    assert rec.text() == "Record" and button.property("recording") == "false"
+    assert rec.text() == "Record clicks" and button.property("recording") == "false"
 
 
 def test_removed_buttons_are_gone(window):
@@ -444,8 +520,8 @@ def test_toolbar_tooltips_focus_and_unique_icons(window):
     for spec in mw.MAIN_TOOLBAR:
         if spec.shortcut:
             assert f"({spec.shortcut})" in spec.tip
-    icons_used = [s.icon for s in mw.MAIN_TOOLBAR]
-    assert len(set(icons_used)) == len(icons_used)
+    icons_used = [s.icon for s in mw.MAIN_TOOLBAR if s.id != "new_capture"]
+    assert len(set(icons_used)) == len(icons_used)  # New capture shows its default mode's icon
 
 
 def test_every_toolbar_button_has_an_icon(window):

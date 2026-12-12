@@ -77,7 +77,7 @@ def test_unknown_name_is_empty(qtbot):
 
 
 def test_toolbar_icons_are_unique(qtbot, tmp_path):
-    ids = [s.icon for s in mw.MAIN_TOOLBAR]
+    ids = [s.icon for s in mw.MAIN_TOOLBAR if s.id != "new_capture"]  # it shows its default mode's icon
     assert len(set(ids)) == len(ids)
     qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     w = mw.MainWindow(base_dir=tmp_path, qsettings=qs, global_hotkeys=False)
@@ -86,5 +86,5 @@ def test_toolbar_icons_are_unique(qtbot, tmp_path):
     by_id = {s.id: s.icon for s in mw.MAIN_TOOLBAR}
     assert by_id["capture_repeat"] == "repeat"
     assert by_id["record"] == "record"
-    assert by_id["capture_options"] == "capture-options"
+    assert by_id["new_capture"] == "capture-region"
     assert by_id["more"] == "more"

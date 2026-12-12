@@ -79,6 +79,7 @@ Gotchas:
   `main_window.py` (could move into theme.py).
 - `ActionSpec` fields: `group`, `align_right`, `text_beside`, `split`, `accent`, `menu`. Export is a split
   button; last format is QSettings `export/last_format` (`export_flow.last_format`/`remember_format`).
+- Toolbar: New capture is a split button; its menu holds the capture mode actions (ids unchanged) plus the delay/screen widgets. Last mode: QSettings `capture/last_mode` (`main_window.last_mode`, unknown -> region). Export's last format shows in its tooltip, not its text.
 - Mark-up row: `editor.clear_btn` / `reset_crop_btn` are `QAction`s in the ⋯ menu (`.trigger()`); letter keys
   are ignored while a caption, note or text-label field has focus. `MarkupBar` calls `colour_bar.set_tool`.
   Tool glyphs: `tool_icons.DRAWERS` (imported lazily by `icons.icon()` to avoid a circular import).

@@ -17,14 +17,14 @@ size: M
 - Picking a mode in the menu starts that capture and remembers it as the last mode.
 
 ## Acceptance criteria
-- [ ] Given a 1280 px wide window, then every toolbar label is shown in full (no "…", no icon-only fallback).
-- [ ] Given a 1024 px wide window, then nothing is pushed into Qt's "»" overflow menu.
-- [ ] Given the tester picks **Window** from the New capture menu, when they later click the New capture button itself, then a window capture starts.
-- [ ] Given a fresh QSettings, when the tester clicks New capture, then a region capture starts.
-- [ ] Given the tester presses F10 / F9 / F11 / Shift+F10, then the same captures start as today (hotkeys unchanged).
-- [ ] Given the mini bar is open, then its buttons still work (it uses the same action ids).
-- [ ] Error case: given QSettings holds an unknown `capture/last_mode`, then New capture falls back to Region.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a 1280 px wide window, then every toolbar label is shown in full (no "…", no icon-only fallback).
+- [x] Given a 1024 px wide window, then nothing is pushed into Qt's "»" overflow menu.
+- [x] Given the tester picks **Window** from the New capture menu, when they later click the New capture button itself, then a window capture starts.
+- [x] Given a fresh QSettings, when the tester clicks New capture, then a region capture starts.
+- [x] Given the tester presses F10 / F9 / F11 / Shift+F10, then the same captures start as today (hotkeys unchanged).
+- [x] Given the mini bar is open, then its buttons still work (it uses the same action ids).
+- [x] Error case: given QSettings holds an unknown `capture/last_mode`, then New capture falls back to Region.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
