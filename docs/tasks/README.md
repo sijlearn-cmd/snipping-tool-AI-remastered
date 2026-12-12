@@ -241,6 +241,7 @@ Dependencies: 93 → 94, 95; 94 → 104 → 102; 100 → 101 → 105; all → 10
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
 | [x] done | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
+| [ ] owner decision | [106 The main toolbar can't be lost by a right-click](106-toolbar-cannot-be-lost.md) | S | — | — (bug: right-click "Main" hides the toolbar for good) |
 
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.
