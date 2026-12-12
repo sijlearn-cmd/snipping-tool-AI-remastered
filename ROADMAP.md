@@ -87,8 +87,14 @@ Research, ranked gaps and the owner's answers: [docs/SHAREX_GAP_ANALYSIS.md](doc
   automatically. SnapDoc does it on the PC, proposes, and lets the tester decide.
 - [x] **Modern feel: custom hotkeys, post-capture quick bar and mini mode, settings moved into Export, layout fixes** (L)
   *Why:* the window still looks like a form; F-keys also trigger the app under test. Gap analysis G1, G2, U1-U8.
+- [ ] **Makeover: one New capture button, results on every step row, step details panel** (M)
+  *Task cards:* Cards [106](docs/tasks/106-new-capture-button.md)-[108](docs/tasks/108-step-details-panel.md), [116](docs/tasks/116-round12-docs.md) (Round 12).
+  *Why:* the owner found the window hard to use; toolbar labels are cut off and marking results takes a click per step.
+  Requirements: [docs/UI_MAKEOVER_2026-12-12.md](docs/UI_MAKEOVER_2026-12-12.md).
 - [ ] **Smarter capture: click captions from UI Automation, magnifier, snap to window or control, mouse pointer** (L)
   *Why:* recorder captions are weaker than the retired Steps Recorder's. Gap analysis G3, G5.
+  *Task cards (click captions, G3):* Cards [109](docs/tasks/109-click-caption-wording.md)-[115](docs/tasks/115-caption-source-panel.md) (Round 12);
+  decision in [ADR 0006](docs/adr/0006-captions-from-ui-automation.md). Magnifier, snapping and pointer (G5) stay open.
 - [ ] **Motion: step clips (MP4/GIF) and instant replay of the last 30 s** (L) - replaces the Phase 4 recording item.
   *Why:* timing bugs need video; instant replay catches a bug after it happened. Gap analysis G6.
 - [ ] **Long pages and proof: scrolling capture, before/after compare, more marks, pin, ruler** (L)

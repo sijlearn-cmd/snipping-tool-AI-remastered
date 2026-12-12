@@ -237,6 +237,34 @@ never leads into the old download loop. 101 and 102 both touch UI_SPEC §7, so t
 Parallel waves (no shared files inside a wave): **92, 93, 98, 100** → **94, 95, 96, 97** → **99, 101** → **104, 105** → **102** → **103**.
 Dependencies: 93 → 94, 95; 94 → 104 → 102; 100 → 101 → 105; all → 103. (104 and 105 were added after waves 2 and 3 found gaps in cards 94 and 101; 102 waits for 104 because both change `redaction_flow.py`.)
 
+### Round 12: Makeover and smart captions (cards 106-116)
+Requirements: [makeover and smart captions, 2026-12-12](../UI_MAKEOVER_2026-12-12.md). Design decision:
+[ADR 0006](../adr/0006-captions-from-ui-automation.md) (proposed; merging this round's grooming PR accepts it).
+Owner decisions (2026-12-12): design **Option A "Focused studio" + Option C's one-click results**; captions come from
+the clicked control and **the page title is no longer used**.
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] todo | [106 One "New capture" button with a mode menu](106-new-capture-button.md) | M | — | Makeover |
+| [ ] todo | [107 Pass / Fail / Blocked buttons on every step row](107-step-row-results.md) | M | — | Makeover |
+| [ ] todo | [109 Caption wording for a clicked control (no Qt)](109-click-caption-wording.md) | S | — | Smarter capture (G3) |
+| [ ] todo | [112 Remember where a caption came from](112-caption-source-data.md) | S | — | Smarter capture (G3) |
+| [ ] todo | [108 Step details panel on the right](108-step-details-panel.md) | M | — (after 106) | Makeover |
+| [ ] todo | [110 Read the clicked or focused control on Windows](110-read-clicked-control.md) | M | 109 | Smarter capture (G3) |
+| [ ] todo | [111 Windows build ships the UI Automation wrapper](111-package-ui-automation.md) | S | 110 | Smarter capture (G3) |
+| [ ] todo | [113 Recorder steps captioned from the clicked control](113-recorder-smart-captions.md) | M | 109, 110, 112 | Smarter capture (G3) |
+| [ ] todo | [114 Hotkey captures captioned from the focused control](114-hotkey-smart-captions.md) | M | 109, 110, 112 | Smarter capture (G3) |
+| [ ] todo | [115 "Written from your click" and an on/off switch](115-caption-source-panel.md) | S | 108, 112 | Smarter capture (G3) |
+| [ ] todo | [116 Docs for Round 12](116-round12-docs.md) | S | 106-115 | Makeover, Smarter capture |
+
+Why this order: the pure-logic cards (109, 112) and the two makeover cards with no shared files (106, 107) go first.
+108 waits one wave because it also changes `main_window.py` (106). 110 is the risky Windows piece, so it lands early;
+**the owner runs `python scripts/uia_probe.py` on Windows once 110 is merged** (see its card), and 113-114 start only
+if the probe shows control names. 115 waits for the details panel (108).
+Parallel waves (no shared files inside a wave): **106, 107, 109, 112** → **108, 110** → owner probe → **111, 113, 114**
+→ **115** → **116**.
+Dependencies: 109 → 110 → 111; 109 + 110 + 112 → 113, 114; 106 → 108 (same file); 108 + 112 → 115; all → 116.
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
