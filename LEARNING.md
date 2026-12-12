@@ -512,7 +512,7 @@ While you drag, the preview paints a temporary stroke with Qt (a round pen, mult
 A tool (Box, Redact) stays "on" and changes what your mouse drag does. A command (Find sensitive data) runs once and is done, so its button is not checkable and never changes the active tool. Single-letter shortcuts are for quick, harmless tools and stop working while you type; a slow job gets a modifier shortcut (Ctrl+Shift+D) so a stray letter can't start it.
 
 ## 109. Write docs from the merged result (card 103)
-Docs for a round are written after its cards merge, so they describe what the app does now (including late fixes such as cards 104 and 105), not what was first planned. The card says "Spectrum blue", but the owner chose the neutral name "Navy and sky", so the guides use that name.
+Docs for a round are written after its cards merge, so they describe what the app does now (including late fixes such as cards 104 and 105), not what was first planned. The guides use the neutral theme name "Navy and sky".
 
 ## 110. Found is not the same as working (card 104)
 `ocr.available()` only checks that a module can be found; it never loads it, so it stays cheap. A half-broken install passes that check and fails later, when the engine really starts. The fix is to handle the failure where it happens (the worker reports "unavailable") and send it to one shared helper, `ocr_setup.offer_repair`, so the three callers do not each invent their own error handling.

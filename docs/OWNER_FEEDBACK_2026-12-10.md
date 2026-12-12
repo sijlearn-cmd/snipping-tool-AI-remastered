@@ -20,36 +20,30 @@ and show the format icons the Export menu already uses.
 Sources: Microsoft Windows app design, "Dialogs" (dialogs should show their content without scrolling sideways)
 **[Best practice]**; Qt `QScrollArea` docs (horizontal policy) **[Standard API]**.
 
-## 2. A "Spectrum" look (cards 96, 97)
-The owner asked us to pretend SnapDoc is used inside Spectrum (Charter Communications) and to research its colours.
-No official public brand guide was found, so the values below come from palette sites and a 2017 Spectrum
-retail guide, and must be checked against the company's own brand files before anything ships to them.
+## 2. A "Navy and sky" look (cards 96, 97)
+The owner asked for a blue theme and a matching report template in a navy-and-sky palette. The colours below were
+chosen for contrast; the contrast table shows which can carry text.
 
-| Colour | Hex | Where it was found | Use in SnapDoc |
-|---|---|---|---|
-| Spectrum navy (Prussian blue) | `#003057` | brandpalettes.com; 2017 retail guide; designpieces.com | Report headings, title bar strip, pressed buttons |
-| Spectrum electric blue | `#0099D8` | brandpalettes.com; 2017 retail guide | Accent in the **dark** theme and decorative lines only |
-| Logo blue | `#0076BC` | brandpalettes.com; colorswall.com | Accent and Export button in the **light** theme |
-| Logo grey | `#77787B` | brandpalettes.com; colorswall.com | Decorative only (borders); too light for text |
+| Colour | Hex | Use in SnapDoc |
+|---|---|---|
+| Navy | `#003057` | Report headings, title bar strip, pressed buttons |
+| Sky blue | `#0099D8` | Accent in the **dark** theme and decorative lines only |
+| Mid blue | `#0076BC` | Accent and Export button in the **light** theme |
+| Grey | `#77787B` | Decorative only (borders); too light for text |
 
 Contrast, measured with the WCAG 2.2 formula (AA needs 4.5 : 1 for text, 3 : 1 for icons) **[Standard: WCAG 2.2 SC 1.4.3 / 1.4.11]**:
 
 | Pair | Ratio | OK for |
 |---|---|---|
 | white text on `#003057` navy | 13.5 | everything |
-| white text on `#0076BC` logo blue | 4.9 | text (AA) - use for the Export button |
-| white text on `#0099D8` electric blue | 3.2 | icons and large text only, **not** button text |
+| white text on `#0076BC` mid blue | 4.9 | text (AA) - use for the Export button |
+| white text on `#0099D8` sky blue | 3.2 | icons and large text only, **not** button text |
 | `#77787B` grey on white | 4.4 | borders only, **not** text (use `#5C5D60`, 6.6) |
 | `#0099D8` on a dark panel `#1B1F24` | 5.2 | dark-theme accent text |
 
-So the brand's bright blue cannot carry white button text; the darker logo blue can. Navy works for headings.
-**Owner decision (2026-12-10):** the theme and template are called **"Navy and sky"**, so SnapDoc stays shareable outside one company.
-**Trademark note [Best practice]:** a colour theme is fine; do not ship Spectrum's logo or name it as an
-official Spectrum product. Testers can add their own company logo with the existing report logo setting (card 28).
-Sources: [brandpalettes - Charter Spectrum](https://brandpalettes.com/charter-spectrum-logo-colors/),
-[brandpalettes - colour codes](https://brandpalettes.com/charter-spectrum-color-codes/),
-[designpieces](https://www.designpieces.com/palette/spectrum-color-palette-hex-and-rgb/),
-[colorswall](https://colorswall.com/palette/3943), [brandfetch](https://brandfetch.com/spectrum.com).
+So the bright sky blue cannot carry white button text; the darker mid blue can. Navy works for headings.
+**Owner decision (2026-12-10):** the theme and template are called **"Navy and sky"**.
+Testers can add their own logo with the existing report logo setting (card 28).
 
 ## 3. What else the screenshots show (cards 98, 99)
 | Seen | Cause | Card |

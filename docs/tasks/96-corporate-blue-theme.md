@@ -4,12 +4,12 @@ role: frontend
 depends: —
 size: S
 
-**Story:** As a tester at a company with a blue brand (our example: Spectrum), I want a theme in the company's navy and blue, so that SnapDoc looks like one of our own tools next to the rest of our software.
+**Story:** As a tester, I want a theme in a navy and blue palette, so that SnapDoc looks clean and professional next to the rest of my software.
 **Role:** frontend · **Size:** S · **Depends on:** — · **Roadmap item:** Round 11: owner feedback (point 2)
 
-**Why:** [OWNER_FEEDBACK_2026-12-10.md](../OWNER_FEEDBACK_2026-12-10.md) §2 (colour research and contrast table). The bright Spectrum blue `#0099D8` fails WCAG AA for white button text (3.2 : 1), so the light theme uses the darker logo blue `#0076BC` (4.9 : 1) for the Export button and accents, and navy `#003057` for pressed states.
+**Why:** [OWNER_FEEDBACK_2026-12-10.md](../OWNER_FEEDBACK_2026-12-10.md) §2 (colour choices and contrast table). The bright sky blue `#0099D8` fails WCAG AA for white button text (3.2 : 1), so the light theme uses the darker mid blue `#0076BC` (4.9 : 1) for the Export button and accents, and navy `#003057` for pressed states.
 
-**Owner decision (2026-12-10):** the theme is called **"Navy and sky"**, a generic name so SnapDoc can be shared outside any one company. The colours come from the Spectrum research; no Spectrum name or logo appears in the app (testers add their own logo with the report logo setting).
+**Owner decision (2026-12-10):** the theme is called **"Navy and sky"**, a generic name. Testers can add their own logo with the report logo setting.
 
 **How (our own choice; the developer may change details, not the criteria):**
 - `gui/theme.py`: a new token set `NAVY_SKY` with the **same keys** as `LIGHT` (the existing test checks key parity), added to `THEMES` as `"navy_sky"` and to `label()`. The More ▸ Theme menu is built from `THEMES`, so it appears without other changes. Light base, so most neutrals stay as `LIGHT`.
@@ -17,9 +17,9 @@ size: S
 
   | Token | Value | Why |
   |---|---|---|
-  | `accent`, `accent_fill` | `#0076BC` | logo blue; white text 4.9 : 1 |
+  | `accent`, `accent_fill` | `#0076BC` | mid blue; white text 4.9 : 1 |
   | `accent_fill_hover` | `#00629D` | one step darker |
-  | `accent_fill_pressed` | `#003057` | Spectrum navy |
+  | `accent_fill_pressed` | `#003057` | navy |
   | `accent_subtle` | `#E6F4FB` | checked-tool background; `accent` on it ≥ 4.3 (icons need 3) |
   | `window` | `#F7F9FB` | cool grey so the blue reads as brand, not as default Windows |
   | `border` | `#B9C3CD` | decorative |

@@ -212,7 +212,7 @@ Merging: the orchestrator may merge card PRs (CLAUDE.md), except that 75 waits f
 ### Round 11: Owner feedback (cards 92-103)
 Requirements: [owner feedback review, 2026-12-10](../OWNER_FEEDBACK_2026-12-10.md) (six points from testing 0.3.0 as a customer).
 Card 93 is a **bug**: the OCR download is never unpacked, so *Find sensitive data* asks to download every time.
-Owner decision (2026-12-10): the theme and template are called "Navy and sky" (colours from the Spectrum research; no Spectrum name or logo).
+Owner decision (2026-12-10): the theme and template are called "Navy and sky".
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|

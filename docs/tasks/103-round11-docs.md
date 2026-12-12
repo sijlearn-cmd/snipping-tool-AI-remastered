@@ -4,11 +4,11 @@ role: docs
 depends: 92-102
 size: S
 
-**Story:** As a tester, I want the User Guide to show the highlighter pen, the Spectrum blue theme and template, and what to do if text recognition won't start, so that I can use the new features without asking.
+**Story:** As a tester, I want the User Guide to show the highlighter pen, the Navy and sky theme and template, and what to do if text recognition won't start, so that I can use the new features without asking.
 **Role:** docs · **Size:** S · **Depends on:** 92-102 · **Roadmap item:** Round 11: owner feedback (all)
 
 ## Acceptance criteria
-- [x] USER_GUIDE: highlighter pen (drag, Shift for straight, width), the shield button, Spectrum blue theme and template, and a "Text recognition won't start" section (folder `%LOCALAPPDATA%\SnapDoc\ocr\1\`, delete it and click Download again, the CI-checked pack).
+- [x] USER_GUIDE: highlighter pen (drag, Shift for straight, width), the shield button, Navy and sky theme and template, and a "Text recognition won't start" section (folder `%LOCALAPPDATA%\SnapDoc\ocr\1\`, delete it and click Download again, the CI-checked pack).
 - [x] DEVELOPER_GUIDE: the `Marker` mark (points, multiply, simplify) and the OCR unpack step, with links to cards 93 and 100.
 - [x] CLAUDE.md: one gotcha line each for the OCR `site/` folder and `POINT_FIELDS` in `smooth.py`.
 - [x] Every link works; plain words; no screenshots with real personal data.
