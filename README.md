@@ -128,3 +128,7 @@ snapdoc-report path/to/screenshots --format json   # also docx, pdf, html, md
 - [docs/tasks/](docs/tasks/README.md): roadmap split into one-session task cards · [docs/FEATURE_IDEAS.md](docs/FEATURE_IDEAS.md): competitor research
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md): for testers · [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md): for beginners who want to change SnapDoc
 - See a finished report without capturing anything: [samples/sample_report.pdf](samples/sample_report.pdf)
+
+## License
+
+SnapDoc is open source under the [MIT License](LICENSE). You are free to use, copy, modify and share it, as long as the license notice stays with it. SnapDoc depends on third-party libraries (for example PySide6, python-docx, ReportLab), which keep their own licenses.
