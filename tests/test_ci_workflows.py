@@ -129,3 +129,10 @@ def test_selftest_passes_when_uia_wrapper_loads_and_finds_no_element() -> None:
 
     fake = SimpleNamespace(_ComInit=Com, _ComUia=object, focused_element=lambda: None)
     assert "UI Automation" in (selftest.check_uia(platform="win32", element_module=fake) or "")
+
+
+def test_windows_build_shows_the_app_log_when_the_self_test_fails() -> None:
+    steps = _load("build-windows.yml")["jobs"]["windows"]["steps"]
+    step = next(s for s in steps if s.get("name") == "Show the app log")
+    assert step["if"] == "always()"
+    assert steps.index(step) > _step_index(steps, "--self-test")

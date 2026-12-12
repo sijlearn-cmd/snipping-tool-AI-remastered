@@ -56,6 +56,14 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
           Get-ChildItem selftest-built\sample.docx, selftest-built\sample.pdf
 
+      # The windowed exe prints nothing, so show its log when the self-test fails (card 111).
+      - name: Show the app log
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:USERPROFILE\Documents\SnapDoc\*.log" -ErrorAction SilentlyContinue |
+            ForEach-Object { "== $($_.FullName)"; Get-Content $_ -Tail 80 }
+
       # Card 95: every other test uses a fake engine, so this is the one check that downloads the
       # real text-recognition pack (about 95 MB, files.pythonhosted.org) and reads text with the
       # BUILT exe. It catches a broken download/unpack and frozen-app import or DLL problems.
