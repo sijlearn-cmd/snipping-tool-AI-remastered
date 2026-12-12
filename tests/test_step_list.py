@@ -7,7 +7,7 @@ import json
 import pytest
 from PIL import Image
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtWidgets import QToolButton
+from PySide6.QtWidgets import QApplication, QToolButton
 
 from snapdoc import capture, session
 from snapdoc.gui import main_window as mw
@@ -226,11 +226,11 @@ def test_compact_row_and_thumbnail_size(panel, make_png):
 
     assert (step_list.THUMB.width(), step_list.THUMB.height()) == (96, 54)
     panel.set_steps(_steps(make_png, 2))
-    assert 62 <= panel.list.item(0).sizeHint().height() <= 70
+    assert panel.list.item(0).sizeHint().height() == step_list.ROW_HEIGHT
     assert panel.list.iconSize() == step_list.THUMB
 
 
-def test_ten_rows_at_1280x800_seven_visible(window):
+def test_ten_rows_at_1280x800_five_visible(window):
     from PIL import Image
 
     window.resize(1280, 800)
@@ -238,7 +238,7 @@ def test_ten_rows_at_1280x800_seven_visible(window):
         window.add_image(Image.new("RGB", (320, 200)), f"step {i}")
     lst = window.steps_panel.list
     visible = sum(1 for i in range(10) if lst.viewport().rect().contains(lst.visualItemRect(lst.item(i))))
-    assert visible >= 7
+    assert visible >= 5
 
 
 def test_status_dot_still_drawn(panel, make_png):
@@ -287,3 +287,86 @@ def test_row_accessible_text(panel, make_png):
     assert "Fail" in panel.list.item(0).data(Qt.AccessibleTextRole)
     panel.set_steps(_steps(make_png, 1))
     assert "Fail" not in (panel.list.item(0).data(Qt.AccessibleTextRole) or "")
+
+
+# ---------- card 107: result buttons on every row ----------
+def _wrapped(n_lines):
+    """A caption that wraps to exactly n_lines at 150 px (found by growing it word by word)."""
+    from snapdoc.gui.step_list import elide_lines
+
+    font = QApplication.font()
+    words, text = [], ""
+    while True:
+        words.append(f"word{len(words)}")
+        text = " ".join(words)
+        if len(elide_lines(text, font, 150, 99)) == n_lines:
+            return text
+        assert len(words) < 200
+
+
+def test_caption_three_lines(panel):
+    from snapdoc.gui import step_list
+
+    assert step_list.CAPTION_LINES == 3
+    lines = step_list.elide_lines(_wrapped(3), panel.list.font(), 150)
+    assert len(lines) == 3 and not lines[-1].endswith("…")
+
+
+def test_long_caption_tooltip(panel, make_png):
+    from snapdoc.gui import step_list
+
+    caption = _wrapped(3) + " and a much longer tail " * 6
+    steps = _steps(make_png, 1)
+    steps[0].caption = caption
+    panel.set_steps(steps)
+    lines = step_list.elide_lines(caption, panel.list.font(), 150)
+    assert len(lines) == 3 and lines[-1].endswith("…")
+    assert caption in panel.list.item(0).toolTip()
+
+
+def test_row_buttons_min_size():
+    from PySide6.QtCore import QRect
+
+    from snapdoc.gui import step_list
+
+    row = QRect(0, 0, 280, step_list.ROW_HEIGHT)
+    rects = step_list.row_button_rects(row)
+    assert list(rects) == ["pass", "fail", "blocked"]
+    for r in rects.values():
+        assert r.height() >= 28 and r.width() >= 24
+        assert row.contains(r)
+
+
+def _click_status(panel, qtbot, row, status):
+    rect = panel.list.visualItemRect(panel.list.item(row))
+    from snapdoc.gui import step_list
+
+    r = step_list.row_button_rects(rect)[status]
+    qtbot.mouseClick(panel.list.viewport(), Qt.LeftButton, pos=r.center())
+
+
+def test_click_filled_status_clears(panel, make_png, qtbot):
+    panel.set_steps(_steps(make_png, 2, status="pass"))
+    got = []
+    panel.statusRequested.connect(lambda sid, st: got.append((sid, st)))
+    _click_status(panel, qtbot, 1, "pass")  # the filled one clears
+    _click_status(panel, qtbot, 1, "fail")  # an outlined one sets
+    assert got == [("s1", ""), ("s1", "fail")]
+
+
+def test_letter_keys_set_status(panel, make_png, qtbot):
+    panel.set_steps(_steps(make_png, 2))
+    panel.list.setCurrentRow(1)
+    panel.list.setFocus()
+    got = []
+    panel.statusRequested.connect(lambda sid, st: got.append((sid, st)))
+    for key in (Qt.Key_P, Qt.Key_F, Qt.Key_B, Qt.Key_0):
+        qtbot.keyClick(panel.list, key)
+    assert got == [("s1", "pass"), ("s1", "fail"), ("s1", "blocked"), ("s1", "")]
+
+
+def test_letter_keys_ignored_in_caption(window, make_png, qtbot):
+    window.add_image(Image.new("RGB", (80, 50)), "x")
+    window.editor.caption.setFocus()
+    qtbot.keyClick(window.editor.caption, Qt.Key_P)
+    assert window.doc.steps[0].extra.get("status", "") == ""

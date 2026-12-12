@@ -16,14 +16,14 @@ size: M
 - Keep drag-to-reorder, multi-select and the right-click menu working.
 
 ## Acceptance criteria
-- [ ] Given a step with a 3-line caption, then the row shows all 3 lines; a longer caption ends with "…" on line 3 and the tooltip shows it in full.
-- [ ] Given a step with no status, when the tester clicks **Fail** on its row, then `Document` stores "fail", the button fills red and the open step's result chips show Fail.
-- [ ] Given a step marked Pass, when the tester clicks **Pass** again, then the status is cleared.
-- [ ] Given the list has focus, when the tester presses **P**, then the current step is marked Pass.
-- [ ] Given the caption field has focus, when the tester types "p", then no status changes.
-- [ ] Given rows are dragged to a new order, then each row keeps its own status.
-- [ ] Error case: given the session folder can't be written, when a status is set, then the app shows the save error it shows today and the row stays as it was.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a step with a 3-line caption, then the row shows all 3 lines; a longer caption ends with "…" on line 3 and the tooltip shows it in full.
+- [x] Given a step with no status, when the tester clicks **Fail** on its row, then `Document` stores "fail", the button fills red and the open step's result chips show Fail.
+- [x] Given a step marked Pass, when the tester clicks **Pass** again, then the status is cleared.
+- [x] Given the list has focus, when the tester presses **P**, then the current step is marked Pass.
+- [x] Given the caption field has focus, when the tester types "p", then no status changes.
+- [x] Given rows are dragged to a new order, then each row keeps its own status.
+- [x] Error case: given the session folder can't be written, when a status is set, then the app shows the save error it shows today and the row stays as it was.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

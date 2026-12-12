@@ -70,6 +70,7 @@ class StepFlow:
         w.editor.redoRequested.connect(lambda: self._undo_redo(redo=True))
         w.editor.resetCrop.connect(self.on_reset_crop)
         w.editor.statusChanged.connect(self.on_status_changed)
+        w.steps_panel.statusRequested.connect(self.on_row_status)
         w.editor.noteEdited.connect(self.on_note_edited)
 
     # ---------- helpers ----------
@@ -260,6 +261,21 @@ class StepFlow:
         if step := self.current_step():
             self.w.doc.set_status(step.id, status)
             self._changed()
+
+    def on_row_status(self, sid: str, status: str) -> None:
+        """A Pass / Fail / Blocked button (or P / F / B / 0) on a list row. If saving fails, undo it."""
+        w = self.w
+        old = w.doc.get(sid).extra.get("status", "")
+        w.doc.set_status(sid, status)
+        try:
+            w.doc.save()
+        except OSError as e:
+            w.doc.set_status(sid, old)
+            w.statusBar().showMessage(f"Autosave failed: {e}", 8000)
+            return
+        self._changed()
+        if sid == w.steps_panel.current_id():
+            w.editor.header.set_status(status)
 
     def on_note_edited(self, key: str, text: str) -> None:
         if step := self.current_step():
