@@ -817,14 +817,16 @@ def test_report_defaults_survive_restart(qtbot, tmp_path, qsettings, no_dialogs,
     assert s.title != "Run 1" and s.watermark_text != "SECRET" and not s.watermark_on
 
 
-def test_two_panes_wider_editor(qtbot, window):
+def test_three_panes_editor_in_the_middle(qtbot, window):
     window.resize(1280, 800)
     window.show()
     qtbot.waitExposed(window)
     split = window.splitter
-    assert split.count() == 2 and split.widget(1) is window.editor
-    # before this card the settings pane took 320 px of a 1280 px window: the editor must gain >= 250 px
-    assert window.editor.width() >= 680 + 250
+    assert (
+        split.count() == 3 and split.widget(1) is window.editor and split.widget(2) is window.editor.details
+    )
+    # 1280 px = step list 300 + details panel 320 + the rest for the screenshot area (card 108)
+    assert window.editor.width() >= 640
 
 
 def test_report_settings_item_opens_options(window, monkeypatch):

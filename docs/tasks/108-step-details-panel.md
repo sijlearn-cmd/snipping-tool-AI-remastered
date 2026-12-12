@@ -16,14 +16,14 @@ size: M
 - At 1024 px the panel can shrink to 260 px; nothing is cut off.
 
 ## Acceptance criteria
-- [ ] Given a step is open, then its caption, result chips, expected and actual fields are in the right panel and the screenshot area has no caption above it or notes below it.
-- [ ] Given the tester edits the caption in the panel, then the step list row and `Document` update as today.
-- [ ] Given the window is 1280 × 800, then the screenshot area is at least 540 px tall (about 480 px today, see `docs/design/round12-evidence/`).
-- [ ] Given the tester types a Tester name in the panel's Report section, then it is saved and used by the export as today.
-- [ ] Given the tester drags the splitter, when SnapDoc restarts, then the panel keeps its width.
-- [ ] Given no step is open, then the panel shows the Report section and an empty-state line ("Capture a step to see its details").
-- [ ] Error case: given a saved panel width wider than the window, then the panel opens at its default width.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a step is open, then its caption, result chips, expected and actual fields are in the right panel and the screenshot area has no caption above it or notes below it.
+- [x] Given the tester edits the caption in the panel, then the step list row and `Document` update as today.
+- [x] Given the window is 1280 × 800, then the screenshot area is at least 540 px tall (about 480 px today, see `docs/design/round12-evidence/`).
+- [x] Given the tester types a Tester name in the panel's Report section, then it is saved and used by the export as today.
+- [x] Given the tester drags the splitter, when SnapDoc restarts, then the panel keeps its width.
+- [x] Given no step is open, then the panel shows the Report section and an empty-state line ("Capture a step to see its details").
+- [x] Error case: given a saved panel width wider than the window, then the panel opens at its default width.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
