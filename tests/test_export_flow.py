@@ -93,7 +93,8 @@ def test_unknown_saved_format_falls_back(qs):
 
 def test_first_run_shows_one_accent_split_button(window):
     button = _button(window)
-    assert button.text() == "Export Word"
+    assert button.text() == "Export report"
+    assert "Word" in button.toolTip()
     assert button.popupMode() == QToolButton.ToolButtonPopupMode.MenuButtonPopup
     assert button.property("accent") == "true"
     names = {a.objectName() for a in window.findChild(QToolBar).actions()}
@@ -122,10 +123,12 @@ def test_menu_choice_exports_and_is_remembered(qtbot, tmp_path, qs, monkeypatch,
     pdf.trigger()
     assert (tmp_path / "out.pdf").exists()
     assert qs.value("export/last_format") == "pdf"
-    assert _button(window).text() == "Export PDF"
+    assert _button(window).text() == "Export report"
+    assert "PDF" in _button(window).toolTip()
     window.close()
     again = _make_window(qtbot, tmp_path, qs, monkeypatch)  # a restart
-    assert _button(again).text() == "Export PDF"
+    assert _button(again).text() == "Export report"
+    assert "PDF" in _button(again).toolTip()
 
 
 def test_cancel_keeps_format(window, qs, monkeypatch):
@@ -133,7 +136,8 @@ def test_cancel_keeps_format(window, qs, monkeypatch):
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: ("", ""))
     window.export("pdf")
     assert qs.value("export/last_format") is None
-    assert _button(window).text() == "Export Word"
+    assert _button(window).text() == "Export report"
+    assert "Word" in _button(window).toolTip()
 
 
 def test_no_steps_keeps_format(window, qs):

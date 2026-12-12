@@ -65,55 +65,44 @@ KEY_TIPS = {
     "record": ("record", "Record: capture every click as a step ({} to start or stop)"),
 }
 
+# the modes the New capture button can repeat: saved mode -> (action id, key in the hotkeys settings)
+CAPTURE_MODES = {
+    "region": ("capture_region", "region", "Region"),
+    "window": ("capture_window", "window", "Window"),
+    "full": ("capture_full", "full", "Full screen"),
+}
+LAST_MODE_KEY = "capture/last_mode"
+DEFAULT_MODE = "region"
+
+KEY_TIP_TEMPLATES = {
+    "capture_region": "Region: capture part of the screen (F10)",
+    "capture_window": "Window: capture the front window (F11, Windows)",
+    "capture_full": "Full screen: capture the whole screen (F9)",
+    "capture_repeat": "Repeat: capture the same area as the last region again (Shift+F10)",
+}
+
 MAIN_TOOLBAR = [
     ActionSpec(
-        "capture_region",
-        "Region",
-        "Region: capture part of the screen (F10)",
-        icon="capture-region",
+        "new_capture",
+        "New capture",
+        "New capture: Region (F10)",
+        icon="capture-options",
         group="capture",
-    ),
-    ActionSpec(
-        "capture_full",
-        "Full screen",
-        "Full screen: capture the whole screen (F9)",
-        icon="capture-full",
-        group="capture",
-    ),
-    ActionSpec(
-        "capture_window",
-        "Window",
-        "Window: capture the front window (F11, Windows)",
-        icon="capture-window",
-        group="capture",
-    ),
-    ActionSpec(
-        "capture_repeat",
-        "Repeat",
-        "Repeat: capture the same area as the last region again (Shift+F10)",
-        icon="repeat",
-        group="capture",
+        split=True,
+        menu=("capture_region", "capture_window", "capture_full", "capture_repeat", "-", "delay", "monitor"),
     ),
     ActionSpec(
         "record",
-        "Record",
+        "Record clicks",
         "Record: capture every click as a step (F8 to start or stop)",
         icon="record",
         checkable=True,
         group="capture",
     ),
-    ActionSpec(
-        "capture_options",
-        "No delay",
-        "Capture options: delay before a capture and which screen Full screen uses",
-        icon="capture-options",
-        group="capture",
-        menu=("delay", "monitor"),
-    ),
     ActionSpec("import", "Import", "Import: add existing screenshots", icon="import", group="add"),
     ActionSpec(
         "export",
-        "Export Word",
+        "Export report",
         "Export: save a report in your last format; use the arrow to pick another",
         icon="export",
         group="export",
@@ -132,6 +121,11 @@ MAIN_TOOLBAR = [
         text_beside=False,
         menu=("new_session", "open_session", "mini", "-"),
     ),
+    # the four capture modes live in the New capture menu (same ids, so hotkeys and the mini bar work)
+    ActionSpec("capture_region", "Region", KEY_TIP_TEMPLATES["capture_region"], icon="capture-region"),
+    ActionSpec("capture_window", "Window", KEY_TIP_TEMPLATES["capture_window"], icon="capture-window"),
+    ActionSpec("capture_full", "Full screen", KEY_TIP_TEMPLATES["capture_full"], icon="capture-full"),
+    ActionSpec("capture_repeat", "Repeat last region", KEY_TIP_TEMPLATES["capture_repeat"], icon="repeat"),
     # the next two live in the "more" menu, not on the bar
     # the export formats live in the Export drop-down
     ActionSpec("export_docx", "Word", "Word: export a Word report", icon="word"),
@@ -185,10 +179,11 @@ class MainWindow(QMainWindow):
     # ---------- building the window ----------
     def _handlers(self) -> dict:
         return {
-            "capture_full": lambda: self.capture_flow.start("full"),
-            "capture_region": lambda: self.capture_flow.start("region"),
+            "new_capture": self.new_capture,
+            "capture_full": lambda: self._capture_mode("full"),
+            "capture_region": lambda: self._capture_mode("region"),
             "capture_repeat": self.capture_flow.repeat_region,
-            "capture_window": lambda: self.capture_flow.start("window"),
+            "capture_window": lambda: self._capture_mode("window"),
             "record": lambda on: self.recorder_flow.start() if on else self.recorder_flow.stop(),
             "import": lambda: self.step_flow.import_images(),
             "export": lambda: self.export(last_format(self.qs)),
@@ -202,13 +197,32 @@ class MainWindow(QMainWindow):
             "mini": self.enter_mini,
         }
 
+    def last_mode(self) -> str:
+        """The mode the New capture button repeats; an unknown saved value means Region."""
+        mode = str(self.qs.value(LAST_MODE_KEY, DEFAULT_MODE))
+        return mode if mode in CAPTURE_MODES else DEFAULT_MODE
+
+    def _capture_mode(self, mode: str) -> None:
+        """Start a capture from a menu item and remember it for the main button."""
+        self.qs.setValue(LAST_MODE_KEY, mode)
+        self._refresh_new_capture_tip()
+        self.capture_flow.start(mode)
+
+    def new_capture(self) -> None:
+        """The New capture button's main click: the last mode used (Region the first time)."""
+        self._capture_mode(self.last_mode())
+
+    def _refresh_new_capture_tip(self) -> None:
+        _action_id, key_action, label = CAPTURE_MODES[self.last_mode()]
+        key = self.capture_flow.key_text(key_action)
+        self.actions["new_capture"].setToolTip(f"New capture: {label} ({key})")
+
     def _build_capture_controls(self):
         self.delay = QSpinBox()
         self.delay.setRange(0, 10)
         self.delay.setSuffix(" s")
         self.delay.setPrefix("Delay ")
         self.delay.setToolTip("Wait before capturing (e.g. to open a menu)")
-        self.delay.valueChanged.connect(self._update_delay_label)
         self.monitor = QComboBox()
         self.monitor.addItem("All screens", 0)
         for i in range(1, capture.monitor_count() + 1):
@@ -235,6 +249,7 @@ class MainWindow(QMainWindow):
         )
         self._build_theme_menu()
         self._update_export_label()
+        self._refresh_new_capture_tip()
         self._style_export_button()
         repeat = self.actions["capture_repeat"]
         repeat.setEnabled(self.capture_flow.last_region() is not None)
@@ -329,6 +344,7 @@ class MainWindow(QMainWindow):
                 else self.capture_flow.key_text(key_action)
             )
             self.actions[action_id].setToolTip(template.format(key))
+        self._refresh_new_capture_tip()
 
     def _icon_color(self) -> str:
         return theme.tokens(theme.saved_theme(self.qs))["text"]
@@ -345,11 +361,8 @@ class MainWindow(QMainWindow):
         self._style_export_button()
         self.mini_bar.retint()
 
-    def _update_delay_label(self, seconds: int) -> None:
-        self.actions["capture_options"].setText(f"Delay {seconds} s" if seconds else "No delay")
-
     def _on_record_toggled(self, on: bool) -> None:
-        self.actions["record"].setText("Recording" if on else "Record")
+        self.actions["record"].setText("Recording" if on else "Record clicks")
         self.record_button.setProperty("recording", "true" if on else "false")
         self._style_record_button()
 
@@ -502,7 +515,10 @@ class MainWindow(QMainWindow):
             self._show_export_size(kind, path)
 
     def _update_export_label(self) -> None:
-        self.actions["export"].setText(f"Export {FORMAT_LABELS[last_format(self.qs)]}")
+        label = FORMAT_LABELS[last_format(self.qs)]
+        self.actions["export"].setToolTip(
+            f"Export report: save a {label} report; use the arrow to pick another format"
+        )
 
     def closeEvent(self, e):
         self.mini_bar.active = False
