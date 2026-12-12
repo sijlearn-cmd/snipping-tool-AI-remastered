@@ -15,6 +15,11 @@ icon_path = str(write_ico(os.path.join(workpath, "SnapDoc.ico")))  # noqa: F821 
 # pynput picks its backend (Windows/macOS/Linux) at runtime, so PyInstaller can't see it.
 hidden = collect_submodules("pynput")
 
+# Smart captions (card 111): comtypes writes its UI Automation wrapper (comtypes.gen.*) the first
+# time it runs, which a frozen app may not be able to do. The build workflow generates it before
+# PyInstaller; collecting the submodules bundles it. `--self-test` checks the wrapper loads.
+hidden += collect_submodules("comtypes")
+
 # Libraries that read their own template/font files at runtime. Without these, Word export
 # crashed in the packaged app ("default-header.xml not found"); `--self-test` catches this.
 datas = collect_data_files("docx") + collect_data_files("reportlab")

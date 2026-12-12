@@ -40,6 +40,11 @@ jobs:
           "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
           "SnapDoc version $v"
 
+      # Card 111: comtypes writes its UI Automation wrapper (comtypes.gen) on first use. Make it here,
+      # before PyInstaller, so the build can bundle it (see packaging/snapdoc.spec).
+      - name: Generate the UI Automation wrapper (comtypes)
+        run: python -c "import comtypes.client as c; c.GetModule('UIAutomationCore.dll')"
+
       - name: Build app folder (PyInstaller)
         run: pyinstaller --noconfirm packaging/snapdoc.spec
 

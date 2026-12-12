@@ -4,14 +4,17 @@ These tests keep that shape, so a later edit can't quietly bring back the double
 (push + pull_request) or a Windows build on every pull request push.
 """
 
+import logging
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 yaml = pytest.importorskip("yaml")
 
-WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOWS = ROOT / ".github" / "workflows"
 FULL_BRANCHES = ["main", "integration/**"]
 
 
@@ -57,3 +60,72 @@ def test_windows_build_runs_on_main_batch_and_tags_not_pull_requests() -> None:
     assert on["push"]["tags"] == ["v*"]
     assert "workflow_dispatch" in on
     assert data["concurrency"]["cancel-in-progress"] is True
+
+
+# Card 111: the Windows build ships the UI Automation wrapper (ADR 0006, decision 5).
+
+
+def _step_index(steps: list[dict[str, Any]], text: str) -> int:
+    return next(i for i, step in enumerate(steps) if text in step.get("run", ""))
+
+
+def test_uia_wrapper_generated_before_pyinstaller() -> None:
+    steps = _load("build-windows.yml")["jobs"]["windows"]["steps"]
+    wrapper = _step_index(steps, "GetModule('UIAutomationCore.dll')")
+    assert wrapper < _step_index(steps, "pyinstaller")
+
+
+def test_spec_collects_comtypes() -> None:
+    spec = (ROOT / "packaging" / "snapdoc.spec").read_text(encoding="utf-8")
+    assert 'collect_submodules("comtypes")' in spec
+    assert "hiddenimports=hidden" in spec
+
+
+def test_selftest_skips_uia_off_windows() -> None:
+    from snapdoc import selftest
+
+    assert selftest.check_uia(platform="linux") is None  # no element_info needed, nothing raised
+
+
+def _broken_element_info() -> SimpleNamespace:
+    class NoCom:
+        def close(self) -> None:
+            pass
+
+    class NoWrapper:
+        def __init__(self) -> None:
+            raise OSError("cannot write comtypes.gen")
+
+    return SimpleNamespace(_ComInit=NoCom, _ComUia=NoWrapper, focused_element=lambda: None)
+
+
+def test_selftest_fails_when_uia_wrapper_missing(caplog: pytest.LogCaptureFixture) -> None:
+    from snapdoc import selftest
+    from snapdoc.gui import app
+
+    with pytest.raises(selftest.UiaSelfTestError, match="UI Automation"):
+        selftest.check_uia(platform="win32", element_module=_broken_element_info())
+
+    def failing_run(folder: str) -> list[Path]:
+        selftest.check_uia(platform="win32", element_module=_broken_element_info())
+        return []
+
+    original = selftest.run
+    selftest.run = failing_run  # type: ignore[assignment]
+    try:
+        with caplog.at_level(logging.ERROR):
+            assert app.self_test("unused") == 1  # non-zero exit
+    finally:
+        selftest.run = original
+    assert "UI Automation" in caplog.text
+
+
+def test_selftest_passes_when_uia_wrapper_loads_and_finds_no_element() -> None:
+    from snapdoc import selftest
+
+    class Com:
+        def close(self) -> None:
+            pass
+
+    fake = SimpleNamespace(_ComInit=Com, _ComUia=object, focused_element=lambda: None)
+    assert "UI Automation" in (selftest.check_uia(platform="win32", element_module=fake) or "")
