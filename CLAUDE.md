@@ -100,6 +100,7 @@ Gotchas:
   (`ocr_models.site_dir`). Download alone is not enough; unpack into `site.part/`, then rename. Changing the pack needs a new `PACK_VERSION`.
 - `smooth.py` scales number fields in `GEOMETRY_FIELDS` and lists of points in `POINT_FIELDS` (e.g. `Marker.points`):
   a new mark with a point list must be added to `POINT_FIELDS` or it is drawn unscaled (no guard test; `test_marker_points_scaled` covers `Marker` only).
+- Step rows carry Pass / Fail / Blocked buttons (`step_list._RowResults`, an item widget); `StepListPanel.statusRequested` -> `StepFlow.on_row_status` (reverts on a save error). Keys P/F/B/0 work while the list has focus.
 - The all-steps sensitive-data search is wired in `gui/redaction_wiring.py` (steps, goto, `allRedactionsAccepted`).
 
 ## Playbook settings

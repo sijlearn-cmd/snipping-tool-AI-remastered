@@ -38,13 +38,21 @@ from snapdoc.gui import icons, theme
 from snapdoc.model import Step
 
 THUMB = QSize(96, 54)  # 16:9, about the mockup's 96 x 54
-ROW_HEIGHT = 66
-CAPTION_LINES = 2
+CAPTION_LINES = 3  # the whole caption shows, up to three lines
+RESULT_HEIGHT = 28  # px; the Pass / Fail / Blocked buttons (WCAG 2.2 SC 2.5.8 asks for 24)
+ROW_HEIGHT = 86  # 4 + three caption lines + 4 + the result buttons + 4
 THUMB_ROLE = Qt.UserRole + 1  # the plain thumbnail, so the status dot can be redrawn
 STATUS_TOKENS = {"pass": "success", "fail": "danger", "blocked": "warning"}  # status -> theme token
 STATUS_ROLE = Qt.UserRole + 2  # the step's result ("pass" / "fail" / "blocked" / ""), for the edge bar
 EDGE_WIDTH = 3  # px; the result colour bar on the row's left edge
 BUTTON_SIZE = 28
+# (status, button text, tooltip) of the buttons on every row; the text carries the meaning, not only the colour
+RESULT_BUTTONS = (
+    ("pass", "✓ Pass", "Mark this step Pass (P)"),
+    ("fail", "✕ Fail", "Mark this step Fail (F)"),
+    ("blocked", "–", "Mark this step Blocked (B)"),
+)
+STATUS_KEYS = {Qt.Key_P: "pass", Qt.Key_F: "fail", Qt.Key_B: "blocked", Qt.Key_0: ""}  # list focused
 # (key, icon, tooltip) of the header buttons, left to right; "more" is added after them
 HEADER_BUTTONS = (
     ("duplicate", "duplicate", "Duplicate the selected step"),
@@ -88,10 +96,18 @@ def elide_lines(text: str, font: QFont, width: int, max_lines: int = CAPTION_LIN
 
 
 class _CaptionDelegate(QStyledItemDelegate):
-    """A fixed-height row: thumbnail on the left, the caption beside it in at most two lines."""
+    """A fixed-height row: thumbnail on the left, the caption beside it in at most three lines.
+
+    The Pass / Fail / Blocked buttons are a widget over the bottom of the row (see `_RowResults`).
+    """
 
     def sizeHint(self, option, index) -> QSize:
         return QSize(0, ROW_HEIGHT)
+
+    def updateEditorGeometry(self, editor, option, index) -> None:
+        """The row's result buttons sit under the caption: the right of the thumbnail, full height."""
+        left = option.rect.left() + THUMB.width() + 14
+        editor.setGeometry(QRect(left, option.rect.top(), option.rect.right() - left, option.rect.height()))
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
         opt = QStyleOptionViewItem(option)
@@ -107,18 +123,73 @@ class _CaptionDelegate(QStyledItemDelegate):
                 QColor(theme.current_tokens()[token]),
             )
         left = opt.rect.left() + THUMB.width() + 14
-        area = QRect(left, opt.rect.top() + 4, opt.rect.right() - left - 4, opt.rect.height() - 8)
+        area = QRect(
+            left, opt.rect.top() + 4, opt.rect.right() - left - 4, opt.rect.height() - 12 - RESULT_HEIGHT
+        )
         role = QPalette.HighlightedText if opt.state & QStyle.State_Selected else QPalette.Text
         painter.save()
         painter.setPen(opt.palette.color(role))
         painter.setFont(opt.font)
         lines = elide_lines(text, opt.font, area.width())
-        painter.drawText(area, int(Qt.AlignVCenter | Qt.AlignLeft), "\n".join(lines))
+        painter.drawText(area, int(Qt.AlignTop | Qt.AlignLeft), "\n".join(lines))
         painter.restore()
+
+
+class _RowResults(QWidget):
+    """The three result buttons of one row, laid over the bottom of the row's right-hand side."""
+
+    clicked = Signal(str)  # the status that was clicked
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        # no mouse attribute: clicks outside the buttons are ignored here, so they propagate to the list
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 4, 4)
+        outer.addStretch(1)
+        row = QHBoxLayout()
+        row.setSpacing(theme.SPACING["xs"])
+        outer.addLayout(row)
+        self.buttons: dict[str, QToolButton] = {}
+        for status, text, tip in RESULT_BUTTONS:
+            btn = QToolButton()
+            btn.setText(text)
+            btn.setToolTip(tip)
+            btn.setAccessibleName(status.capitalize())
+            btn.setFocusPolicy(Qt.NoFocus)  # the keys P / F / B / 0 are the keyboard way
+            btn.setMinimumSize(28 if status == "blocked" else 48, RESULT_HEIGHT)
+            btn.clicked.connect(lambda _=False, st=status: self.clicked.emit(st))
+            self.buttons[status] = btn
+            row.addWidget(btn)
+        row.addStretch(1)
+
+    def show_status(self, status: str) -> None:
+        """Fill the button of `status` with its theme colour; outline the others."""
+        t = theme.current_tokens()
+        radius = theme.RADIUS["control"]
+        for st, btn in self.buttons.items():
+            filled = st == status
+            colour = t[STATUS_TOKENS[st]]
+            if filled:
+                ink = t["on_accent"] if QColor(colour).lightness() < 140 else t["canvas"]
+                css = f"background: {colour}; color: {ink}; border: 1px solid {colour}; font-weight: 600;"
+            else:
+                css = f"background: transparent; color: {t['text']}; border: 1px solid {t['border_strong']};"
+            btn.setStyleSheet(f"QToolButton {{ {css} border-radius: {radius}px; padding: 0 4px; }}")
+            btn.setProperty("filled", filled)
+            btn.setChecked(False)
 
 
 class _List(QListWidget):
     dropped = Signal()
+    statusKey = Signal(str)  # P / F / B (a status) or 0 (""), pressed while the list has focus
+
+    def keyPressEvent(self, e):
+        plain = not (e.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+        if plain and e.key() in STATUS_KEYS:
+            self.statusKey.emit(STATUS_KEYS[e.key()])
+            return
+        super().keyPressEvent(e)
 
     def dropEvent(self, e):
         super().dropEvent(e)
@@ -135,10 +206,12 @@ class StepListPanel(QWidget):
     duplicateRequested = Signal()
     replaceRequested = Signal()
     moveRequested = Signal(int)  # -1 = up, 1 = down
+    statusRequested = Signal(str, str)  # step id, "pass" / "fail" / "blocked", or "" to clear
     autoFitRequested = Signal()
 
     def __init__(self):
         super().__init__()
+        self._results: dict[str, _RowResults] = {}  # step id -> that row's buttons
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 6, 6, 6)
         lay.addLayout(self._build_header())
@@ -152,6 +225,7 @@ class StepListPanel(QWidget):
         self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.list.currentItemChanged.connect(lambda cur, _prev: self.currentChanged.emit(self._id(cur)))
         self.list.dropped.connect(lambda: self.orderChanged.emit(self.ids()))
+        self.list.statusKey.connect(self._on_status_key)
         lay.addWidget(self.list)
         sc = QShortcut(QKeySequence.Delete, self.list, activated=self.request_delete)
         sc.setContext(Qt.WidgetShortcut)  # only when the list has focus
@@ -191,6 +265,20 @@ class StepListPanel(QWidget):
         b["more"].setPopupMode(QToolButton.InstantPopup)
         return row
 
+    def _on_status_key(self, status: str) -> None:
+        if sid := self.current_id():
+            self.statusRequested.emit(sid, status)
+
+    def _on_row_clicked(self, sid: str, status: str) -> None:
+        """Clicking the filled button clears the result; any other button sets it."""
+        widget = self._results.get(sid)
+        filled = widget is not None and widget.buttons[status].property("filled") is True
+        self.statusRequested.emit(sid, "" if filled else status)
+
+    def row_buttons(self, sid: str) -> dict[str, QToolButton]:
+        """The Pass / Fail / Blocked buttons of the row for step `sid`."""
+        return self._results[sid].buttons
+
     def _update_buttons(self) -> None:
         """Step buttons need a selected step; Auto-fit needs at least one step."""
         has_selection = bool(self.list.selectedItems())
@@ -229,6 +317,9 @@ class StepListPanel(QWidget):
         colour = theme.current_tokens()["text"]
         for btn in self.buttons.values():
             btn.setIcon(icons.icon(btn.property("icon_name"), colour))
+        for row in self._results.values():  # the result buttons read theme colours too
+            filled = next((st for st, b in row.buttons.items() if b.property("filled") is True), "")
+            row.show_status(filled)
 
     @staticmethod
     def _id(item: QListWidgetItem | None) -> str | None:
@@ -252,6 +343,7 @@ class StepListPanel(QWidget):
         """Rebuild the list (thumbnails are cached by Qt, so this stays fast)."""
         self.list.blockSignals(True)  # avoid a burst of currentChanged while rebuilding
         self.list.clear()
+        self._results = {}
         for step in steps:
             thumb = QPixmap(step.image_path).scaled(THUMB, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             item = QListWidgetItem("")
@@ -259,6 +351,10 @@ class StepListPanel(QWidget):
             item.setData(THUMB_ROLE, thumb)
             item.setSizeHint(QSize(0, ROW_HEIGHT))
             self.list.addItem(item)
+            row = _RowResults()
+            row.clicked.connect(lambda st, sid=step.id: self._on_row_clicked(sid, st))
+            self._results[step.id] = row
+            self.list.setItemWidget(item, row)
         self.refresh_labels(steps)
         self.list.blockSignals(False)
         ids = [s.id for s in steps]
@@ -282,6 +378,8 @@ class StepListPanel(QWidget):
                 status = step.extra.get("status", "")
                 it.setIcon(QIcon(_with_dot(it.data(THUMB_ROLE), status)))
                 it.setData(STATUS_ROLE, status)
+                if (row := self._results.get(step.id)) is not None:
+                    row.show_status(status)
                 result = f"Result: {status.capitalize()}" if status else ""
                 it.setToolTip("\n".join(t for t in (step.caption, result) if t))
                 spoken = f"Step {i + 1}: {step.caption or 'no caption'}"

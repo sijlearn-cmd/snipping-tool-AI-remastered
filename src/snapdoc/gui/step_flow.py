@@ -59,6 +59,7 @@ class StepFlow:
         w.steps_panel.copyImageRequested.connect(self.copy_image)
         w.steps_panel.copyCaptionRequested.connect(self.copy_caption)
         w.steps_panel.copyTextRequested.connect(self.copy_text)
+        w.steps_panel.statusRequested.connect(self.on_row_status)
         w.editor.captionEdited.connect(self.on_caption_edited)
         w.editor.annotationAdded.connect(self.on_annotation_added)
         w.editor.annotationsAdded.connect(self.on_annotations_added)
@@ -260,6 +261,26 @@ class StepFlow:
         if step := self.current_step():
             self.w.doc.set_status(step.id, status)
             self._changed()
+
+    def on_row_status(self, step_id: str, status: str) -> None:
+        """A Pass / Fail / Blocked button (or key) on a list row: set that step's result.
+
+        The row only changes once the session has saved; on a save error the old result comes back.
+        """
+        w = self.w
+        step = w.doc.get(step_id)
+        before = step.extra.get("status", "")
+        w.doc.set_status(step_id, status)
+        try:
+            w.doc.save()
+        except OSError as e:
+            w.doc.set_status(step_id, before)
+            w.statusBar().showMessage(f"Autosave failed: {e}")
+            w.steps_panel.refresh_labels(w.doc.steps)
+            return
+        w.steps_panel.refresh_labels(w.doc.steps)
+        if step_id == w.steps_panel.current_id():
+            w.editor.header.set_status(status)
 
     def on_note_edited(self, key: str, text: str) -> None:
         if step := self.current_step():

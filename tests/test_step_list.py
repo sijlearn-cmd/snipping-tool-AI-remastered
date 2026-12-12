@@ -226,7 +226,7 @@ def test_compact_row_and_thumbnail_size(panel, make_png):
 
     assert (step_list.THUMB.width(), step_list.THUMB.height()) == (96, 54)
     panel.set_steps(_steps(make_png, 2))
-    assert 62 <= panel.list.item(0).sizeHint().height() <= 70
+    assert 84 <= panel.list.item(0).sizeHint().height() <= 92  # room for 3 lines + buttons
     assert panel.list.iconSize() == step_list.THUMB
 
 
@@ -287,3 +287,109 @@ def test_row_accessible_text(panel, make_png):
     assert "Fail" in panel.list.item(0).data(Qt.AccessibleTextRole)
     panel.set_steps(_steps(make_png, 1))
     assert "Fail" not in (panel.list.item(0).data(Qt.AccessibleTextRole) or "")
+
+
+# ---------- card 107: whole caption and result buttons on every row ----------
+def _three_line_text(font, width):
+    """A caption that needs exactly three lines at `width`."""
+    from snapdoc.gui.step_list import elide_lines
+
+    words, text = [], ""
+    while len(elide_lines(text, font, width, 10)) < 3:
+        words.append("word")
+        text = " ".join(words)
+    return text
+
+
+def test_caption_three_lines(panel, make_png):
+    from snapdoc.gui import step_list
+    from snapdoc.gui.step_list import elide_lines
+
+    assert step_list.CAPTION_LINES == 3
+    font = panel.list.font()
+    text = _three_line_text(font, 150)
+    assert len(elide_lines(text, font, 150)) == 3
+    assert not elide_lines(text, font, 150)[-1].endswith("…")  # nothing is lost
+    long = text * 3
+    lines = elide_lines(long, font, 150)
+    assert len(lines) == 3 and lines[-1].endswith("…")
+
+
+def test_long_caption_tooltip(panel, make_png):
+    steps = _steps(make_png, 1)
+    steps[0].caption = "Enter a valid user name and password then press Sign in. " * 6
+    panel.set_steps(steps)
+    assert steps[0].caption in panel.list.item(0).toolTip()
+
+
+def test_row_buttons_min_size(panel, make_png):
+    panel.set_steps(_steps(make_png, 2))
+    for sid in panel.ids():
+        btns = panel.row_buttons(sid)
+        assert set(btns) == {"pass", "fail", "blocked"}
+        for b in btns.values():
+            assert b.height() >= 28 and b.width() >= 24
+            assert b.toolTip()
+    assert "Pass" in panel.row_buttons("s0")["pass"].text()
+    assert "Fail" in panel.row_buttons("s0")["fail"].text()
+
+
+def test_click_filled_status_clears(panel, make_png, qtbot):
+    panel.set_steps(_steps(make_png, 2, status="pass"))
+    with qtbot.waitSignal(panel.statusRequested) as sig:
+        panel.row_buttons("s1")["pass"].click()  # filled: clears
+    assert sig.args == ["s1", ""]
+    with qtbot.waitSignal(panel.statusRequested) as sig:
+        panel.row_buttons("s1")["fail"].click()  # outlined: sets
+    assert sig.args == ["s1", "fail"]
+    # the filled button is the one for the step's status
+    assert panel.row_buttons("s0")["pass"].property("filled") is True
+    assert panel.row_buttons("s0")["fail"].property("filled") is False
+
+
+def test_letter_keys_set_status(panel, make_png, qtbot):
+    panel.set_steps(_steps(make_png, 2))
+    panel.list.setCurrentRow(1)
+    panel.list.setFocus()
+    for key, want in ((Qt.Key_P, "pass"), (Qt.Key_F, "fail"), (Qt.Key_B, "blocked"), (Qt.Key_0, "")):
+        with qtbot.waitSignal(panel.statusRequested) as sig:
+            qtbot.keyClick(panel.list, key)
+        assert sig.args == ["s1", want]
+
+
+def test_letter_keys_ignored_in_caption(window, qtbot):
+    window.add_image(Image.new("RGB", (200, 100)), "c")
+    window.editor.header.caption.setFocus()
+    qtbot.keyClicks(window.editor.header.caption, "p")
+    assert "status" not in window.doc.steps[0].extra
+
+
+def test_real_mouse_click_reaches_row_button(panel, make_png, qtbot):
+    panel.set_steps(_steps(make_png, 2))
+    with qtbot.waitSignal(panel.statusRequested) as sig:
+        qtbot.mouseClick(panel.row_buttons("s1")["fail"], Qt.LeftButton)
+    assert sig.args == ["s1", "fail"]
+
+
+def test_row_button_is_found_under_the_pointer(panel, make_png, qtbot):
+    """A real mouse click goes to the widget under the pointer, so the buttons must be hit-testable."""
+    panel.set_steps(_steps(make_png, 2))
+    qtbot.wait(50)  # the list places its row widgets when it next lays out
+    btn = panel.row_buttons("s1")["fail"]
+    pos = panel.list.viewport().mapFromGlobal(btn.mapToGlobal(btn.rect().center()))
+    assert panel.list.viewport().childAt(pos) is btn
+
+
+def test_click_beside_buttons_selects_row(panel, make_png, qtbot):
+    """The row's widget ignores clicks outside its buttons, so they reach the list (select / drag)."""
+    panel.set_steps(_steps(make_png, 2))
+    panel.list.setCurrentRow(0)
+    rect = panel.list.visualItemRect(panel.list.item(1))
+    pos = rect.topLeft() + type(rect.topLeft())(20, 10)
+    child = panel.list.viewport().childAt(pos)
+    qtbot.mouseClick(
+        child or panel.list.viewport(),
+        Qt.LeftButton,
+        pos=child.mapFrom(panel.list.viewport(), pos) if child else pos,
+    )
+    assert panel.current_id() == "s1"
