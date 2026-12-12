@@ -20,7 +20,7 @@ from snapdoc.history import History
 from snapdoc.imaging.annotations import Annotation, next_badge_number
 from snapdoc.imaging.hit import moved
 from snapdoc.imaging.operations import Operation
-from snapdoc.model import STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step, new_id
+from snapdoc.model import CAPTION_SOURCE_KEY, STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step, new_id
 
 
 class Document:
@@ -66,10 +66,15 @@ class Document:
         return [s.id for s in self.steps]
 
     # ---------- changing ----------
-    def add_image(self, img: Image.Image, caption: str = "") -> Step:
-        """Store the screenshot as a lossless PNG in the session folder and append a step."""
+    def add_image(self, img: Image.Image, caption: str = "", source: dict[str, str] | None = None) -> Step:
+        """Store the screenshot as a lossless PNG in the session folder and append a step.
+
+        `source` ({"kind", "name"}) records the control the caption was written from (session only).
+        """
         path = session.save_image(self.folder, img)
         step = Step(str(path), caption)
+        if source:
+            step.extra[CAPTION_SOURCE_KEY] = dict(source)
         self.steps.append(step)
         return step
 
@@ -127,7 +132,15 @@ class Document:
         self.steps = [by_id[i] for i in step_ids]
 
     def set_caption(self, step_id: str, caption: str) -> None:
-        self.get(step_id).caption = caption
+        """Set the caption. A different text means the tester took over, so the caption source is dropped."""
+        step = self.get(step_id)
+        if caption != step.caption:
+            step.extra.pop(CAPTION_SOURCE_KEY, None)
+        step.caption = caption
+
+    def caption_source(self, step_id: str) -> dict[str, str] | None:
+        """The control the caption was written from, or None (never exported)."""
+        return self.get(step_id).extra.get(CAPTION_SOURCE_KEY)
 
     def record_snapshot(self, step_id: str) -> None:
         """Save the step's marks for Undo. Call this just BEFORE any change to them (add, restyle...)."""

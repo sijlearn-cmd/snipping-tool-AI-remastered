@@ -34,6 +34,8 @@ def new_id() -> str:
 STEP_STATUSES = ("pass", "fail", "blocked")
 # Optional per-step notes, stored in Step.extra[key].
 STEP_NOTE_KEYS = ("expected", "actual")
+# Session-only: which control a caption was written from, {"kind": str, "name": str}. No exporter reads it.
+CAPTION_SOURCE_KEY = "caption_source"
 
 
 @dataclass
