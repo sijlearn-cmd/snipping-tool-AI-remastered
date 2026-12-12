@@ -1,0 +1,137 @@
+"""element_info: read the clicked / focused control. The Windows UI Automation layer is faked."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from snapdoc import element_info
+from snapdoc.ui_element import ElementInfo
+
+PROBE = Path(__file__).resolve().parent.parent / "scripts" / "uia_probe.py"
+
+
+class FakeElement:
+    """Stands in for one UIA element. `reads` records which properties were read."""
+
+    def __init__(self, name="", control_type=50000, parent=None, is_password=False, toggle=None):
+        self._name = name
+        self.control_type = control_type
+        self.parent_element = parent
+        self.is_password = is_password
+        self.toggle = toggle
+        self.reads = []
+
+    @property
+    def name(self):
+        self.reads.append("name")
+        return self._name
+
+
+class FakeUia:
+    """Stands in for the UIA backend: the element lookups plus the toggle state and the parent walk."""
+
+    def __init__(self, element=None, delay=0.0, error=None):
+        self.element = element
+        self.delay = delay
+        self.error = error
+
+    def _answer(self):
+        if self.delay:
+            time.sleep(self.delay)
+        if self.error:
+            raise self.error
+        return self.element
+
+    def element_from_point(self, x, y):
+        return self._answer()
+
+    def focused_element(self):
+        return self._answer()
+
+
+def test_none_off_windows(monkeypatch):
+    monkeypatch.delitem(sys.modules, "comtypes", raising=False)
+    assert element_info.element_at(10, 20, platform="linux") is None
+    assert element_info.focused_element(platform="darwin") is None
+    assert "comtypes" not in sys.modules
+
+
+def test_button_from_fake_uia():
+    uia = FakeUia(FakeElement("Add to Cart", control_type=50000))
+    assert element_info.element_at(5, 6, platform="win32", uia=uia) == ElementInfo("Add to Cart", "button")
+    assert element_info.focused_element(platform="win32", uia=uia) == ElementInfo("Add to Cart", "button")
+
+
+def test_list_item_container():
+    combo = FakeElement("Size", control_type=50003)
+    popup = FakeElement("", control_type=50008, parent=combo)  # the list between the item and the combo box
+    item = FakeElement("Large", control_type=50007, parent=popup)
+    info = element_info.element_at(1, 1, platform="win32", uia=FakeUia(item))
+    assert info == ElementInfo("Large", "list item", container_name="Size", container_kind="drop-down")
+
+
+def test_container_search_stops_after_three_parents():
+    far = FakeElement("Size", control_type=50003)
+    a = FakeElement("", 50026, parent=far)
+    b = FakeElement("", 50026, parent=a)
+    c = FakeElement("", 50026, parent=b)
+    item = FakeElement("Large", control_type=50007, parent=c)
+    info = element_info.element_at(1, 1, platform="win32", uia=FakeUia(item))
+    assert info is not None and info.container_name == ""
+
+
+def test_check_box_state():
+    box = FakeElement("Remember me", control_type=50002, toggle=1)
+    info = element_info.element_at(1, 1, platform="win32", uia=FakeUia(box))
+    assert info == ElementInfo("Remember me", "check box", checked=True)
+
+
+def test_password_flag():
+    box = FakeElement("Secret123", control_type=50004, is_password=True)
+    info = element_info.element_at(1, 1, platform="win32", uia=FakeUia(box))
+    assert info is not None and info.is_password is True
+    assert info.name == "" and info.kind == "text box"
+    assert "name" not in box.reads
+
+
+def test_timeout_returns_none():
+    uia = FakeUia(FakeElement("Slow", 50000), delay=1.0)
+    start = time.monotonic()
+    assert element_info.element_at(1, 1, timeout_s=0.2, platform="win32", uia=uia) is None
+    assert time.monotonic() - start < 0.5
+
+
+def test_uia_error_returns_none():
+    uia = FakeUia(error=OSError("UIA_E_ELEMENTNOTAVAILABLE"))
+    assert element_info.element_at(1, 1, platform="win32", uia=uia) is None
+    assert element_info.focused_element(platform="win32", uia=uia) is None
+
+
+def test_no_element_is_none():
+    assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(None)) is None
+
+
+def test_unknown_control_type_is_other():
+    info = element_info.element_at(1, 1, platform="win32", uia=FakeUia(FakeElement("Thing", 59999)))
+    assert info == ElementInfo("Thing", "other")
+
+
+def test_probe_help():
+    result = subprocess.run(
+        [sys.executable, str(PROBE), "--help"], capture_output=True, text=True, timeout=60
+    )
+    assert result.returncode == 0
+    assert "typed" in result.stdout.lower()
+    assert "click" in result.stdout.lower()
+
+
+@pytest.mark.parametrize("control_type", sorted(element_info.CONTROL_KINDS))
+def test_every_mapped_kind_is_known(control_type):
+    from snapdoc.ui_element import KINDS
+
+    assert element_info.CONTROL_KINDS[control_type] in KINDS

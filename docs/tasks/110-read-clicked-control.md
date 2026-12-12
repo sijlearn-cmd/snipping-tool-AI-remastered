@@ -18,14 +18,14 @@ size: M
 - New `scripts/uia_probe.py` for the owner: `python scripts/uia_probe.py` prints, for 10 clicks (pynput mouse listener), the `ElementInfo` and the caption `captioning.click_caption` would write, then exits. It prints nothing typed.
 
 ## Acceptance criteria
-- [ ] Given `sys.platform` is not "win32", then both functions return None without importing comtypes.
-- [ ] Given a fake UIA layer that returns a button named "Add to Cart", then `element_at` returns `ElementInfo("Add to Cart", "button")`.
-- [ ] Given a fake list item "Large" whose parent's parent is a combo box "Size", then `container_name` is "Size" and `container_kind` is "drop-down".
-- [ ] Given a fake element that is a password box, then `is_password` is True and the name is never read past the flag.
-- [ ] Given a fake UIA call that takes 1 s, then `element_at` returns None in under 0.5 s.
-- [ ] Given a fake UIA call that raises (`UIA_E_ELEMENTNOTAVAILABLE`), then the result is None.
-- [ ] Given `scripts/uia_probe.py --help`, then it explains what it prints and that it reads no typed text.
-- [ ] The architecture test passes (no Qt import); ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given `sys.platform` is not "win32", then both functions return None without importing comtypes.
+- [x] Given a fake UIA layer that returns a button named "Add to Cart", then `element_at` returns `ElementInfo("Add to Cart", "button")`.
+- [x] Given a fake list item "Large" whose parent's parent is a combo box "Size", then `container_name` is "Size" and `container_kind` is "drop-down".
+- [x] Given a fake element that is a password box, then `is_password` is True and the name is never read past the flag.
+- [x] Given a fake UIA call that takes 1 s, then `element_at` returns None in under 0.5 s.
+- [x] Given a fake UIA call that raises (`UIA_E_ELEMENTNOTAVAILABLE`), then the result is None.
+- [x] Given `scripts/uia_probe.py --help`, then it explains what it prints and that it reads no typed text.
+- [x] The architecture test passes (no Qt import); ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 - [ ] Owner check (not CI): the owner runs `python scripts/uia_probe.py` on Windows, clicks a button, a drop-down and a text box in Chrome or Edge and in one desktop app, and posts the output on the PR.
 
 ## Files to read
