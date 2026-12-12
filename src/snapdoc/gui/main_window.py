@@ -502,6 +502,11 @@ class MainWindow(QMainWindow):
     def _update_export_label(self) -> None:
         self.actions["export"].setText(f"Export {FORMAT_LABELS[last_format(self.qs)]}")
 
+    def createPopupMenu(self):
+        """No right-click menu: Qt's default one lists "Main" as a tick box, and un-ticking it
+        hides the toolbar with nothing left to bring it back."""
+        return None
+
     def closeEvent(self, e):
         self.mini_bar.active = False
         self.mini_bar.close()
