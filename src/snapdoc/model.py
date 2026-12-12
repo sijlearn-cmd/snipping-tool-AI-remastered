@@ -34,6 +34,9 @@ def new_id() -> str:
 STEP_STATUSES = ("pass", "fail", "blocked")
 # Optional per-step notes, stored in Step.extra[key].
 STEP_NOTE_KEYS = ("expected", "actual")
+# Where an auto-written caption came from: Step.extra["caption_source"] = {"kind": str, "name": str}.
+# Session only: no exporter reads it (tests/test_export_privacy.py).
+CAPTION_SOURCE_KEY = "caption_source"
 
 
 @dataclass
