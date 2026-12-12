@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from snapdoc.captioning import MAX_CAPTION, suggest_caption
+from snapdoc.captioning import MAX_CAPTION, click_caption, focus_caption, suggest_caption
+from snapdoc.ui_element import ElementInfo
 
 
 @pytest.mark.parametrize(
@@ -39,3 +40,75 @@ def test_very_long_title_is_cut_to_the_limit():
 
 def test_title_at_the_limit_is_kept_whole():
     assert suggest_caption("y" * MAX_CAPTION) == "y" * MAX_CAPTION
+
+
+def test_button_caption():
+    assert click_caption(ElementInfo("Add to Cart", "button")) == "Click \u201cAdd to Cart\u201d"
+
+
+def test_dropdown_and_list_item():
+    assert click_caption(ElementInfo("Size", "drop-down")) == "Open the \u201cSize\u201d drop-down"
+    el = ElementInfo("Large", "list item", container_name="Size", container_kind="drop-down")
+    assert click_caption(el) == "Select \u201cLarge\u201d from \u201cSize\u201d"
+
+
+@pytest.mark.parametrize(
+    ("el", "expected"),
+    [
+        (ElementInfo("Add to Cart", "button"), "Click \u201cAdd to Cart\u201d"),
+        (ElementInfo("Order history", "link"), "Click \u201cOrder history\u201d"),
+        (ElementInfo("Size", "drop-down"), "Open the \u201cSize\u201d drop-down"),
+        (
+            ElementInfo("Large", "list item", "Size", "list"),
+            "Select \u201cLarge\u201d from \u201cSize\u201d",
+        ),
+        (
+            ElementInfo("Save as", "menu item", "File", "menu"),
+            "Choose \u201cSave as\u201d from the \u201cFile\u201d menu",
+        ),
+        (ElementInfo("Shipping", "tab"), "Open the \u201cShipping\u201d tab"),
+        (
+            ElementInfo("I agree to the terms", "check box", checked=False),
+            "Tick \u201cI agree to the terms\u201d",
+        ),
+        (ElementInfo("Express delivery", "option button"), "Choose \u201cExpress delivery\u201d"),
+        (ElementInfo("Email", "text box"), "Click in the \u201cEmail\u201d box"),
+        (ElementInfo("Password", "text box", is_password=True), "Click in the password box"),
+        (ElementInfo("", "button"), "Click here"),
+    ],
+)
+def test_wording_table(el, expected):
+    assert click_caption(el) == expected
+
+
+def test_untick_when_checked():
+    el = ElementInfo("I agree", "check box", checked=True)
+    assert click_caption(el).startswith("Untick")
+
+
+def test_sensitive_name_dropped():
+    assert click_caption(ElementInfo("jane@example.com", "link")) == "Click the link"
+    assert "jane" not in focus_caption(ElementInfo("jane@example.com", "text box"))
+
+
+def test_password_box():
+    el = ElementInfo("Password", "text box", is_password=True)
+    assert click_caption(el) == "Click in the password box"
+    assert "Password" not in focus_caption(el)
+
+
+def test_no_name_fallbacks():
+    for el in (None, ElementInfo("", "button"), ElementInfo("   ", "link")):
+        assert click_caption(el) == "Click here"
+        assert focus_caption(el) == ""
+
+
+def test_long_name_trimmed():
+    out = click_caption(ElementInfo("x" * 200, "button"))
+    assert len(out) <= MAX_CAPTION
+    assert out.endswith("\u2026")
+
+
+def test_name_is_tidied():
+    out = click_caption(ElementInfo('Say  "hi"\n now', "button"))
+    assert out == "Click \u201cSay \u201chi\u201d now\u201d"

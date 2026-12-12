@@ -17,16 +17,16 @@ size: S
 - Leave `suggest_caption` in place; cards 113 and 114 stop calling it.
 
 ## Acceptance criteria
-- [ ] Given `ElementInfo("Add to Cart", "button")`, then `click_caption` returns `Click “Add to Cart”`.
-- [ ] Given a drop-down named "Size", then `Open the “Size” drop-down`; given list item "Large" in container "Size", then `Select “Large” from “Size”`.
-- [ ] Given each row of the table in UI_MAKEOVER §3, then the caption matches it (one parametrised test).
-- [ ] Given a check box with `checked=True` before the click, then the caption starts with "Untick".
-- [ ] Given a link named "jane@example.com", then the caption is "Click the link" (the email never appears).
-- [ ] Given a password text box named "Password", then the caption is "Click in the password box".
-- [ ] Given `None` or an element with an empty name, then `click_caption` is "Click here" and `focus_caption` is "".
-- [ ] Given a 200-character name, then the caption is at most 80 characters and ends with "…".
-- [ ] `ui_element.py` and `captioning.py` import no Qt (the architecture test passes).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given `ElementInfo("Add to Cart", "button")`, then `click_caption` returns `Click “Add to Cart”`.
+- [x] Given a drop-down named "Size", then `Open the “Size” drop-down`; given list item "Large" in container "Size", then `Select “Large” from “Size”`.
+- [x] Given each row of the table in UI_MAKEOVER §3, then the caption matches it (one parametrised test).
+- [x] Given a check box with `checked=True` before the click, then the caption starts with "Untick".
+- [x] Given a link named "jane@example.com", then the caption is "Click the link" (the email never appears).
+- [x] Given a password text box named "Password", then the caption is "Click in the password box".
+- [x] Given `None` or an element with an empty name, then `click_caption` is "Click here" and `focus_caption` is "".
+- [x] Given a 200-character name, then the caption is at most 80 characters and ends with "…".
+- [x] `ui_element.py` and `captioning.py` import no Qt (the architecture test passes).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
