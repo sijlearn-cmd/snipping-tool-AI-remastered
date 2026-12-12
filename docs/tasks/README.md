@@ -245,10 +245,10 @@ the clicked control and **the page title is no longer used**.
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] todo | [106 One "New capture" button with a mode menu](106-new-capture-button.md) | M | — | Makeover |
-| [ ] todo | [107 Pass / Fail / Blocked buttons on every step row](107-step-row-results.md) | M | — | Makeover |
-| [ ] todo | [109 Caption wording for a clicked control (no Qt)](109-click-caption-wording.md) | S | — | Smarter capture (G3) |
-| [ ] todo | [112 Remember where a caption came from](112-caption-source-data.md) | S | — | Smarter capture (G3) |
+| [x] done | [106 One "New capture" button with a mode menu](106-new-capture-button.md) | M | — | Makeover |
+| [x] done | [107 Pass / Fail / Blocked buttons on every step row](107-step-row-results.md) | M | — | Makeover |
+| [x] done | [109 Caption wording for a clicked control (no Qt)](109-click-caption-wording.md) | S | — | Smarter capture (G3) |
+| [x] done | [112 Remember where a caption came from](112-caption-source-data.md) | S | — | Smarter capture (G3) |
 | [ ] todo | [108 Step details panel on the right](108-step-details-panel.md) | M | — (after 106) | Makeover |
 | [ ] todo | [110 Read the clicked or focused control on Windows](110-read-clicked-control.md) | M | 109 | Smarter capture (G3) |
 | [ ] todo | [111 Windows build ships the UI Automation wrapper](111-package-ui-automation.md) | S | 110 | Smarter capture (G3) |
