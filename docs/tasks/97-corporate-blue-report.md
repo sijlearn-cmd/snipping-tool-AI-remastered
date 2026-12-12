@@ -4,10 +4,10 @@ role: data
 depends: —
 size: S
 
-**Story:** As a tester sending evidence to a team with a blue brand (our example: Spectrum), I want a report template with navy headings and brand-blue tables, so that the Word, PDF and HTML reports match the company's documents.
+**Story:** As a tester, I want a report template with navy headings and blue tables, so that the Word, PDF and HTML reports look clean and consistent.
 **Role:** data · **Size:** S · **Depends on:** — · **Roadmap item:** Round 11: owner feedback (point 2)
 
-**Why:** [OWNER_FEEDBACK_2026-12-10.md](../OWNER_FEEDBACK_2026-12-10.md) §2. Templates are data (`export/templates.py`, CLAUDE.md design rule), so this is one new entry, no exporter change. Name (owner decision 2026-12-10): "Navy and sky (Letter)", generic, no Spectrum name or logo.
+**Why:** [OWNER_FEEDBACK_2026-12-10.md](../OWNER_FEEDBACK_2026-12-10.md) §2. Templates are data (`export/templates.py`, CLAUDE.md design rule), so this is one new entry, no exporter change. Name (owner decision 2026-12-10): "Navy and sky (Letter)", a generic name.
 
 **How (our own choice; the developer may change details, not the criteria):**
 - `BUILTIN` gets `replace(STANDARD, id="navy_sky", name="Navy and sky (Letter)", accent="#003057", table_fill="#E6F4FB", table_border="#0076BC", muted="#5C5D60")`. Status colours stay (green/red/amber carry meaning, not brand).
