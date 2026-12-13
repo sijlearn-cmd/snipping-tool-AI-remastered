@@ -70,7 +70,10 @@ def main(argv: list[str] | None = None) -> int:
         help="also print the UIA control type id and name of the control and its 3 parents",
     )
     parser.add_argument(
-        "--settle", type=float, default=SETTLE_S, help="seconds to wait after a click before asking (default 0.1)"
+        "--settle",
+        type=float,
+        default=SETTLE_S,
+        help="seconds to wait after a click before asking (default 0.1)",
     )
     parser.add_argument("--clicks", type=int, default=CLICKS, help="how many clicks to read before exiting")
     args = parser.parse_args(argv)
