@@ -121,6 +121,65 @@ def test_unknown_control_type_is_other():
     assert info == ElementInfo("Thing", "other")
 
 
+def test_blank_name_uses_label():
+    box = FakeElement("", control_type=50003)
+    box.label = "Size"
+    assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(box)) == ElementInfo(
+        "Size", "drop-down"
+    )
+
+
+def test_nameless_inner_element_uses_named_button_around_it():
+    button = FakeElement("Shop", control_type=50000)
+    inner = FakeElement("", control_type=50020, parent=FakeElement("", 50026, parent=button))
+    assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(inner)) == ElementInfo(
+        "Shop", "button"
+    )
+
+
+def test_nameless_inner_element_without_named_control_stays_blank():
+    inner = FakeElement("", control_type=50020, parent=FakeElement("Page", 50030))
+    assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(inner)) == ElementInfo("", "other")
+
+
+def _load_probe():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("uia_probe", PROBE)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_probe_stops_after_the_requested_clicks():
+    import queue
+
+    probe = _load_probe()
+    q = queue.Queue()
+    for n in range(30):
+        q.put((n, n))
+    lines = []
+    shown = probe.read_clicks(q, 10, lambda x, y: f"el{x}", str, lambda: False, lines.append, settle_s=0)
+    assert shown == 10
+    assert len(lines) == 20
+    assert q.qsize() == 20  # the rest are left alone
+
+
+def test_probe_skips_clicks_in_its_own_window():
+    import queue
+
+    probe = _load_probe()
+    q = queue.Queue()
+    for n in range(4):
+        q.put((n, n))
+    own = iter([True, False, True, False])
+    lines = []
+    shown = probe.read_clicks(q, 2, lambda x, y: f"el{x}", str, lambda: next(own), lines.append, settle_s=0)
+    assert shown == 2
+    assert lines[0].startswith("1. (1, 1)") and lines[2].startswith("2. (3, 3)")
+
+
 def test_probe_help():
     result = subprocess.run(
         [sys.executable, str(PROBE), "--help"], capture_output=True, text=True, timeout=60

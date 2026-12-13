@@ -39,6 +39,17 @@ CONTAINER_KINDS: dict[int, str] = {
     50018: "tab",  # tab strip
 }
 CONTAINED_KINDS = ("list item", "menu item", "tab")
+# Kinds a nameless inner element may borrow its name from (see `_named_ancestor`).
+CLICKABLE_KINDS = (
+    "button",
+    "link",
+    "drop-down",
+    "list item",
+    "menu item",
+    "tab",
+    "check box",
+    "option button",
+)
 MAX_PARENTS = 3
 DEFAULT_TIMEOUT_S = 0.3
 PASSWORD_KIND = "text box"
@@ -86,13 +97,15 @@ def _read(find: Any, uia: Any) -> ElementInfo | None:
         com.close()
 
 
-def _describe(element: Any) -> ElementInfo | None:
+def _describe(element: Any, climb: bool = True) -> ElementInfo | None:
     if element is None:
         return None
     kind = CONTROL_KINDS.get(int(element.control_type), "other")
     if element.is_password:  # check the flag first: the name of a password box is never read
         return ElementInfo("", PASSWORD_KIND, is_password=True)
-    name = str(element.name or "")
+    name = str(element.name or "").strip() or str(getattr(element, "label", "") or "").strip()
+    if not name and climb and kind == "other":
+        return _named_ancestor(element) or ElementInfo("", kind)
     checked: bool | None = None
     if kind == "check box":
         state = element.toggle
@@ -101,6 +114,19 @@ def _describe(element: Any) -> ElementInfo | None:
     if kind in CONTAINED_KINDS:
         container_name, container_kind = _container(element)
     return ElementInfo(name, kind, container_name, container_kind, False, checked)
+
+
+def _named_ancestor(element: Any) -> ElementInfo | None:
+    """A click often lands on the icon or text inside a button: use the named control around it."""
+    parent = element
+    for _ in range(MAX_PARENTS):
+        parent = parent.parent_element
+        if parent is None:
+            return None
+        info = _describe(parent, climb=False)
+        if info is not None and info.name and info.kind in CLICKABLE_KINDS:
+            return info
+    return None
 
 
 def _container(element: Any) -> tuple[str, str]:
@@ -149,6 +175,14 @@ class _ComElement:  # pragma: no cover - needs a real Windows desktop
     @property
     def name(self) -> str:
         return str(self._raw.CurrentName or "")
+
+    @property
+    def label(self) -> str:
+        """The name of the element's label (UIA "LabeledBy"), for controls without a name of their own."""
+        try:
+            return str(self._raw.CurrentLabeledBy.CurrentName or "")
+        except Exception:
+            return ""
 
     @property
     def toggle(self) -> int | None:
