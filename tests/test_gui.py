@@ -870,3 +870,37 @@ def test_more_menu_has_shortcuts(window):
     assert window.actions["capture_region"].toolTip().endswith("(Shift+Print)")
     assert window.qs.value("hotkeys/full") == "Print"
     assert window.capture_flow.key_text("region") == "Shift+Print"
+
+
+# ---------- hotkey captures are captioned from the focused control (card 114) ----------
+def _emit_capture(window, element):
+    window.capture_flow.captured.emit(Image.new("RGB", (40, 30), "white"), element)
+    return window.doc.steps[-1]
+
+
+def test_hotkey_capture_caption_from_focus(window):
+    from snapdoc.ui_element import ElementInfo
+
+    step = _emit_capture(window, ElementInfo("Size", "drop-down"))
+    assert step.caption == "Open the “Size” drop-down"
+    assert step.extra["caption_source"] == {"kind": "drop-down", "name": "Size"}
+
+
+def test_no_focus_gives_empty_caption(window):
+    step = _emit_capture(window, None)
+    assert step.caption == "" and "caption_source" not in step.extra
+
+
+def test_auto_caption_off_no_source(window):
+    from snapdoc.ui_element import ElementInfo
+
+    window.qs.setValue("auto_caption", False)
+    step = _emit_capture(window, ElementInfo("Size", "drop-down"))
+    assert step.caption == "" and "caption_source" not in step.extra
+
+
+def test_quick_card_after_capture(window):
+    from snapdoc.ui_element import ElementInfo
+
+    _emit_capture(window, ElementInfo("Size", "drop-down"))
+    assert window.quick_card is not None and window.quick_card.isVisible()

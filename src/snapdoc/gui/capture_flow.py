@@ -1,7 +1,7 @@
 """The capture workflow: hide the window, wait, grab (full screen, region or active window), show it again.
 
 Also owns the global capture hotkeys (saved choice, default F9/F10/Shift+F10/F11). It only *produces* images (the `captured` signal, with the
-front window's title for the caption); what happens to them is the main window's business.
+control that had the keyboard focus, for the caption); what happens to them is the main window's business.
 """
 
 from __future__ import annotations
@@ -13,9 +13,10 @@ from PySide6.QtCore import QByteArray, QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
 
-from snapdoc import APP_NAME, capture, hotkey_win, hotkeys, window_info
+from snapdoc import APP_NAME, capture, element_info, hotkey_win, hotkeys, window_info
 from snapdoc.geometry import Rect
 from snapdoc.gui.region_selector import RegionCapture
+from snapdoc.ui_element import ElementInfo
 
 LAST_REGION_KEY = "capture/last_region"  # QSettings key, "x,y,w,h" in desktop pixels
 HIDE_DELAY_MS = 350  # time for the window to disappear before the screenshot
@@ -36,7 +37,8 @@ class _HotkeyBridge(QObject):
 
 
 class CaptureFlow(QObject):
-    captured = Signal(object, str)  # PIL.Image, title of the window in front ("" if unknown)
+    # PIL.Image, the control that had the focus (ElementInfo, or None: button capture, unknown, or not Windows)
+    captured = Signal(object, object)
     status = Signal(str)
     region_remembered = Signal()  # a region exists now, so "Repeat region" can be enabled
 
@@ -57,7 +59,8 @@ class CaptureFlow(QObject):
         self._saved_geometry = QByteArray()
         self._saved_state = Qt.WindowState.WindowNoState
         self.region: RegionCapture | None = None
-        self._title = ""
+        self._from_hotkey = False
+        self._element: ElementInfo | None = None
         self._hk: Any = None
         self._system: Any = None  # Windows RegisterHotKey object (or a test fake)
         self._shortcuts: dict[str, QShortcut] = {}
@@ -188,6 +191,7 @@ class CaptureFlow(QObject):
             QMessageBox.warning(self.window, APP_NAME, str(e))
             return
         self.busy = True
+        self._from_hotkey = from_hotkey
         stay_hidden = from_hotkey and self.window.isMinimized()
         self._restore_after = not stay_hidden
         if not stay_hidden:
@@ -199,15 +203,17 @@ class CaptureFlow(QObject):
         QTimer.singleShot(self.delay_s() * 1000 + HIDE_DELAY_MS, lambda: self._grab(mode))
 
     def _grab(self, mode: str) -> None:
-        # Read the front window *after* SnapDoc hid itself (and before the region overlay
-        # appears), so it is the app under test. None off Windows or if there's no window.
+        # Read the front window and the focused control *after* SnapDoc hid itself (and before the
+        # region overlay appears), so they belong to the app under test. The window gives only the
+        # rectangle for window capture; the caption comes from the control. A capture started from
+        # SnapDoc's own button has no outside focus, so it is not read (empty caption).
         info = window_info.active_window()
-        self._title = info.title if info else ""
+        self._element = element_info.focused_element() if self._from_hotkey else None
         try:
             if mode == "full":
                 img = capture.grab(self.monitor())
                 self._finish()
-                self.captured.emit(img, self._title)
+                self.captured.emit(img, self._element)
             elif mode == "repeat":
                 rect = self.last_region()
                 if rect is None:
@@ -216,11 +222,11 @@ class CaptureFlow(QObject):
                     )
                 img = capture.grab_rect(rect)  # clamps to the current screens
                 self._finish()
-                self.captured.emit(img, self._title)
+                self.captured.emit(img, self._element)
             elif mode == "window":
                 img = self._grab_window(info)
                 self._finish()
-                self.captured.emit(img, self._title)
+                self.captured.emit(img, self._element)
             else:
                 self.region = RegionCapture(self)
                 self.region.selected.connect(self._on_region)
@@ -241,7 +247,7 @@ class CaptureFlow(QObject):
             self.qs.setValue(LAST_REGION_KEY, capture.rect_to_text(rect))
             self.region_remembered.emit()
         self._finish()
-        self.captured.emit(crop, self._title)
+        self.captured.emit(crop, self._element)
 
     def _finish(self) -> None:
         self.busy = False
