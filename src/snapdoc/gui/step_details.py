@@ -8,6 +8,8 @@ the Document. Only the width rules (`usable_width`) are plain functions, so they
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -20,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from snapdoc.gui import icons, theme
 from snapdoc.gui.report_header import ReportHeader
 from snapdoc.gui.step_header import STATUS_CHIPS, CaptionEdit, StatusChip
 from snapdoc.gui.theme import SPACING, set_role
@@ -30,6 +33,7 @@ MIN_WIDTH = 260  # at a 1024 px window the panel may shrink to this; nothing is 
 WIDTH_KEY = "layout/details_width"  # QSettings key, in px
 MAX_SHARE = 0.5  # a saved width above half the window is treated as stale (e.g. from a bigger screen)
 EMPTY_TEXT = "Capture a step to see its details"
+SOURCE_TEXT = "Written from your click \u2014 {kind} \u201c{name}\u201d"
 
 
 def usable_width(saved: object, window_width: int) -> int:
@@ -99,6 +103,23 @@ class StepDetails(QWidget):
         self.caption.textEdited.connect(self.captionEdited)
         block.addWidget(self.caption)
 
+        # "Written from your click": shown only while the caption is still the one SnapDoc wrote
+        self.source_lookup: Callable[[], dict[str, str] | None] | None = None  # set by the main window
+        self.source_box = QWidget()
+        self.source_box.setObjectName("captionSource")
+        src = QHBoxLayout(self.source_box)
+        src.setContentsMargins(0, 0, 0, 0)
+        src.setSpacing(SPACING["xs"])
+        self.source_icon = QLabel()
+        src.addWidget(self.source_icon, 0, Qt.AlignTop)
+        self.source_label = QLabel("")
+        self.source_label.setWordWrap(True)
+        set_role(self.source_label, "caption")
+        src.addWidget(self.source_label, 1)
+        self.source_box.setVisible(False)
+        block.addWidget(self.source_box)
+        self.caption.textEdited.connect(lambda _t: self.source_box.setVisible(False))
+
         block.addWidget(self._section_label("Result"))
         chips = QWidget()
         chip_row = QHBoxLayout(chips)
@@ -167,6 +188,16 @@ class StepDetails(QWidget):
 
     def set_caption(self, text: str) -> None:
         self.caption.setText(text)
+        self.set_caption_source(self.source_lookup() if self.source_lookup else None)
+
+    def set_caption_source(self, source: dict[str, str] | None) -> None:
+        """Show "Written from your click — button “Add to Cart”", or hide the box when there is no source."""
+        if not source or not source.get("name"):
+            self.source_box.setVisible(False)
+            return
+        self.source_label.setText(SOURCE_TEXT.format(kind=source.get("kind", "control"), name=source["name"]))
+        self.source_icon.setPixmap(icons.icon("select", theme.current_tokens()["muted"]).pixmap(16, 16))
+        self.source_box.setVisible(True)
 
     def set_editable(self, enabled: bool) -> None:
         self.caption.setEnabled(enabled)

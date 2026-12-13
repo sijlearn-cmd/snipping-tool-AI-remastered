@@ -323,6 +323,7 @@ def test_more_menu_theme_items(qapp, window, qsettings):
         "Theme",
         "Report settings\u2026",
         "Show quick card after capture",
+        "Captions from clicks",
         "Shortcuts\u2026",
     ]
     items = {a.text(): a for a in window.theme_menu.actions()}
@@ -904,3 +905,13 @@ def test_quick_card_after_capture(window):
 
     _emit_capture(window, ElementInfo("Size", "drop-down"))
     assert window.quick_card is not None and window.quick_card.isVisible()
+
+
+def test_captions_from_clicks_toggle_saved(qtbot, tmp_path, qsettings, window):
+    assert window.captions_from_clicks_item.isChecked()  # on by default
+    assert "click" in window.captions_from_clicks_item.toolTip()
+    window.captions_from_clicks_item.setChecked(False)
+    assert qsettings.value("auto_caption", True, type=bool) is False
+    again = mw.MainWindow(base_dir=tmp_path, qsettings=qsettings, global_hotkeys=False)
+    qtbot.addWidget(again)
+    assert not again.captions_from_clicks_item.isChecked()

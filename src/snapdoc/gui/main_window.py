@@ -309,6 +309,12 @@ class MainWindow(QMainWindow):
         qc.setChecked(quick_card.enabled(self.qs))
         qc.toggled.connect(lambda on: self.qs.setValue(quick_card.SETTING_KEY, on))
         self.quick_card_item = qc
+        cc = self.actions["more"].menu().addAction("Captions from clicks")
+        cc.setCheckable(True)
+        cc.setToolTip("Write each step's caption from the control you clicked (Windows)")
+        cc.setChecked(self.qs.value("auto_caption", True, type=bool))
+        cc.toggled.connect(lambda on: self.qs.setValue("auto_caption", on))
+        self.captions_from_clicks_item = cc
         sc = self.actions["more"].menu().addAction("Shortcuts\u2026")
         sc.triggered.connect(self._open_shortcuts)
         self.shortcuts_item = sc
@@ -393,6 +399,9 @@ class MainWindow(QMainWindow):
     def _build_body(self):
         self.steps_panel = StepListPanel()
         self.editor = StepEditor()
+        self.editor.details.source_lookup = lambda: (
+            self.doc.caption_source(self.editor.step.id) if self.editor.step else None
+        )
         self.step_flow.connect()
         redaction_wiring.connect(self)
         self.steps_panel.duplicateRequested.connect(self.step_flow.duplicate_selected)
