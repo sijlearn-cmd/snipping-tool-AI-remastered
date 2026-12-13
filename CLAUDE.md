@@ -100,6 +100,7 @@ Gotchas:
   (`ocr_models.site_dir`). Download alone is not enough; unpack into `site.part/`, then rename. Changing the pack needs a new `PACK_VERSION`.
 - `smooth.py` scales number fields in `GEOMETRY_FIELDS` and lists of points in `POINT_FIELDS` (e.g. `Marker.points`):
   a new mark with a point list must be added to `POINT_FIELDS` or it is drawn unscaled (no guard test; `test_marker_points_scaled` covers `Marker` only).
+- Recorder captions: `RecorderFlow._on_click` starts `element_info.element_at` on a `QThreadPool` worker per click (token in `_pending`); the step is added when the grab and lookup are ready or at `recorder.LOOKUP_DEADLINE_MS` (900). Check boxes are asked again at 0.5 s (`recorder.look_up_element`). Never use the window title.
 - The all-steps sensitive-data search is wired in `gui/redaction_wiring.py` (steps, goto, `allRedactionsAccepted`).
 
 ## Playbook settings
