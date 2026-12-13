@@ -21,7 +21,7 @@ KINDS = (
 
 @dataclass(frozen=True)
 class ElementInfo:
-    """A control under the pointer. `checked` is its state before the click (None = not a check box)."""
+    """A control under the pointer. `checked` is its state after the click, read about 0.5 s later (None = not a check box or unknown)."""
 
     name: str
     kind: str

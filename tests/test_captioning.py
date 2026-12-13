@@ -68,7 +68,7 @@ def test_dropdown_and_list_item():
         ),
         (ElementInfo("Shipping", "tab"), "Open the \u201cShipping\u201d tab"),
         (
-            ElementInfo("I agree to the terms", "check box", checked=False),
+            ElementInfo("I agree to the terms", "check box", checked=True),
             "Tick \u201cI agree to the terms\u201d",
         ),
         (ElementInfo("Express delivery", "option button"), "Choose \u201cExpress delivery\u201d"),
@@ -82,7 +82,7 @@ def test_wording_table(el, expected):
 
 
 def test_untick_when_checked():
-    el = ElementInfo("I agree", "check box", checked=True)
+    el = ElementInfo("I agree", "check box", checked=False)  # state after the click
     assert click_caption(el).startswith("Untick")
 
 

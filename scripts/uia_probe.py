@@ -19,7 +19,9 @@ from collections.abc import Callable
 from typing import Any
 
 CLICKS = 10
-SETTLE_S = 0.1  # let the click take effect (and the window activate) before asking
+SETTLE_S = (
+    0.5  # let the click take effect before asking: Chrome shows a check box's new state after ~0.1-0.5 s
+)
 
 
 def read_clicks(
@@ -73,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         "--settle",
         type=float,
         default=SETTLE_S,
-        help="seconds to wait after a click before asking (default 0.1)",
+        help="seconds to wait after a click before asking (default 0.5)",
     )
     parser.add_argument("--clicks", type=int, default=CLICKS, help="how many clicks to read before exiting")
     args = parser.parse_args(argv)
