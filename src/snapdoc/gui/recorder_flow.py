@@ -9,16 +9,18 @@ from __future__ import annotations
 
 import time
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QLabel, QMessageBox
 
-from snapdoc import APP_NAME, capture, hotkey_win, hotkeys, recorder, window_info
+from snapdoc import APP_NAME, capture, element_info, hotkey_win, hotkeys, recorder
 from snapdoc.geometry import MonitorInfo, Rect
 from snapdoc.gui.theme import set_role
 from snapdoc.imaging.annotations import ClickMarker
+from snapdoc.ui_element import ElementInfo
 
 if TYPE_CHECKING:
     from snapdoc.gui.main_window import MainWindow
@@ -29,6 +31,35 @@ class _Bridge(QObject):
 
     clicked = Signal(int, int)
     toggle = Signal()
+
+
+class _Found(QObject):
+    done = Signal(int, object)  # token, ElementInfo | None
+
+
+class _Lookup(QRunnable):
+    """Finds the clicked control off the GUI thread (never inside the pynput callback)."""
+
+    def __init__(self, signals: _Found, token: int, x: int, y: int, started: float) -> None:
+        super().__init__()
+        self.signals, self.token, self.x, self.y, self.started = signals, token, x, y, started
+
+    def run(self) -> None:
+        info = recorder.look_up_element(self.x, self.y, element_info.element_at, self.started)
+        self.signals.done.emit(self.token, info)
+
+
+@dataclass
+class _Pending:
+    """One click waiting for its screen grab and its control lookup."""
+
+    x: int
+    y: int
+    img: Any = None
+    mon: MonitorInfo | None = None
+    info: ElementInfo | None = None
+    found: bool = False  # the lookup answered
+    expired: bool = False  # the deadline passed: add the step without the control
 
 
 class RecorderFlow(QObject):
@@ -42,6 +73,10 @@ class RecorderFlow(QObject):
         self.filter = recorder.ClickFilter(self._own_rects)
         self.recording = False
         self.count = 0  # steps added in this recording
+        self._token = 0  # one per accepted click; answers for a step already added are dropped
+        self._pending: dict[int, _Pending] = {}
+        self._found = _Found(self)
+        self._found.done.connect(self._on_found)
         self._hotkey: Any = None
         self._system: Any = None  # Windows RegisterHotKey object (or a test fake)
         self._shortcut: QShortcut | None = None
@@ -158,6 +193,7 @@ class RecorderFlow(QObject):
         if not self.recording:
             return
         self.recording = False
+        self._pending.clear()
         self.source.stop()
         self._update_indicator()
         self.toggled.emit(False)
@@ -176,32 +212,68 @@ class RecorderFlow(QObject):
         g, dpr = win.frameGeometry(), win.devicePixelRatioF()
         return [Rect(round(g.x() * dpr), round(g.y() * dpr), round(g.width() * dpr), round(g.height() * dpr))]
 
-    def _on_click(self, x: int, y: int) -> None:
-        if self.recording and self.filter.accept(x, y, time.monotonic()):
-            QTimer.singleShot(recorder.SETTLE_MS, lambda: self._grab(x, y))
+    def _auto_caption(self) -> bool:
+        qs = getattr(self.w, "qs", None)
+        return bool(qs.value("auto_caption", True, type=bool)) if qs is not None else True
 
-    def _grab(self, x: int, y: int) -> None:
-        if not self.recording:
+    def _on_click(self, x: int, y: int) -> None:
+        if not (self.recording and self.filter.accept(x, y, time.monotonic())):
             return
-        mon = recorder.monitor_for_point((x, y), capture.list_monitors())
+        self._token += 1
+        token, pending = self._token, _Pending(x, y)
+        self._pending[token] = pending
+        if self._auto_caption():  # look up at once: the click may close a menu before the grab
+            QThreadPool.globalInstance().start(_Lookup(self._found, token, x, y, time.monotonic()))
+            QTimer.singleShot(recorder.LOOKUP_DEADLINE_MS, lambda: self._expire(token))
+        else:
+            pending.found = True
+        QTimer.singleShot(recorder.SETTLE_MS, lambda: self._grab(token))
+
+    def _grab(self, token: int) -> None:
+        p = self._pending.get(token)
+        if p is None or not self.recording:
+            return
+        mon = recorder.monitor_for_point((p.x, p.y), capture.list_monitors())
         if mon is None:
+            del self._pending[token]
             return
         try:
-            img = capture.grab(mon.index)
+            p.img, p.mon = capture.grab(mon.index), mon
         except capture.CaptureError as e:
+            del self._pending[token]
             self.status.emit(str(e))
             return
-        info = window_info.active_window()
-        self.add_step(img, (x, y), mon, info.title if info else "")
+        self._finish_if_ready(token)
 
-    def add_step(self, img, point: tuple[int, int], mon: MonitorInfo, title: str) -> None:
+    def _on_found(self, token: int, info: ElementInfo | None) -> None:
+        if p := self._pending.get(token):  # else: the step was added already, drop the late answer
+            p.info, p.found = info, True
+            self._finish_if_ready(token)
+
+    def _expire(self, token: int) -> None:
+        if p := self._pending.get(token):
+            p.expired = True
+            self._finish_if_ready(token)
+
+    def _finish_if_ready(self, token: int) -> None:
+        p = self._pending[token]
+        if p.img is not None and p.mon is not None and (p.found or p.expired):
+            del self._pending[token]
+            self.add_step(p.img, (p.x, p.y), p.mon, p.info)
+
+    def add_step(self, img, point: tuple[int, int], mon: MonitorInfo, info: ElementInfo | None) -> None:
         """Store the grabbed screen as a new step with a marker where the click was."""
         pos = recorder.marker_position(point, mon, img.size)
         if pos is None:
             return
         w = self.w
         try:
-            step = w.doc.add_image(img, recorder.click_caption(title))
+            auto = self._auto_caption()
+            step = w.doc.add_image(
+                img,
+                recorder.click_caption(info) if auto else "",
+                recorder.caption_source(info) if auto else None,
+            )
         except OSError as e:
             self.status.emit(f"Couldn't save the screenshot: {e}")
             return

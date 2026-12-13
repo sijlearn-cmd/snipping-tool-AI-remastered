@@ -17,13 +17,13 @@ size: M
 - QSettings `auto_caption` off → empty captions and no source.
 
 ## Acceptance criteria
-- [ ] Given a fake `element_at` returning button "Add to Cart", when the recorder gets a click, then the new step's caption is `Click “Add to Cart”` and its caption source is `{"kind": "button", "name": "Add to Cart"}`.
-- [ ] Given `element_at` returns None, then the caption is "Click here" and there is no source.
-- [ ] Given a fake `element_at` that takes 1 s, then the step is still added within 1 s of the click, captioned "Click here".
-- [ ] Given two quick clicks, then each step gets its own control's caption (no mix-up).
-- [ ] Given `auto_caption` is off, then the caption is empty.
-- [ ] Given any recorder step, then its caption never contains the window title.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a fake `element_at` returning button "Add to Cart", when the recorder gets a click, then the new step's caption is `Click “Add to Cart”` and its caption source is `{"kind": "button", "name": "Add to Cart"}`.
+- [x] Given `element_at` returns None, then the caption is "Click here" and there is no source.
+- [x] Given a fake `element_at` that takes 1 s, then the step is still added within 1 s of the click, captioned "Click here".
+- [x] Given two quick clicks, then each step gets its own control's caption (no mix-up).
+- [x] Given `auto_caption` is off, then the caption is empty.
+- [x] Given any recorder step, then its caption never contains the window title.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

@@ -8,14 +8,20 @@ caption says. The OS click hook sits behind the small `ClickSource` interface, s
 from __future__ import annotations
 
 import sys
+import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
 from snapdoc import captioning
 from snapdoc.geometry import MonitorInfo, Rect, screen_to_image
+from snapdoc.ui_element import ElementInfo
 
 DEBOUNCE_S = 0.7  # ignore clicks this soon after the last capture
 SETTLE_MS = 300  # wait this long after a click so the app can react before the grab
+LOOKUP_DEADLINE_MS = (
+    900  # the step is added by now even if the control lookup is still running (card: within 1 s)
+)
+CHECK_RECHECK_S = 0.5  # a check box shows its new state about this long after the click
 NOT_SUPPORTED_MSG = "Recording clicks needs Windows for now. Use F9/F10/F11 to capture steps by hand."
 
 
@@ -91,7 +97,30 @@ def marker_position(
     return screen_to_image(point, Rect(monitor.left, monitor.top, monitor.width, monitor.height), image_size)
 
 
-def click_caption(window_title: str | None) -> str:
-    """'Click in <window title>', or just 'Click' when the title is unknown."""
-    title = captioning.suggest_caption(window_title)
-    return f"Click in {title}" if title else "Click"
+def click_caption(el: ElementInfo | None) -> str:
+    """The caption for the clicked control, e.g. Click “Add to Cart”. "Click here" when it is unknown."""
+    return captioning.click_caption(el)
+
+
+def caption_source(el: ElementInfo | None) -> dict[str, str] | None:
+    """{"kind", "name"} of the control the caption came from, or None (no control, password box, hidden name)."""
+    if el is None or el.is_password:
+        return None
+    name = captioning._usable(el.name)  # same privacy rule as the caption itself
+    return {"kind": el.kind, "name": name} if name else None
+
+
+def look_up_element(
+    x: int,
+    y: int,
+    find: Callable[[int, int], ElementInfo | None],
+    started: float,
+    sleep: Callable[[float], None] = time.sleep,
+    now: Callable[[], float] = time.monotonic,
+) -> ElementInfo | None:
+    """Find the control at once; for a check box ask again once its new state shows (`started` + 0.5 s)."""
+    info = find(x, y)
+    if info is not None and info.kind == "check box":
+        sleep(max(0.0, started + CHECK_RECHECK_S - now()))
+        info = find(x, y) or info
+    return info
