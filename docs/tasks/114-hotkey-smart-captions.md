@@ -16,13 +16,13 @@ size: M
 - Captures started from SnapDoc's own button (not a hotkey) have no outside focus: caption "".
 
 ## Acceptance criteria
-- [ ] Given a fake `focused_element` returning drop-down "Size", when the tester presses the region key and selects an area, then the caption is `Open the “Size” drop-down`.
-- [ ] Given the capture was started from SnapDoc's own New capture button, then the caption is empty.
-- [ ] Given `focused_element` returns None, then the caption is empty (not the window title).
-- [ ] Given `auto_caption` is off, then the caption is empty and no source is stored.
-- [ ] Given a window capture, then the captured rectangle is still the front window's (window info still used for that).
-- [ ] Given the quick card is on, then it still appears after a capture.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a fake `focused_element` returning drop-down "Size", when the tester presses the region key and selects an area, then the caption is `Open the “Size” drop-down`.
+- [x] Given the capture was started from SnapDoc's own New capture button, then the caption is empty.
+- [x] Given `focused_element` returns None, then the caption is empty (not the window title).
+- [x] Given `auto_caption` is off, then the caption is empty and no source is stored.
+- [x] Given a window capture, then the captured rectangle is still the front window's (window info still used for that).
+- [x] Given the quick card is on, then it still appears after a capture.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

@@ -23,8 +23,8 @@ def win(qtbot, tmp_path, monkeypatch):
     yield w
 
 
-def capture_one(win, title="Login page - Chrome"):
-    win.capture_flow.captured.emit(Image.new("RGB", (40, 30), "white"), title)
+def capture_one(win, element=None):
+    win.capture_flow.captured.emit(Image.new("RGB", (40, 30), "white"), element)
     return win.quick_card
 
 

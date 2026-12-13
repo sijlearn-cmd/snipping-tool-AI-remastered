@@ -22,6 +22,7 @@ from snapdoc.imaging.render import render_step
 
 if TYPE_CHECKING:
     from snapdoc.gui.main_window import MainWindow
+    from snapdoc.ui_element import ElementInfo
 
 
 class _ReadSignals(QObject):
@@ -91,10 +92,10 @@ class StepFlow:
         return self.w.doc.get(sid) if sid else None
 
     # ---------- adding steps ----------
-    def add_image(self, img: Image.Image, caption: str = "") -> None:
+    def add_image(self, img: Image.Image, caption: str = "", source: dict[str, str] | None = None) -> None:
         w = self.w
         try:
-            step = w.doc.add_image(img, caption)
+            step = w.doc.add_image(img, caption, source)
         except OSError as e:
             QMessageBox.critical(w, APP_NAME, f"Couldn't save the screenshot:\n{e}")
             return
@@ -104,10 +105,15 @@ class StepFlow:
         w.editor.caption.setFocus()
         w.editor.caption.selectAll()  # typing replaces a pre-filled caption
 
-    def on_captured(self, img: Image.Image, title: str) -> None:
-        """Caption from the window title, unless QSettings "auto_caption" is false."""
+    def on_captured(self, img: Image.Image, element: ElementInfo | None) -> None:
+        """Caption from the focused control, unless QSettings "auto_caption" is false.
+
+        No control, or one without a name, gives an empty caption (never the window title).
+        """
         on = self.w.qs.value("auto_caption", True, type=bool)
-        self.add_image(img, captioning.suggest_caption(title) if on else "")
+        caption = captioning.focus_caption(element) if on else ""
+        source = {"kind": element.kind, "name": element.name} if caption and element else None
+        self.add_image(img, caption, source)
 
     def import_images(self) -> None:
         files, _ = QFileDialog.getOpenFileNames(

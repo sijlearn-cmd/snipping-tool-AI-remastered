@@ -205,3 +205,50 @@ def test_message_names_current_key(qtbot, tmp_path, fakes):
     assert "Ctrl+Shift+2" in said[0] and "Ctrl+Shift+3" in said[0] and "F10" not in said[0]
     run(qtbot, flow, "repeat")
     assert "Ctrl+Shift+2" in fakes[-1] and "F10" not in fakes[-1]
+
+
+# ---------- hotkey captures read the focused control (card 114) ----------
+def _spy_flow(qtbot, monkeypatch, element=None):
+    """A flow whose focus read is faked; `order` records what happened first."""
+    from snapdoc import element_info
+    from snapdoc.ui_element import ElementInfo
+
+    order: list[str] = []
+    el = element if element is not None else ElementInfo("Size", "drop-down")
+    monkeypatch.setattr(element_info, "focused_element", lambda *a, **k: order.append("focus") or el)
+    start = FakeRegion.start
+
+    def start_spy(self):
+        order.append("overlay")
+        start(self)
+
+    monkeypatch.setattr(FakeRegion, "start", start_spy)
+    win, flow = make_flow(qtbot)
+    got: list = []
+    flow.captured.connect(lambda img, e: got.append(e))
+    return flow, order, got, el
+
+
+def test_focus_read_before_overlay(qtbot, monkeypatch):
+    flow, order, got, el = _spy_flow(qtbot, monkeypatch)
+    run(qtbot, flow, "region", from_hotkey=True)
+    assert order == ["focus", "overlay"]
+    assert got == [el]
+
+
+def test_button_capture_has_no_focus_caption(qtbot, monkeypatch):
+    flow, order, got, _ = _spy_flow(qtbot, monkeypatch)
+    run(qtbot, flow, "region")  # started from SnapDoc's own button
+    assert "focus" not in order
+    assert got == [None]
+
+
+def test_window_capture_still_uses_window_rect(qtbot, monkeypatch):
+    flow, _, got, _ = _spy_flow(qtbot, monkeypatch)
+    rects = []
+    monkeypatch.setattr(capture, "grab_rect", lambda rect: rects.append(rect) or Image.new("RGB", (5, 5)))
+    info = window_info.WindowInfo("Shop - Chrome", Rect(10, 20, 300, 200))
+    monkeypatch.setattr(window_info, "active_window", lambda: info)
+    run(qtbot, flow, "window", from_hotkey=True)
+    assert rects == [Rect(10, 20, 300, 200)]
+    assert len(got) == 1
