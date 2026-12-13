@@ -142,6 +142,36 @@ def test_nameless_inner_element_without_named_control_stays_blank():
     assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(inner)) == ElementInfo("", "other")
 
 
+def test_page_title_is_not_used_as_a_name():
+    page = FakeElement("HTML Controls page title", control_type=50030)
+    assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(page)) == ElementInfo("", "other")
+
+
+def test_blank_first_answer_is_asked_again():
+    class Warming(FakeUia):
+        def __init__(self):
+            super().__init__()
+            self.calls = 0
+
+        def element_from_point(self, x, y):
+            self.calls += 1
+            return FakeElement("" if self.calls == 1 else "Mercedes", control_type=50020)
+
+    uia = Warming()
+    assert element_info.element_at(1, 1, platform="win32", uia=uia) == ElementInfo("Mercedes", "other")
+    assert uia.calls == 2
+
+
+def test_control_chain_lists_type_ids_and_names():
+    top = FakeElement("Cars", control_type=50030)
+    item = FakeElement("Mercedes", control_type=50020, parent=top)
+    assert element_info.control_chain(1, 1, platform="win32", uia=FakeUia(item)) == [
+        (50020, "Mercedes"),
+        (50030, "Cars"),
+    ]
+    assert element_info.control_chain(1, 1, platform="linux") == []
+
+
 def _load_probe():
     import importlib.util
 

@@ -61,6 +61,11 @@ def main(argv: list[str] | None = None) -> int:
             "It reads no typed text and never listens to the keyboard."
         )
     )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="also print the UIA control type id and name of the control and its 3 parents",
+    )
     parser.add_argument("--clicks", type=int, default=CLICKS, help="how many clicks to read before exiting")
     args = parser.parse_args(argv)
 
@@ -84,6 +89,12 @@ def main(argv: list[str] | None = None) -> int:
                 return False  # stop the listener
         return None
 
+    def lookup(x: int, y: int) -> Any:
+        info = element_info.element_at(x, y, timeout_s=1.0)
+        if args.debug:
+            print(f"   chain (type id, name): {element_info.control_chain(x, y)}", flush=True)
+        return info
+
     terminal = window_info.foreground_handle()
     print(f"Click {args.clicks} times (clicks in this window are ignored). Ctrl+C to stop early.", flush=True)
     listener = mouse.Listener(on_click=on_click)
@@ -92,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
         read_clicks(
             seen,
             args.clicks,
-            lambda x, y: element_info.element_at(x, y, timeout_s=1.0),
+            lookup,
             captioning.click_caption,
             lambda: terminal is not None and window_info.foreground_handle() == terminal,
             out=lambda line: print(line, flush=True),

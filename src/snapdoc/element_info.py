@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 import threading
+import time
 from typing import Any
 
 from snapdoc.ui_element import ElementInfo
@@ -53,6 +54,9 @@ CLICKABLE_KINDS = (
 MAX_PARENTS = 3
 DEFAULT_TIMEOUT_S = 0.3
 PASSWORD_KIND = "text box"
+# Page, pane and window controls are named after the page or window title, which captions must not use (ADR 0006).
+TITLE_NAMED_TYPES = frozenset({50030, 50032, 50033, 50037})  # document, window, pane, title bar
+RETRY_PAUSE_S = 0.05
 
 
 def element_at(
@@ -89,12 +93,58 @@ def _run(find: Any, timeout_s: float, platform: str | None, uia: Any) -> Element
 
 def _read(find: Any, uia: Any) -> ElementInfo | None:
     if uia is not None:
-        return _describe(find(uia))
+        return _ask(find, uia)
     com = _ComInit()  # COM must be started on the thread that uses it
     try:
-        return _describe(find(_ComUia()))
+        return _ask(find, _ComUia())
     finally:
         com.close()
+
+
+def _ask(find: Any, backend: Any) -> ElementInfo | None:
+    """Ask once; if the answer is blank, ask again. Browsers build their accessibility tree on the first question."""
+    info = _describe(find(backend))
+    if info is not None and not info.name and info.kind == "other":
+        time.sleep(RETRY_PAUSE_S)
+        info = _describe(find(backend)) or info
+    return info
+
+
+def control_chain(
+    x: int, y: int, timeout_s: float = 1.0, platform: str | None = None, uia: Any = None
+) -> list[tuple[int, str]]:
+    """For the probe's --debug: (UIA control type id, name) of the element at a point and up to 3 parents. [] if unknown."""
+    if (platform or sys.platform) != "win32":
+        return []
+    result: list[list[tuple[int, str]]] = []
+
+    def work() -> None:
+        def walk(backend: Any) -> list[tuple[int, str]]:
+            chain: list[tuple[int, str]] = []
+            element = backend.element_from_point(x, y)
+            for _ in range(MAX_PARENTS + 1):
+                if element is None or element.is_password:
+                    break
+                chain.append((int(element.control_type), str(element.name or "")))
+                element = element.parent_element
+            return chain
+
+        try:
+            if uia is not None:
+                result.append(walk(uia))
+                return
+            com = _ComInit()
+            try:
+                result.append(walk(_ComUia()))
+            finally:
+                com.close()
+        except Exception:
+            result.append([])
+
+    thread = threading.Thread(target=work, name="uia-chain", daemon=True)
+    thread.start()
+    thread.join(timeout_s)
+    return result[0] if result else []
 
 
 def _describe(element: Any, climb: bool = True) -> ElementInfo | None:
@@ -103,6 +153,8 @@ def _describe(element: Any, climb: bool = True) -> ElementInfo | None:
     kind = CONTROL_KINDS.get(int(element.control_type), "other")
     if element.is_password:  # check the flag first: the name of a password box is never read
         return ElementInfo("", PASSWORD_KIND, is_password=True)
+    if int(element.control_type) in TITLE_NAMED_TYPES:
+        return ElementInfo("", kind)
     name = str(element.name or "").strip() or str(getattr(element, "label", "") or "").strip()
     if not name and climb and kind == "other":
         return _named_ancestor(element) or ElementInfo("", kind)
