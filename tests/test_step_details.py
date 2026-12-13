@@ -104,3 +104,37 @@ def test_oversized_saved_width_resets(qtbot, tmp_path, qsettings):
     assert step_details.usable_width(5000, 1280) == DEFAULT_WIDTH
     assert step_details.usable_width(100, 1280) == DEFAULT_WIDTH
     assert step_details.usable_width(400, 1280) == 400
+
+
+SOURCE = {"kind": "button", "name": "Add to Cart"}
+
+
+def _add_sourced(window):
+    window.step_flow.add_image(Image.new("RGB", (800, 600)), "Click “Add to Cart”", SOURCE)
+
+
+def test_source_box_shown(window):
+    _add_sourced(window)
+    d = window.editor.details
+    assert d.source_box.isVisibleTo(d)
+    assert d.source_label.text() == "Written from your click — button “Add to Cart”"
+
+
+def test_source_box_hides_on_edit(qtbot, window):
+    _add_sourced(window)
+    d = window.editor.details
+    d.caption.setFocus()
+    qtbot.keyClicks(d.caption, "!")
+    assert not d.source_box.isVisibleTo(d)
+
+
+def test_no_source_no_box(window):
+    _add_step(window)
+    assert not window.editor.details.source_box.isVisibleTo(window.editor.details)
+
+
+def test_source_box_contrast_dark():
+    from snapdoc.colours import contrast_ratio
+    from snapdoc.gui.theme import DARK
+
+    assert contrast_ratio(DARK["muted"], DARK["panel"]) >= 4.5  # the box uses the "caption" role (muted)

@@ -15,12 +15,12 @@ size: S
 - Colours and text roles from `theme.py` only (the guard test forbids hex colours in `gui/`).
 
 ## Acceptance criteria
-- [ ] Given a step with a caption source, when it is opened, then the panel shows "Written from your click — button “Add to Cart”".
-- [ ] Given the tester types in the caption, then the info box hides.
-- [ ] Given a step with no caption source, then no info box is shown.
-- [ ] Given the tester unticks **Captions from clicks**, when SnapDoc restarts, then it is still unticked and QSettings `auto_caption` is false.
-- [ ] Given dark theme, then the info box text meets 4.5 : 1 contrast (theme token test).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a step with a caption source, when it is opened, then the panel shows "Written from your click — button “Add to Cart”".
+- [x] Given the tester types in the caption, then the info box hides.
+- [x] Given a step with no caption source, then no info box is shown.
+- [x] Given the tester unticks **Captions from clicks**, when SnapDoc restarts, then it is still unticked and QSettings `auto_caption` is false.
+- [x] Given dark theme, then the info box text meets 4.5 : 1 contrast (theme token test).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
