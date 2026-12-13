@@ -15,12 +15,12 @@ size: S
 - `selftest.py`: on Windows, the self-test also calls `element_info.focused_element()` and fails (non-zero exit, a clear log line) if the UIA wrapper can't be loaded. "No element" is fine; "can't load" is a failure. Off Windows the check is skipped.
 
 ## Acceptance criteria
-- [ ] Given the Windows build workflow, then the wrapper step runs before `pyinstaller` (checked by `tests/test_ci_workflows.py`).
-- [ ] Given `packaging/snapdoc.spec`, then `comtypes` submodules are in `hiddenimports` (checked by a test that reads the spec text).
-- [ ] Given a self-test on Linux, then the UIA check is skipped and the self-test passes.
-- [ ] Given a fake `element_info` that can't load the wrapper on "win32", then the self-test exits non-zero with "UI Automation" in the log.
-- [ ] Given the full checks on `integration/<round>`, then the Windows build's `--self-test` passes with the real wrapper (CI, not local).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the Windows build workflow, then the wrapper step runs before `pyinstaller` (checked by `tests/test_ci_workflows.py`).
+- [x] Given `packaging/snapdoc.spec`, then `comtypes` submodules are in `hiddenimports` (checked by a test that reads the spec text).
+- [x] Given a self-test on Linux, then the UIA check is skipped and the self-test passes.
+- [x] Given a fake `element_info` that can't load the wrapper on "win32", then the self-test exits non-zero with "UI Automation" in the log.
+- [ ] Given the full checks on `integration/<round>`, then the Windows build's `--self-test` passes with the real wrapper (CI, not local). *(left open: only CI on the integration branch can prove it)*
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from snapdoc import ocr, ocr_models
+from snapdoc import element_info, ocr, ocr_models
 from snapdoc.export import export_docx, export_pdf
 from snapdoc.imaging import Box, Highlight, Resize
 from snapdoc.model import ReportSettings, Step
@@ -90,6 +90,31 @@ def check_ocr(opener=None) -> str:
     return f"OCR self-test passed: read {OCR_TEXT!r}"
 
 
+class UiaSelfTestError(Exception):
+    """The Windows UI Automation wrapper could not be loaded; the message says why."""
+
+
+def check_uia(platform: str | None = None, element_module=None) -> str | None:
+    """On Windows, prove the UI Automation wrapper loads (smart captions need it); else return None.
+
+    "No control has focus" is fine; "the wrapper can't load" raises `UiaSelfTestError`.
+    `element_info.focused_element` hides load errors (it returns None), so the wrapper is created
+    here first. `platform` and `element_module` are test seams.
+    """
+    if (platform or sys.platform) != "win32":
+        return None
+    module = element_module or element_info
+    com = module._ComInit()  # COM must be started on the thread that uses it
+    try:
+        module._ComUia()  # imports comtypes and loads comtypes.gen.UIAutomationClient
+    except Exception as err:
+        raise UiaSelfTestError(f"UI Automation self-test failed: wrapper not usable ({err})") from err
+    finally:
+        com.close()
+    module.focused_element()  # smoke call; None (nothing focused, or too slow) is fine
+    return "UI Automation self-test passed: wrapper loaded"
+
+
 def run(out_dir: str | Path, ocr_check: bool | None = None, opener=None) -> list[Path]:
     """Write sample.docx and sample.pdf into out_dir; returns their paths.
 
@@ -121,6 +146,9 @@ def run(out_dir: str | Path, ocr_check: bool | None = None, opener=None) -> list
     paths = [out / "sample.docx", out / "sample.pdf"]
     export_docx(steps, s, str(paths[0]))
     export_pdf(steps, s, str(paths[1]))
+    uia_line = check_uia()
+    if uia_line:
+        print(uia_line)
     if ocr_check:
         print(check_ocr(opener))
     return paths
