@@ -124,7 +124,7 @@ def _describe(el: ElementInfo, nameless: str) -> str:
     template = CLICK_WORDING.get(el.kind, CLICK_WORDING["other"])
     if container and el.kind in IN_CONTAINER_WORDING:
         template = IN_CONTAINER_WORDING[el.kind]
-    elif el.kind == "check box" and el.checked:
+    elif el.kind == "check box" and el.checked is False:  # unticked now, so the click unticked it
         template = "Untick {n}"
     return _trim(template.format(n=_quote(name), c=_quote(container)))
 
