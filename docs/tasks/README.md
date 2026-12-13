@@ -251,7 +251,7 @@ the clicked control and **the page title is no longer used**.
 | [x] done | [112 Remember where a caption came from](112-caption-source-data.md) | S | — | Smarter capture (G3) |
 | [x] done | [108 Step details panel on the right](108-step-details-panel.md) | M | — (after 106) | Makeover |
 | [x] done | [110 Read the clicked or focused control on Windows](110-read-clicked-control.md) | M | 109 | Smarter capture (G3) |
-| [ ] todo | [111 Windows build ships the UI Automation wrapper](111-package-ui-automation.md) | S | 110 | Smarter capture (G3) |
+| [x] done | [111 Windows build ships the UI Automation wrapper](111-package-ui-automation.md) | S | 110 | Smarter capture (G3) |
 | [ ] todo | [113 Recorder steps captioned from the clicked control](113-recorder-smart-captions.md) | M | 109, 110, 112 | Smarter capture (G3) |
 | [ ] todo | [114 Hotkey captures captioned from the focused control](114-hotkey-smart-captions.md) | M | 109, 110, 112 | Smarter capture (G3) |
 | [ ] todo | [115 "Written from your click" and an on/off switch](115-caption-source-panel.md) | S | 108, 112 | Smarter capture (G3) |
