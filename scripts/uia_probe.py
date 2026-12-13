@@ -28,6 +28,7 @@ def read_clicks(
     lookup: Callable[[int, int], Any],
     caption: Callable[[Any], str],
     own_window: Callable[[], bool],
+    extra: Callable[[int, int], str] | None = None,
     out: Callable[[str], None] = print,
     settle_s: float = SETTLE_S,
 ) -> int:
@@ -49,6 +50,8 @@ def read_clicks(
         info = lookup(x, y)
         out(f"{shown}. ({x}, {y}) {info}")
         out(f"   caption: {caption(info)}")
+        if extra is not None:
+            out(extra(x, y))
     return shown
 
 
@@ -90,10 +93,10 @@ def main(argv: list[str] | None = None) -> int:
         return None
 
     def lookup(x: int, y: int) -> Any:
-        info = element_info.element_at(x, y, timeout_s=1.0)
-        if args.debug:
-            print(f"   chain (type id, name): {element_info.control_chain(x, y)}", flush=True)
-        return info
+        return element_info.element_at(x, y, timeout_s=1.0)
+
+    def chain(x: int, y: int) -> str:
+        return f"   chain (type id, name): {element_info.control_chain(x, y)}"
 
     terminal = window_info.foreground_handle()
     print(f"Click {args.clicks} times (clicks in this window are ignored). Ctrl+C to stop early.", flush=True)
@@ -106,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             lookup,
             captioning.click_caption,
             lambda: terminal is not None and window_info.foreground_handle() == terminal,
+            chain if args.debug else None,
             out=lambda line: print(line, flush=True),
         )
     except KeyboardInterrupt:

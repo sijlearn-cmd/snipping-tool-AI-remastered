@@ -40,6 +40,8 @@ CONTAINER_KINDS: dict[int, str] = {
     50018: "tab",  # tab strip
 }
 CONTAINED_KINDS = ("list item", "menu item", "tab")
+# Nameless elements of these kinds borrow the name of the clickable control around them.
+BORROW_NAME_KINDS = ("other", "check box", "option button", "button", "link")
 # Kinds a nameless inner element may borrow its name from (see `_named_ancestor`).
 CLICKABLE_KINDS = (
     "button",
@@ -54,8 +56,9 @@ CLICKABLE_KINDS = (
 MAX_PARENTS = 3
 DEFAULT_TIMEOUT_S = 0.3
 PASSWORD_KIND = "text box"
-# Page, pane and window controls are named after the page or window title, which captions must not use (ADR 0006).
-TITLE_NAMED_TYPES = frozenset({50030, 50032, 50033, 50037})  # document, window, pane, title bar
+# A click straight on a page, pane, window, title bar or group is a click on empty space, not on a control.
+# Their names are the page or window title or a section label, which captions must not use (ADR 0006).
+TITLE_NAMED_TYPES = frozenset({50026, 50030, 50032, 50033, 50037})  # group, document, window, pane, title bar
 RETRY_PAUSE_S = 0.05
 
 
@@ -156,7 +159,7 @@ def _describe(element: Any, climb: bool = True) -> ElementInfo | None:
     if int(element.control_type) in TITLE_NAMED_TYPES:
         return ElementInfo("", kind)
     name = str(element.name or "").strip() or str(getattr(element, "label", "") or "").strip()
-    if not name and climb and kind == "other":
+    if not name and climb and kind in BORROW_NAME_KINDS:
         return _named_ancestor(element) or ElementInfo("", kind)
     checked: bool | None = None
     if kind == "check box":

@@ -147,6 +147,18 @@ def test_page_title_is_not_used_as_a_name():
     assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(page)) == ElementInfo("", "other")
 
 
+def test_group_name_is_not_used_when_clicking_empty_space():
+    group = FakeElement("Shop", control_type=50026)
+    assert element_info.element_at(1, 1, platform="win32", uia=FakeUia(group)) == ElementInfo("", "other")
+
+
+def test_nameless_check_box_uses_named_check_box_around_it():
+    outer = FakeElement("Install - Washer", control_type=50002, toggle=0)
+    inner = FakeElement("", control_type=50002, parent=outer)
+    info = element_info.element_at(1, 1, platform="win32", uia=FakeUia(inner))
+    assert info == ElementInfo("Install - Washer", "check box", checked=False)
+
+
 def test_blank_first_answer_is_asked_again():
     class Warming(FakeUia):
         def __init__(self):
@@ -190,7 +202,7 @@ def test_probe_stops_after_the_requested_clicks():
     for n in range(30):
         q.put((n, n))
     lines = []
-    shown = probe.read_clicks(q, 10, lambda x, y: f"el{x}", str, lambda: False, lines.append, settle_s=0)
+    shown = probe.read_clicks(q, 10, lambda x, y: f"el{x}", str, lambda: False, out=lines.append, settle_s=0)
     assert shown == 10
     assert len(lines) == 20
     assert q.qsize() == 20  # the rest are left alone
@@ -205,7 +217,9 @@ def test_probe_skips_clicks_in_its_own_window():
         q.put((n, n))
     own = iter([True, False, True, False])
     lines = []
-    shown = probe.read_clicks(q, 2, lambda x, y: f"el{x}", str, lambda: next(own), lines.append, settle_s=0)
+    shown = probe.read_clicks(
+        q, 2, lambda x, y: f"el{x}", str, lambda: next(own), out=lines.append, settle_s=0
+    )
     assert shown == 2
     assert lines[0].startswith("1. (1, 1)") and lines[2].startswith("2. (3, 3)")
 
@@ -224,3 +238,31 @@ def test_every_mapped_kind_is_known(control_type):
     from snapdoc.ui_element import KINDS
 
     assert element_info.CONTROL_KINDS[control_type] in KINDS
+
+
+def test_probe_prints_the_debug_chain_after_its_own_click():
+    import queue
+
+    probe = _load_probe()
+    q = queue.Queue()
+    q.put((1, 1))
+    q.put((2, 2))
+    lines = []
+    probe.read_clicks(
+        q,
+        2,
+        lambda x, y: f"el{x}",
+        str,
+        lambda: False,
+        lambda x, y: f"chain{x}",
+        out=lines.append,
+        settle_s=0,
+    )
+    assert lines == [
+        "1. (1, 1) el1",
+        "   caption: el1",
+        "chain1",
+        "2. (2, 2) el2",
+        "   caption: el2",
+        "chain2",
+    ]
