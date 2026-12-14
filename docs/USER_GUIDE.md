@@ -26,23 +26,31 @@ SnapDoc tells you if the permission is missing.
 ![What the SnapDoc window looks like](design/ui-revamp-light.png)
 *What the window looks like (light theme).*
 
-The bar across the top is grouped: **Region, Full screen, Window, Repeat, Record** and a
-**capture options** menu, then **Import**, the **Export** button and a **⋯** menu at the right edge.
-- **Full screen:** press **F9** or click *Full screen*.
-- **Region:** press **F10** or click *Region*, then drag a box. **Esc** cancels.
-- **Repeat:** press **Shift+F10** or click *Repeat* to capture the same box as your last region, with no drag.
+The bar across the top, from left to right, has **New capture**, **Record clicks** and **Import**. At the
+right edge are **Export report** and the **⋯** menu.
+- **New capture:** click it to capture in the mode you used last (Region the first time). Its arrow opens a
+  menu with **Region**, **Window** (Windows), **Full screen**, **Repeat last region**, the **delay** and the **screen**.
+- **Keys:** **F10** Region, **F9** Full screen, **F11** Window (Windows), **Shift+F10** Repeat last region.
+  Region: drag a box; **Esc** cancels. Repeat last region captures the same box as your last region, with no drag.
   It stays greyed out until you have captured a region once.
-- **Window:** press **F11** or click *Window* to capture the window in front (Windows).
 - The keys above are the default. You can change them (see *Shortcuts* below).
-- **Capture options menu:** holds the **delay** and the **screen** (or *All screens*). Its label reads
-  "No delay" or "Delay N s". Use a delay (0-10 s) to capture menus or tooltips: press capture, then open the menu.
-- **Record:** turns red and reads "Recording" while on; each click is captured.
+- **Delay and screen:** the delay (0-10 s) waits before the capture, so you can open a menu or tooltip: press
+  capture, then open the menu. The screen chooses which screen *Full screen* captures (or *All screens*).
+- **Record clicks:** turns red and reads "Recording" while on. Press **F8** to start or stop it. Each click
+  becomes a step, captioned from the control you clicked (see *Smart captions*).
 - F9/F10 work even while SnapDoc is minimized; you'll hear a beep per capture.
 - Every capture is saved as a lossless PNG at full resolution.
-- **Theme:** under **⋯ > Theme** choose Light, Dark, **Navy and sky** or System (the toolbar button cycles
-  through them too). *Navy and sky* is a light theme in navy and blue; its Export button is blue with white
+- **Theme:** under **⋯ > Theme** choose Light, Dark, **Navy and sky** or System. *Navy and sky* is a light theme in navy and blue; its Export button is blue with white
   text. SnapDoc remembers your choice. On Windows 11 the window shows the soft
   Mica background; on other systems it looks the same as before.
+
+### The three panels
+- **Steps list** (left): each step's thumbnail, number and caption, with **✓ Pass**, **✕ Fail** and **–** (Blocked)
+  buttons on every row.
+- **Screenshot** (middle): the open step's picture, with the mark-up tools above it.
+- **Step details** (right): the open step's **Caption**, its **Result** (✓ Pass, ✕ Fail, – Blocked), the
+  **Expected result** and **Actual result** boxes, then the **Report** fields (Test case ID, Tester, Environment)
+  with an **Edit report details…** link. Drag the divider to resize it; SnapDoc remembers the width.
 
 ### Quick card after a capture
 After each capture a small card pops up in the bottom-right corner of the screen you are on. It shows
@@ -70,16 +78,43 @@ Above the step list, the header reads "Steps · N" with small icon buttons: **Du
 Move up, Move down, Delete** and a menu with **Auto-fit all**. The same commands are in the right-click menu.
 - **Preview size:** **Fit** shows a screenshot that already fits the window at 100 %, so small
   screenshots stay sharp; only big ones shrink. Use **+** or the mouse wheel to zoom in.
-- **Caption:** select a step and type in the box under the preview (pre-filled from the window title).
+- **Caption:** select a step and type in the **Caption** box in the details panel on the right. SnapDoc may
+  fill it in from the control you clicked (see *Smart captions*).
 - **Reorder:** drag in the list, or use *Move up* / *Move down*.
 - **Delete:** select and press **Delete** (several at once with Ctrl/Shift-click).
 - **Import images:** *Import* adds existing screenshots (e.g. from Playwright).
 - **New / Open session:** under **⋯**.
-- Each step's Pass / Fail / Blocked result shows as a coloured dot and a coloured bar on the left edge of
-  its row in the list (green Pass, red Fail, amber Blocked). Rows with no result have neither.
-- **Step heading and result:** above the screenshot, the heading reads "Step 2 of 5" and three chips
-  set the result: **✓ Pass**, **✕ Fail**, **– Blocked**. Press **Ctrl+Shift+P** for Pass and **Ctrl+Shift+F**
-  for Fail; click a lit chip again to clear it. The caption box grows to three lines; press Enter to finish.
+- **Result buttons:** each row has **✓ Pass**, **✕ Fail** and **–** (Blocked) buttons. Click one to set the result;
+  click the lit one again to clear it. With the steps list selected, press **P** (Pass), **F** (Fail),
+  **B** (Blocked) or **0** (clear).
+- Each step's result also shows as a coloured dot and a coloured bar on the left edge of its row in the list
+  (green Pass, red Fail, amber Blocked). Rows with no result have neither.
+- **Result in the details panel:** the panel on the right shows "Step 2 of 5" and three chips set the result:
+  **✓ Pass**, **✕ Fail**, **– Blocked**. Press **Ctrl+Shift+P** for Pass and **Ctrl+Shift+F** for Fail; click a
+  lit chip again to clear it. The caption box grows to three lines; press Enter to finish.
+
+## Smart captions
+When you capture a click or a key press, SnapDoc can write the step's caption from the control you used, so you
+do not have to type it. A click on a button gives a caption like **Click “Add to Cart”**. A drop-down gives
+**Open the “Size” drop-down**.
+
+- **Where the words come from:** the control's name and its kind (button, link, drop-down, check box and so on).
+  Never from what you type, and never from the window or page title.
+- **Personal-looking names are skipped:** a name that looks like an email address, card number, IBAN or phone
+  number (the same checks as *Find and hide sensitive data*) is never written. Password boxes are never written
+  either: the caption says only "Click in the password box".
+- **No control found:** *Record clicks* writes "Click here". A capture key press, or a capture started from
+  SnapDoc's own buttons, leaves the caption empty.
+- **Turn it off:** **⋯ > Captions from clicks** is a tick box, on by default. Untick it and new captions are
+  empty. Tick it again to turn them back on.
+- **Where it shows:** under a caption SnapDoc wrote, the details panel says "Written from your click — button
+  “Add to Cart”". That line goes away as soon as you edit the caption.
+- **What is saved:** the control's name and kind are kept in your session file (`session.json`), so the line can
+  show again after you reopen the session. No Word, PDF, HTML, Markdown or JSON report includes them.
+- **Works best in apps that support screen readers.** SnapDoc reads the control through Windows UI Automation,
+  the same interface screen readers use, so apps that expose their controls give the best captions. Smart
+  captions work on Windows only. On other systems no control is read: *Record clicks* writes "Click here" and
+  other captions are empty.
 
 ## Marking up screenshots
 Above the preview is one row of tools. Click one, or press its letter key.
@@ -181,8 +216,8 @@ internet use is the one-time download above, and it sends nothing about your scr
 
 ## Report settings
 The report options are in two places:
-- **The header strip** above the screenshot holds the three fields you fill in once per test run:
-  **Test case ID**, **Tester** and **Environment**.
+- **The Report section of the details panel** (on the right, under the result and notes) holds the three fields
+  you fill in once per test run: **Test case ID**, **Tester** and **Environment**.
 - **The Export dialog** holds everything else: **Title**, **Description**, **Image quality**, **Header**,
   **Footer**, **Template**, **Show capture time on each step**, **Page numbers in footer**,
   **Include OS, screens and SnapDoc version** (on by default; untick it to leave those details out),
@@ -213,7 +248,7 @@ Tick *Show watermark* in the Export dialog, and set the text (default "DRAFT"). 
 picture in the dialog shows it live; it appears on every page of a Word or PDF export.
 
 ## Export
-**Export** is one blue button. Click it and the **Export dialog** opens first: pick the format on the left,
+**Export report** is one blue button. Click it and the **Export dialog** opens first: pick the format on the left,
 set the report options in the middle, and check the page picture on the right. Press OK, then choose where to
 save. Cancel stops without exporting. Choosing a format from the Export button's arrow menu opens the same dialog.
 The format you export with becomes the new default. The file opens when it's done. If saving fails, the file is
@@ -261,6 +296,7 @@ These are the keys in the default **F-keys** preset.
 | F11 | Capture the front window (Windows) |
 | F8 | Start or stop recording (each click is captured as a step) |
 | Ctrl+Shift+P / Ctrl+Shift+F | Mark the step Pass / Fail |
+| P / F / B / 0 | With the steps list selected: Pass, Fail, Blocked, or clear the result |
 | Delete | Remove selected step(s) |
 | V, R, E, L, A, H, N, T, O, C | Mark-up tools: Select, Box, Ellipse, Line, Arrow, Highlight, Badge, Text, Redact, Crop |
 | Esc | Put the current tool down (or deselect a mark) |

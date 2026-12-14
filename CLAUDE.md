@@ -25,7 +25,8 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Front window title + rectangle (Windows ctypes, None elsewhere) | `src/snapdoc/window_info.py` |
 | Folder → report CLI | `src/snapdoc/cli.py` |
 | Toolbar buttons (as data) + wiring | `src/snapdoc/gui/main_window.py` (`MAIN_TOOLBAR`), `gui/actions.py` |
-| Step list / preview + markup tools / header strip (Test case ID, Tester, Environment; the rest is in the Export dialog) | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/report_header.py` |
+| Step list / preview + markup tools / step details panel on the right (caption, result, notes; hosts the report header: Test case ID, Tester, Environment) | `gui/step_list.py`, `gui/step_editor.py` + `preview.py` + `tools.py`, `gui/step_details.py` (hosts `gui/report_header.py`; the rest of the report options are in the Export dialog) |
+| Clicked-control data for smart captions (Windows UI Automation lookup only; data and wording have no Qt) | `src/snapdoc/ui_element.py` (data), `src/snapdoc/element_info.py` (Windows only), `src/snapdoc/captioning.py` |
 | Capture + hotkeys / new-open-autosave / export dialog | `gui/capture_flow.py`, `gui/session_controller.py`, `gui/export_flow.py` |
 | Step edits (add/import/move/delete, caption, status, notes, marks) | `gui/step_flow.py` |
 | Preview zoom/pan maths (no Qt) | `src/snapdoc/viewport.py` |
@@ -57,7 +58,7 @@ Gotchas:
 - GUI tests: a modal `QMessageBox` hangs the run; monkeypatch it or avoid the code path.
 - `run_windows.bat` must keep CRLF line endings (`.gitattributes` marks it `-text`).
 - Capture caption pre-fill: `captioning.suggest_caption` (no Qt); QSettings `auto_caption` (default on) turns it off.
-  `CaptureFlow.captured` emits `(image, window_title)`. Step edits live in `gui/step_flow.py`.
+  `CaptureFlow.captured` emits `(image, ElementInfo | None)`. Step edits live in `gui/step_flow.py`.
 - Per-step status/expected/actual live in `Step.extra` (keys in `model.STEP_STATUSES` / `STEP_NOTE_KEYS`);
   set them only via `Document.set_status` / `set_note`. Exporters read them via `export/common.py`
   (`step_status`, `step_notes`, `status_summary`); status colours are template fields.

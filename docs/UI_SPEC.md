@@ -68,6 +68,8 @@ a test (`colours.contrast_ratio`), so a future colour change can't quietly break
 
 ## 4. Spec A: command bar (main toolbar)
 
+> Round 12 changed this bar (one New capture button, Record clicks). The current bar is in §11.
+
 ```
 ┌───────────────────────────────────────────────────────────────────────────────────────────────┐
 │ [▭ Region] [🖥 Full screen] [▢ Window] [↻ Repeat] [● Record] [⏱ No delay ▾] │ [⤓ Import]     … spacer …     [⇪ Export Word │▾] [⋯] │
@@ -116,6 +118,8 @@ Steps · 12                         [⧉] [⇄] [↑] [↓] [🗑] [⋯]
   (green Pass, red Fail, amber Blocked), with screen-reader text that names the result. Rows with no result have neither. (`gui/step_list.py`, card 84)
 
 ### Window layout (as built)
+> Round 12 replaced the toolbar and moved the step fields into a right-hand panel. The current layout is in §11.
+
 The side panel is gone. The window is one toolbar, a **header strip**, then a split view. Report options
 live in the **Export dialog**.
 
@@ -423,3 +427,58 @@ tooltips, the ring and the per-tool palette help colour-blind testers far more. 
 
 Not verified, so not used for any rule: ShareX's single-letter editor keys (only a third-party list was
 reachable) and whether Snagit keeps a recent-colours list.
+
+## 11. Round 12 (as built)
+
+Round 12 is cards 106 (one New capture button), 107 (Pass / Fail / Blocked buttons on each row), 108 (the step
+details panel) and 109 to 115 (smart captions from the clicked control). Sections 4 and "Window layout" above
+describe the bar before this round. This section describes what the code does now. **[Our choice]** for the notes.
+
+### Toolbar order (built)
+
+| Order | Control | Notes |
+|---|---|---|
+| 1 | **New capture** ▾ (split button) | The face repeats the last mode used (Region the first time). The arrow menu lists Region, Window (Windows), Full screen, Repeat last region, the delay (0-10 s) and the screen. Keys: F10, F11, F9, Shift+F10 |
+| 2 | **Record clicks** | Checkable. Reads "Recording" and turns red while on. F8 starts or stops it |
+| 3 | **Import** | |
+| 4 | **Export report** ▾ | Accent button on the right. Its tooltip and menu show the last format used |
+| 5 | **⋯** | On the right edge. Menu: New session, Open session…, Mini mode, Theme ▸, Report settings…, Show quick card after capture, Captions from clicks, Shortcuts… |
+
+Source: `gui/main_window.py` (`MAIN_TOOLBAR`, the "more" menu items).
+
+### Three panels (built)
+
+The window is one toolbar, then three panels side by side: **steps list** (left) | **preview** (middle, takes the
+spare room) | **step details** (right, `gui/step_details.py`). The old header strip above the split is gone; the
+three report fields (Test case ID, Tester, Environment) sit in the **Report** section of the details panel.
+
+The details panel shows, top to bottom: the heading "Step N of M", the **Caption** box, the line
+"Written from your click — …" (only while the caption is still the one SnapDoc wrote), the **Result** chips
+(✓ Pass, ✕ Fail, – Blocked), **Expected result**, **Actual result**, then **Report** with **Edit report details…**.
+
+- Width: 320 px by default, at least 260 px, saved in QSettings `layout/details_width`. A saved width above half
+  the window is ignored.
+
+### Step rows (built, card 107)
+
+Each row in the steps list has **✓ Pass**, **✕ Fail** and **–** (Blocked) buttons. Clicking the lit one again
+clears it. With the list focused, the keys P, F, B and 0 (clear) do the same (`gui/step_list.py`,
+`RESULT_BUTTONS`, `STATUS_KEYS`).
+
+### Renders
+
+The renders are in `design/round12-evidence/after/` (relative to this file).
+
+![Main window, light theme](design/round12-evidence/after/main-light.png)
+![Main window, dark theme](design/round12-evidence/after/main-dark.png)
+![Colour pop-over, light theme](design/round12-evidence/after/colour-popover-light.png)
+![Colour pop-over, dark theme](design/round12-evidence/after/colour-popover-dark.png)
+
+### Known issues (seen in the 1280 x 800 render)
+
+These are notes only. No fix is part of Round 12.
+
+1. The labels **Record clicks** and **Export report** are cut short at 1280 px width (they show as "Reco…icks"
+   and "Exp…ort"). Seen in `main-light.png`.
+2. In the step details panel, the **Result** label overlaps the third line of the caption box when the caption
+   wraps to three lines. Seen in `main-light.png` (step 2).
