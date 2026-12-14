@@ -13,6 +13,7 @@ flowchart TB
     CAP[capture_flow.py]
     SL[step_list.py]
     ED[step_editor.py + preview.py + tools.py]
+    SD[step_details.py<br/>caption, result, report fields]
     RF[report_form.py<br/>header strip + Export dialog]
     SC[session_controller.py]
     EF[export_flow.py]
@@ -24,8 +25,9 @@ flowchart TB
     IMG[imaging/<br/>annotations, operations, render]
     EXP[export/<br/>docx, pdf, templates]
     CAPT[capture.py + geometry.py]
+    CLK[ui_element.py + captioning.py<br/>clicked-control data, caption wording]
   end
-  MW --> ACT & CAP & SL & ED & RF & SC & EF
+  MW --> ACT & CAP & SL & ED & SD & RF & SC & EF
   SC --> DOC
   EF --> EXP
   CAP --> CAPT
@@ -50,7 +52,8 @@ Rules:
 
 ## Data flow of one capture
 
-1. `CaptureFlow` hides the window, grabs the screen (`capture.py`), emits `captured(image)`.
+1. `CaptureFlow` hides the window, grabs the screen (`capture.py`), emits `captured(image, control)`,
+   where `control` is an `ElementInfo` (`ui_element.py`) or None.
 2. `MainWindow.add_image` → `Document.add_image` saves a lossless PNG and appends a `Step`.
 3. `StepListPanel.set_steps` shows it; `SessionController.save` writes `session.json`.
 4. On export, `export_flow.run_export` → `export.export(kind, …, template)` →
@@ -188,8 +191,8 @@ Files: `src/snapdoc/sensitive.py` (one entry), `tests/test_sensitive.py` (one or
    must not find, following the tests already there.
 
 ## Windows-only code
-Two modules call Windows APIs through `ctypes`. Both do nothing on other systems, and tests fake the Windows
-calls, so the suite runs on any OS.
+Four modules call Windows APIs (through `ctypes`, or `comtypes` for UI Automation). They do nothing on other
+systems, and tests fake the Windows calls, so the suite runs on any OS.
 - `src/snapdoc/hotkey_win.py` (system-wide capture keys through `RegisterHotKey`, see
   [ADR 0005](adr/0005-system-hotkeys.md)). `supported()` is true only when `sys.platform` is `win32`. Elsewhere
   `SystemHotkeys.register()` reports "not supported here" for every key, and `CaptureFlow` falls back to pynput
@@ -201,6 +204,9 @@ calls, so the suite runs on any OS.
   `QToolBar` transparent so the Mica shows through.
 - `src/snapdoc/window_info.py` (the front window's title and rectangle) also uses Windows ctypes and returns None
   elsewhere.
+- `src/snapdoc/element_info.py` (the control under a click or with the keyboard focus, for smart captions) uses
+  Windows UI Automation through `comtypes`, and `ctypes` for COM start-up. It asks with a time limit (0.3 s by
+  default) and returns None on other systems. Its data class is in `ui_element.py`, which makes no Windows calls.
 
 ## Saved file format
 `Documents/SnapDoc/sessions/<date_time>/`: lossless PNGs plus `session.json`

@@ -17,12 +17,12 @@ size: S
 - New renders with `QT_QPA_PLATFORM=offscreen python scripts/render_ui.py docs/design/round12-evidence/after` (both themes) and links to them from the UI spec.
 
 ## Acceptance criteria
-- [ ] Given the user guide, then no section names a removed button (Region, Full screen, Window, Repeat or "No delay" as toolbar buttons).
-- [ ] Given the user guide, then it says captions come from the clicked control, never from typed text, and how to turn them off.
-- [ ] Given `docs/ARCHITECTURE.md`, then `element_info.py` is listed under "Windows-only code".
-- [ ] Given CLAUDE.md, then its `captured` gotcha line matches the code.
-- [ ] Given `docs/design/round12-evidence/after/`, then it holds `main-light.png` and `main-dark.png` from the new window.
-- [ ] Every link in the changed docs resolves (existing link test, if any; otherwise checked by hand and said in the PR).
+- [x] Given the user guide, then no section names a removed button (Region, Full screen, Window, Repeat or "No delay" as toolbar buttons).
+- [x] Given the user guide, then it says captions come from the clicked control, never from typed text, and how to turn them off.
+- [x] Given `docs/ARCHITECTURE.md`, then `element_info.py` is listed under "Windows-only code".
+- [x] Given CLAUDE.md, then its `captured` gotcha line matches the code.
+- [x] Given `docs/design/round12-evidence/after/`, then it holds `main-light.png` and `main-dark.png` from the new window.
+- [x] Every link in the changed docs resolves (existing link test, if any; otherwise checked by hand and said in the PR).
 
 ## Files to read
 - CLAUDE.md
