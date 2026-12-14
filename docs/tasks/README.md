@@ -255,7 +255,7 @@ the clicked control and **the page title is no longer used**.
 | [x] done | [113 Recorder steps captioned from the clicked control](113-recorder-smart-captions.md) | M | 109, 110, 112 | Smarter capture (G3) |
 | [x] done | [114 Hotkey captures captioned from the focused control](114-hotkey-smart-captions.md) | M | 109, 110, 112 | Smarter capture (G3) |
 | [x] done | [115 "Written from your click" and an on/off switch](115-caption-source-panel.md) | S | 108, 112 | Smarter capture (G3) |
-| [ ] todo | [116 Docs for Round 12](116-round12-docs.md) | S | 106-115 | Makeover, Smarter capture |
+| [x] done | [116 Docs for Round 12](116-round12-docs.md) | S | 106-115 | Makeover, Smarter capture |
 
 Why this order: the pure-logic cards (109, 112) and the two makeover cards with no shared files (106, 107) go first.
 108 waits one wave because it also changes `main_window.py` (106). 110 is the risky Windows piece, so it lands early;
