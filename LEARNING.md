@@ -547,6 +547,38 @@ A box stretched across a wide screen is hard to scan. Give each field a minimum 
 ## 120. Two-tier CI (owner request, 2026-12-11)
 Quick checks on every PR give fast feedback; the slow, expensive ones (Windows, every Python version) run once on the combined batch just before merging. That's how merge queues and big teams keep main strict without paying for the full suite on every push.
 
+## 121. A split button with a remembered choice (card 106)
+A split button runs one action when you click its face and shows a menu on the arrow. Saving the last pick in QSettings makes the face repeat it, so the common case stays one click.
+
+## 122. Putting details beside the thing they describe (card 108)
+An inspector panel (as in Snagit or Figma) keeps a step's fields next to its screenshot instead of above and below it, so the picture can be taller. In code, `StepDetails` is its own widget and the main window places it in a three-way splitter; `QSettings` remembers the width, and a saved width that no longer fits the window is ignored in favour of the default.
+
+## 123. Wording as data (card 109)
+`CLICK_WORDING` is a table from kind of control to a sentence template, so changing a caption means editing a table row, not code. Names are checked with the same detectors as the sensitive-data search, so an email address never ends up in a caption.
+
+## 124. Asking Windows what is on screen (card 110)
+UI Automation is the interface screen readers use to ask an app "what control is here?". SnapDoc asks on a short-lived thread with a 0.3 s limit, so a slow app can never freeze it, and tests use a fake answer so they run on any computer.
+
+## 125. Frozen apps and generated code (card 111)
+Some libraries write code the first time they run (comtypes writes its Windows UI Automation wrapper). A packaged app may not be able to, so the build makes it first and bundles it, and the self-test proves it loads.
+
+## 126. Session-only data (card 112)
+Exporters read only the step fields they name, so a new key in `Step.extra` stays out of reports. A test over all five formats proves it.
+
+## 127. Slow work beside the click, with a deadline (card 113)
+The control lookup starts at once on a worker thread, in parallel with the 0.3 s settle wait, and the step is added when both are ready or after 0.9 s, whichever comes first. A token per click means a late answer for a step already added is simply dropped.
+Check boxes change state about 0.5 s after the click, so for check boxes the worker asks a second time at 0.5 s (total under 0.9 s).
+`recorder.caption_source` reuses `captioning._usable` so the stored source follows the same privacy rule as the caption (a name that looks like personal data is never stored).
+
+## 128. Read the world before you change it (card 114)
+`CaptureFlow` reads the focused control the moment SnapDoc has hidden itself and before the overlay opens. After that, focus belongs to SnapDoc. The `captured` signal now carries the control (`ElementInfo | None`) instead of a string, so the receiver decides the caption and the saved caption source.
+
+## 129. A setting needs a switch (card 115)
+A QSettings value like `auto_caption` can work for months with no way to change it in the app. A checkable menu item bound to the same key gives the tester control, and it is remembered after a restart.
+
+## 130. Check the docs against the running app (card 116)
+A guide that names a button which no longer exists sends testers looking for something that is not there, so every sentence should be checked against the code or the screen before it is written. The renders in `docs/design/round12-evidence/` are made from the real window, which makes them the best check: they showed two layout problems (cut-off labels and an overlap) that no unit test would catch.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
