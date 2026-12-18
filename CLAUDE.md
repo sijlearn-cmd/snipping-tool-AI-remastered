@@ -129,6 +129,13 @@ Gotchas:
   `changes/README.md`): its CHANGELOG line and any new concept for LEARNING.md. Do not edit CHANGELOG.md,
   LEARNING.md, ROADMAP.md or the board: the manager session ticks them after merging and runs
   `python scripts/fold_changes.py` after a round. Add anything new about the project to this file (briefly).
+- Consult before assuming: when a request leaves open who may edit what, which scope, or which tool or role to use,
+  ask the owner one short question (with a recommended default) instead of choosing silently. Never limit what another
+  AI tool can read or advise on without being asked; limit only what it may edit, and say why.
+- UI redesign by Gemini (owner's decision): product quality beats process. `GEMINI.md` tells Gemini that UI structure
+  tests (`test_architecture.py`, `test_theme.py`: hex-colour guard, tokens, toolbar-as-data, file size) don't block it and
+  that "one task per session" doesn't apply to its UI work. At review, rewrite those tests to fit the new design;
+  never loosen the product tests (export, session, undo, capture, redaction).
 - Merging: a manager session runs the merge train as in "Playbook settings" above. It merges the rest of a batch when
   one PR fails, sends the failed PR back to its card session, and tells the owner once per wave.
 - If something is blocked (package install, no display, push or CI permissions), stop and tell me
