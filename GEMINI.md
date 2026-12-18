@@ -35,9 +35,16 @@ Propose better ideas, and replace what is not working.
 - If a request leaves open what you may change, ask the owner one short question instead of assuming.
 
 ## Checks
-The repo has tests that guard its structure (`tests/test_architecture.py`, for example a rule against hard-coded colours
-in `gui/`). If your design breaks one, do not work around it silently: finish the design, then say which test fails and why in
-your handoff. Claude and the owner decide whether to change the code or the test.
+Product quality comes first. **UI structure tests are not a blocker for you.** The ones in `tests/test_architecture.py`
+and `tests/test_theme.py` (hard-coded colours in `gui/`, theme tokens, the toolbar being data, file-size limits) describe
+the old design. If your design breaks one, keep going, and list which tests fail and why in your handoff. Claude rewrites
+them to fit the new design at review, so CI ends green.
+
+**Do protect the product itself.** Keep these tests passing: report export (Word, PDF, HTML, Markdown), session
+save and load, undo, capture, and redaction. Redaction must never write found text to `session.json`, logs or exports.
+If a design change breaks one of these, stop and tell the owner.
+
+Scope is not limited to one task per session. A design may span several screens in one go.
 ```bash
 pip install -e ".[dev]"
 QT_QPA_PLATFORM=offscreen pytest -q
