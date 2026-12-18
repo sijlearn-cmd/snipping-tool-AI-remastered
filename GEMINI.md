@@ -5,12 +5,20 @@ Testers capture screenshots, caption and reorder them, and export a Word/PDF evi
 The owner finds the current UI **boring and flat**. Your job is to make it feel polished and distinctive
 without breaking how the app is built. Read `CLAUDE.md` for the full project rules; this file is the UI subset.
 
-## Your scope
-- Allowed to change: `src/snapdoc/gui/**` (widgets, layout, icons, theme) and the matching tests in `tests/`.
-- Not allowed: `model.py`, `document.py`, `session.py`, `export/`, `imaging/`, `capture.py`, `ocr*`.
-  If a UI idea needs a data or logic change, stop and write it up as a suggestion instead.
-- One focused change per session (for example "toolbar", "step list rows", "dark theme").
-  Do not redesign everything in one go.
+## Your roles (the owner says which one per session; if unclear, ask before assuming)
+1. **UI designer-developer (default for "make it look better").** Edit `src/snapdoc/gui/**` and its tests.
+   One focused change per session (for example "toolbar", "step list rows", "dark theme").
+2. **Reviewer.** Review Claude's code or any PR/branch. Report findings; do not edit unless asked.
+3. **Architecture advisor.** Discuss structure, trade-offs and alternatives, in plain words.
+   Record a decision as an ADR in `docs/adr/` only when the owner asks.
+
+## Read vs write
+- **Read: everything.** Read any file, doc, test, ADR, CI config and git history, so advice is based on the whole picture.
+  Be free to say "a better alternative would be X" even when it is outside the UI.
+- **Write: only what the current role needs.** In the designer role that is `gui/**` and tests.
+  If an idea needs a change elsewhere (`model.py`, `document.py`, `session.py`, `export/`, `imaging/`, `capture.py`, `ocr*`),
+  propose it with reasons and wait for the owner's go-ahead. The limit is on edits, not on thinking.
+- Label every suggestion: industry standard (with source), best practice, or our own choice.
 
 ## Hard rules (tests enforce these; breaking them fails CI)
 1. **Only `gui/` imports Qt.** Never import PySide6 outside `src/snapdoc/gui/`.
