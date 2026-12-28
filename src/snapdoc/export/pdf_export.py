@@ -12,14 +12,13 @@ from PIL import Image
 
 from snapdoc.export.common import (
     DEFAULT_TITLE,
-    fit_image,
+    fit_step_image,
     info_rows,
     logo_file,
     logo_size_in,
     prepared_images,
     resolve_template,
     status_color,
-    status_lines_height_in,
     step_heading,
     step_notes,
     step_pages,
@@ -302,14 +301,13 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             color = status_color(t, status)
             parts.append(Paragraph(f'<font color="{color}"><b>{status.upper()}</b></font>', body))
         for label, text in step_notes(step):
-            parts.append(Paragraph(f"<b>{escape(label)}:</b> {escape(text)}", body))
+            typed = escape(text).replace("\n", "<br/>")  # keep the tester's line breaks, as Word does
+            parts.append(Paragraph(f"<b>{escape(label)}:</b> {typed}", body))
         if s.show_timestamps and step.captured_at:
             parts.append(Paragraph(escape(f"Captured {step.captured_at}"), small))
         parts.append(Spacer(1, 8))
         with Image.open(images[i]) as im:
-            w_in, h_in = fit_image(
-                im.size, (image_box[0], box_h - status_lines_height_in(step)), t.max_upscale
-            )
+            w_in, h_in, _ = fit_step_image(step, im.size, (image_box[0], box_h), t.max_upscale)
         try:
             parts.append(_png_flowable(images[i], w_in * inch, h_in * inch))
         except (
@@ -321,7 +319,8 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             img = RLImage(images[i], width=w_in * inch, height=h_in * inch)
             img.hAlign = "CENTER"
             parts.append(img)
-        return KeepTogether(parts)  # a heading is never split from its image
+        # A heading is never split from its image, unless the step is taller than a whole page.
+        return KeepTogether(parts)
 
     for group in step_pages(len(steps), per_page):
         story.append(PageBreak())

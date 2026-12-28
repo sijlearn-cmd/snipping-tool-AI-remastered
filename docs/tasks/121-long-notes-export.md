@@ -23,13 +23,13 @@ Just below these limits the picture is only a tiny strip.
 - PDF: `KeepTogether` must still work when a step is taller than a page. Two per page: a step that needs more room may use its own page. Word: keep `page_break_before` and no blank pages (see CLAUDE.md gotchas).
 
 ## Acceptance criteria
-- [ ] Given a 5,000-character Actual note, when exported to Word and to PDF, with one and with two per page, then the export succeeds and the whole note is in the report.
-- [ ] Given that report, then every screenshot has a positive size, is the right way up, is at least the smallest readable height (or its natural height if smaller) and covers no text.
-- [ ] Given a note of 60 short lines, then the same holds.
-- [ ] Given short or no notes, then page count and picture size are the same as today.
-- [ ] Given a long note, then the report has no blank pages (check Word with `soffice --convert-to pdf`, and look at the pages).
-- [ ] Each new test was seen to fail before the fix (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a 5,000-character Actual note, when exported to Word and to PDF, with one and with two per page, then the export succeeds and the whole note is in the report.
+- [x] Given that report, then every screenshot has a positive size, is the right way up, is at least the smallest readable height (or its natural height if smaller) and covers no text.
+- [x] Given a note of 60 short lines, then the same holds.
+- [x] Given short or no notes, then page count and picture size are the same as today.
+- [x] Given a long note, then the report has no blank pages (check Word with `soffice --convert-to pdf`, and look at the pages).
+- [x] Each new test was seen to fail before the fix (say so in the PR; the layout guards and the PDF `exports_in_full` pass before the fix by nature).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
