@@ -9,13 +9,13 @@ size: M
 **Why:** Bug B1, reproduced: `session.load` skips the step, and after two saves it is gone from `session.json` and the backup.
 
 ## Acceptance criteria
-- [ ] Given a session with a missing PNG, when it is opened and saved twice, then that step's entry (caption, result, notes, marks) is still in `session.json`.
-- [ ] Given the file is put back, when the session is reopened, then the step shows again in its old position.
-- [ ] Given a missing file, when the session opens, then the message says the step is hidden but kept (not "skipped").
-- [ ] Given no missing files, then `session.json` is the same as today.
-- [ ] Given the tester adds, deletes or reorders other steps, then the hidden entry is still kept.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a session with a missing PNG, when it is opened and saved twice, then that step's entry (caption, result, notes, marks) is still in `session.json`.
+- [x] Given the file is put back, when the session is reopened, then the step shows again in its old position.
+- [x] Given a missing file, when the session opens, then the message says the step is hidden but kept (not "skipped").
+- [x] Given no missing files, then `session.json` is the same as today.
+- [x] Given the tester adds, deletes or reorders other steps, then the hidden entry is still kept.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

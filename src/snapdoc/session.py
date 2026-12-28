@@ -32,11 +32,20 @@ class SessionError(Exception):
 
 
 @dataclass
+class HiddenStep:
+    """A saved step whose screenshot file is missing. It is not shown, but it is written back."""
+
+    entry: dict  # exactly what session.json held, so nothing is lost or rewritten
+    after: tuple[str, ...]  # ids of the shown steps that came before it, in order
+
+
+@dataclass
 class Session:
     folder: Path
     settings: ReportSettings = field(default_factory=ReportSettings)
     steps: list[Step] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)  # filled on load
+    hidden: list[HiddenStep] = field(default_factory=list)  # filled on load
 
 
 def default_base_dir() -> Path:
@@ -94,12 +103,26 @@ def step_from_dict(d: dict, folder: Path) -> Step:
     return step
 
 
+def _steps_to_dicts(session: Session) -> list[dict]:
+    """The shown steps, with each hidden entry after the nearest earlier step that still exists."""
+    shown = {s.id for s in session.steps}
+    follows: dict[str | None, list[dict]] = {}  # step id (None = the start) -> hidden entries
+    for h in session.hidden:
+        anchor = next((i for i in reversed(h.after) if i in shown), None)
+        follows.setdefault(anchor, []).append(h.entry)
+    out = list(follows.get(None, []))
+    for s in session.steps:
+        out.append(step_to_dict(s))
+        out.extend(follows.get(s.id, []))
+    return out
+
+
 def to_dict(session: Session) -> dict:
     return {
         "app": APP_NAME,
         "version": FORMAT_VERSION,
         "settings": session.settings.to_dict(),
-        "steps": [step_to_dict(s) for s in session.steps],
+        "steps": _steps_to_dicts(session),
     }
 
 
@@ -150,6 +173,7 @@ def load(folder: Path) -> Session:
         p = folder / s.get("file", "")
         if not s.get("file") or not p.exists():
             session.missing_files.append(s.get("file", "?"))
+            session.hidden.append(HiddenStep(s, tuple(x.id for x in session.steps)))
             continue
         session.steps.append(step_from_dict(s, folder))
     return session
