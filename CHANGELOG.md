@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Missing screenshot:** if a screenshot file is missing when a session opens, its step is now hidden but kept (caption, result, notes, marks) and comes back when the file does. Before, saving deleted it.
+- **A failed capture brings SnapDoc back:** if anything goes wrong while taking a screenshot, the window returns (also from the taskbar) with a short message, the next capture works, and the details go to the log.
+- **Decision (ADR 0007):** PDF reports will ship with their own open fonts, so names in Polish, Czech, Nepali and Chinese print properly. The fix itself is a follow-up card.
+- **PDF screenshots:** two screenshots with the same layout but different colours (a green bar, then a red one) no longer show the same picture on both steps of a PDF report.
 - **Fix: each Markdown and JSON report has its own pictures folder.** Saving a second report in the same
   place no longer replaces the first report's screenshots. The folder is now `<report name>_md_images/` or
   `<report name>_json_images/` instead of `images/` (scripts that hard-code `images/` need to read the
