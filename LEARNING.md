@@ -579,6 +579,17 @@ A QSettings value like `auto_caption` can work for months with no way to change 
 ## 130. Check the docs against the running app (card 116)
 A guide that names a button which no longer exists sends testers looking for something that is not there, so every sentence should be checked against the code or the screen before it is written. The renders in `docs/design/round12-evidence/` are made from the real window, which makes them the best check: they showed two layout problems (cut-off labels and an overlap) that no unit test would catch.
 
+## 131. Announcing that something is about to happen (card 117)
+A Qt signal can say "this is about to start", not only "this finished". `CaptureFlow.starting` fires once a capture is accepted, and the quick card closes itself on hearing it, so the capture code does not need to know the card exists. Firing it after the refusal checks matters: a capture that never happens should not remove anything.
+
+## 132. Escaping depends on where text lands (card 119)
+The same note needs different protection in each format. HTML needs `<` and `&` written as entities and `<br>` for a new line. Markdown also reads the start of a line: `- ` makes a list and `1.` a numbered one, so those get a backslash, and lines need a blank line between them or they merge into one paragraph.
+
+## 133. Give a computed size a floor (card 121)
+The picture's height was "space left after the notes". With enough notes that number went below zero.
+When you subtract to get a size, decide what happens when little or nothing is left: here the picture
+keeps its full size and flows to the next page.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

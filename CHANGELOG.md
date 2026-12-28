@@ -10,6 +10,12 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Quick card kept out of screenshots:** SnapDoc's pop-up card now closes as soon as the next capture or a recording starts, so it no longer appears in your evidence.
+- **Results in HTML and Markdown reports:** each step now shows Pass / Fail / Blocked, Expected and Actual, as the Word and PDF reports do.
+- **Long notes no longer break a report:** a long error log in Expected or Actual now exports to Word
+  and PDF in full. The screenshot stays readable and moves to the next page when the notes leave too
+  little room (before, Word export failed and PDF drew the picture upside down). PDF now also keeps
+  your line breaks, as Word did.
 - **One New capture button:** the toolbar now has a single **New capture** button. Its main click repeats the last mode you used (Region the first time); the arrow lists Region, Window, Full screen, Repeat last region, the delay and the screen. "Record" is now "Record clicks" and "Export Word" is now "Export report" (the last format is in its tooltip and menu), so no label is cut off.
 - **Step details panel:** the caption, Pass / Fail / Blocked result and Expected / Actual notes of the open step now sit in a panel on the right, with the report's Test case ID, Tester and Environment below them and an "Edit report details…" link. The screenshot gets the whole middle of the window. Drag the divider to resize the panel; SnapDoc remembers the width.
 - **Click caption wording:** SnapDoc can now turn a clicked control ("button named Add to Cart") into a test-step caption (Click “Add to Cart”). Names that look like personal data, and password boxes, are never written. Logic only; the capture cards use it next.
