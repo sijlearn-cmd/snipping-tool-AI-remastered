@@ -9,7 +9,8 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QWidget
+from shiboken6 import isValid
 
 from snapdoc import capture, window_info
 from snapdoc.geometry import Rect
@@ -252,3 +253,81 @@ def test_window_capture_still_uses_window_rect(qtbot, monkeypatch):
     run(qtbot, flow, "window", from_hotkey=True)
     assert rects == [Rect(10, 20, 300, 200)]
     assert len(got) == 1
+
+
+# ---------- a failed capture never leaves SnapDoc hidden (card 124) ----------
+FAILED_MESSAGE = "The screen capture failed. Please try again. Details are in the log."
+# the call that blows up in each mode
+BREAKS = {
+    "full": (capture, "grab"),
+    "repeat": (capture, "grab_rect"),
+    "window": (window_info, "active_window"),
+    "region": (FakeRegion, "start"),
+}
+
+
+def boom(*_args, **_kwargs):
+    raise RuntimeError("boom-detail")
+
+
+@pytest.mark.parametrize("mode", ["full", "repeat", "window", "region"])
+def test_unexpected_error_restores_window(qtbot, monkeypatch, fakes, caplog, mode):
+    overlays: list[QWidget] = []
+
+    def half_started_overlay(self):  # one overlay is already on screen when it fails
+        overlay = QWidget()
+        overlay.show()
+        overlays.append(overlay)
+        self.overlays = [overlay]
+        boom()
+
+    owner, name = BREAKS[mode]
+    monkeypatch.setattr(owner, name, half_started_overlay if mode == "region" else boom)
+    win, flow = make_flow(qtbot, maximized=True)
+    flow.last_region = lambda: Rect(1, 2, 10, 10)
+    got: list = []
+    flow.captured.connect(lambda *a: got.append(a))
+    run(qtbot, flow, mode)
+    assert win.isVisible() and win.isMaximized()
+    assert fakes == [FAILED_MESSAGE]  # plain words: no traceback, no exception text
+    assert got == [] and flow.region is None
+    assert not any(isValid(o) and o.isVisible() for o in overlays)  # closed, maybe deleted
+    logged = [r for r in caplog.records if r.name.startswith("snapdoc") and r.exc_info]
+    assert logged and "boom-detail" in str(logged[0].exc_info[1])
+
+
+@pytest.mark.parametrize("mode", ["full", "repeat", "window", "region"])
+def test_capture_works_after_error(qtbot, monkeypatch, mode):
+    win, flow = make_flow(qtbot)
+    flow.last_region = lambda: Rect(1, 2, 10, 10)
+    got: list = []
+    flow.captured.connect(lambda *a: got.append(a))
+    with monkeypatch.context() as broken:
+        broken.setattr(*BREAKS[mode], boom)
+        run(qtbot, flow, mode)
+    run(qtbot, flow, mode)
+    assert len(got) == 1
+    assert win.isVisible()
+
+
+def test_failed_minimized_hotkey_capture_brings_window_back(qtbot, monkeypatch, fakes):
+    monkeypatch.setattr(capture, "grab", boom)
+    win, flow = make_flow(qtbot)
+    win.showMinimized()
+    run(qtbot, flow, "full", from_hotkey=True)
+    assert win.isVisible() and not win.isMinimized()
+    assert fakes == [FAILED_MESSAGE]
+
+
+def test_region_not_saved_still_delivers_screenshot(qtbot, caplog):
+    class BrokenSettings:
+        def setValue(self, *_args):
+            boom()
+
+    win, flow = make_flow(qtbot)
+    flow.qs = BrokenSettings()  # type: ignore[assignment]
+    got: list = []
+    flow.captured.connect(lambda *a: got.append(a))
+    run(qtbot, flow, "region")
+    assert win.isVisible() and len(got) == 1
+    assert any(r.exc_info for r in caplog.records if r.name.startswith("snapdoc"))
