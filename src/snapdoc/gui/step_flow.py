@@ -22,6 +22,7 @@ from snapdoc.imaging.render import render_step
 
 if TYPE_CHECKING:
     from snapdoc.gui.main_window import MainWindow
+    from snapdoc.model import Step
     from snapdoc.ui_element import ElementInfo
 
 
@@ -87,9 +88,23 @@ class StepFlow:
         self.w.steps_panel.refresh_labels(self.w.doc.steps)
         self.w.save_session() if save_now else self.w.schedule_save()
 
-    def current_step(self):
+    def current_step(self) -> Step | None:
         sid = self.w.steps_panel.current_id()
         return self.w.doc.get(sid) if sid else None
+
+    def _warn_missing(self, steps: list[Step]) -> None:
+        names = "\n".join(Path(s.image_path).name for s in steps)
+        QMessageBox.warning(
+            self.w, APP_NAME, f"The screenshot file is missing:\n{names}\n\nUse Replace to repair the step."
+        )
+
+    def _step_with_image(self) -> Step | None:
+        """The current step, if its screenshot file is still there; says so when it isn't."""
+        step = self.current_step()
+        if step and not Path(step.image_path).is_file():
+            self._warn_missing([step])
+            return None
+        return step
 
     # ---------- adding steps ----------
     def add_image(self, img: Image.Image, caption: str = "", source: dict[str, str] | None = None) -> None:
@@ -128,7 +143,7 @@ class StepFlow:
 
     def duplicate_selected(self) -> None:
         """Copy the selected step (caption, notes, marks) right below it."""
-        if step := self.current_step():
+        if step := self._step_with_image():
             try:
                 twin = self.w.doc.duplicate(step.id)
             except OSError as e:
@@ -170,7 +185,11 @@ class StepFlow:
         """Give each step wider than `width` a Resize (reusing its own); narrower steps are untouched.
 
         Width is measured after any Crop, because that is what the report shows."""
+        missing = []
         for step in self.w.doc.steps:
+            if not Path(step.image_path).is_file():
+                missing.append(step)
+                continue
             with Image.open(step.image_path) as im:
                 shown = im.width
             crop = next((op for op in step.operations if isinstance(op, Crop)), None)
@@ -187,6 +206,8 @@ class StepFlow:
             self.w.doc.set_operations(step.id, ops)
         self.w.editor.refresh()
         self._changed()
+        if missing:
+            self._warn_missing(missing)
 
     # ---------- order and removal ----------
     def move_selected(self, delta: int) -> None:
@@ -205,8 +226,7 @@ class StepFlow:
 
     def copy_image(self) -> None:
         """Put the current step's image, with marks and operations, on the clipboard."""
-        step = self.current_step()
-        if step:
+        if step := self._step_with_image():
             QGuiApplication.clipboard().setImage(pil_to_pixmap(render_step(step)).toImage())
 
     def copy_caption(self) -> None:
@@ -216,7 +236,7 @@ class StepFlow:
 
     def copy_text(self) -> None:
         """Read the text off the current step (marks and crop applied, so redacted text stays hidden)."""
-        step = self.current_step()
+        step = self._step_with_image()
         if step is None:
             return
         w = self.w

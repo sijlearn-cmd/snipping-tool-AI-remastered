@@ -9,10 +9,10 @@ size: S
 **Why:** Bug B8, reproduced: selecting, copying or auto-fitting that step raises `FileNotFoundError`.
 
 ## Acceptance criteria
-- [ ] Given the file is gone, when the step is selected, then the preview says the screenshot file is missing and names it.
+- [x] Given the file is gone, when the step is selected, then the preview says the screenshot file is missing and names it.
 - [ ] Given the file is gone, when the tester copies, auto-fits, replaces or duplicates it, then a message appears and nothing crashes. Replace still works, so the step can be repaired.
-- [ ] Given the file is gone, then its caption and notes can still be edited.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
+- [x] Given the file is gone, then its caption and notes can still be edited.
+- [x] Each new test was seen to fail before the change (say so in the PR).
 - [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
