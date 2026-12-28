@@ -285,6 +285,7 @@ Dependencies: 117 → 118 (same file); 119 → 120 (same file). Card 120 changes
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
 | [x] done | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
+| [ ] | [132 A PDF never shows one screenshot in place of another](132-pdf-same-layout-pictures.md) | S | — (before 127: same files) | — (bug: wrong evidence in PDF reports) |
 
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.
