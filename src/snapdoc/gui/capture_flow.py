@@ -6,6 +6,7 @@ control that had the keyboard focus, for the caption); what happens to them is t
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -18,8 +19,11 @@ from snapdoc.geometry import Rect
 from snapdoc.gui.region_selector import RegionCapture
 from snapdoc.ui_element import ElementInfo
 
+log = logging.getLogger(__name__)
+
 LAST_REGION_KEY = "capture/last_region"  # QSettings key, "x,y,w,h" in desktop pixels
 HIDE_DELAY_MS = 350  # time for the window to disappear before the screenshot
+CAPTURE_FAILED = "The screen capture failed. Please try again. Details are in the log."
 # hotkey action -> capture mode (the recorder owns the "record" action)
 ACTION_MODES = {"full": "full", "region": "region", "repeat_region": "repeat", "window": "window"}
 _ACTION_LABELS = {
@@ -205,38 +209,50 @@ class CaptureFlow(QObject):
         QTimer.singleShot(self.delay_s() * 1000 + HIDE_DELAY_MS, lambda: self._grab(mode))
 
     def _grab(self, mode: str) -> None:
-        # Read the front window and the focused control *after* SnapDoc hid itself (and before the
-        # region overlay appears), so they belong to the app under test. The window gives only the
-        # rectangle for window capture; the caption comes from the control. A capture started from
-        # SnapDoc's own button has no outside focus, so it is not read (empty caption).
-        info = window_info.active_window()
-        self._element = element_info.focused_element() if self._from_hotkey else None
+        # The window is hidden now, so *any* error must end in _fail, which brings it back.
         try:
-            if mode == "full":
-                img = capture.grab(self.monitor())
-                self._finish()
-                self.captured.emit(img, self._element)
-            elif mode == "repeat":
-                rect = self.last_region()
-                if rect is None:
-                    raise capture.CaptureError(
-                        f"No region has been captured yet. Press {self.key_text('region')} first."
-                    )
-                img = capture.grab_rect(rect)  # clamps to the current screens
-                self._finish()
-                self.captured.emit(img, self._element)
-            elif mode == "window":
-                img = self._grab_window(info)
-                self._finish()
-                self.captured.emit(img, self._element)
-            else:
+            # Read the front window and the focused control *after* SnapDoc hid itself (and before the
+            # region overlay appears), so they belong to the app under test. The window gives only the
+            # rectangle for window capture; the caption comes from the control. A capture started from
+            # SnapDoc's own button has no outside focus, so it is not read (empty caption).
+            info = window_info.active_window()
+            self._element = element_info.focused_element() if self._from_hotkey else None
+            if mode == "region":
                 self.region = RegionCapture(self)
                 self.region.selected.connect(self._on_region)
                 self.region.cancelled.connect(self._finish)
                 self.region.start()
-        except capture.CaptureError as e:
-            self._finish()
-            QMessageBox.critical(self.window, APP_NAME, str(e))
+                return  # _on_region or _finish runs when the tester is done
+            img = self._grab_image(mode, info)
+        except Exception as e:
+            self._fail(e)
+            return
+        # Outside the try: a problem in whoever receives the image is not a failed capture.
+        self._finish()
+        self.captured.emit(img, self._element)
+
+    def _grab_image(self, mode: str, info: window_info.WindowInfo | None):
+        if mode == "repeat":
+            rect = self.last_region()
+            if rect is None:
+                raise capture.CaptureError(
+                    f"No region has been captured yet. Press {self.key_text('region')} first."
+                )
+            return capture.grab_rect(rect)  # clamps to the current screens
+        if mode == "window":
+            return self._grab_window(info)
+        return capture.grab(self.monitor())
+
+    def _fail(self, error: Exception) -> None:
+        log.error("Screen capture failed", exc_info=error)
+        # A region capture that failed half-way may already have overlays on screen.
+        for overlay in getattr(self.region, "overlays", []):
+            overlay.close()
+            overlay.deleteLater()
+        self._finish(failed=True)
+        # CaptureError texts are written for the tester; anything else stays in the log.
+        message = str(error) if isinstance(error, capture.CaptureError) else CAPTURE_FAILED
+        QMessageBox.critical(self.window, APP_NAME, message)
 
     def _grab_window(self, info: window_info.WindowInfo | None):
         if info is None:
@@ -246,18 +262,26 @@ class CaptureFlow(QObject):
 
     def _on_region(self, crop, rect: Rect) -> None:
         if self.qs is not None:
-            self.qs.setValue(LAST_REGION_KEY, capture.rect_to_text(rect))
-            self.region_remembered.emit()
+            try:
+                self.qs.setValue(LAST_REGION_KEY, capture.rect_to_text(rect))
+                self.region_remembered.emit()
+            except Exception:  # only "Repeat region" is affected, so keep the screenshot
+                log.exception("Could not remember the region")
         self._finish()
         self.captured.emit(crop, self._element)
 
-    def _finish(self) -> None:
+    def _finish(self, failed: bool = False) -> None:
         self.busy = False
         self.region = None
         if self._restore_after:
             self.window.restoreGeometry(self._saved_geometry)  # also keeps it on a connected screen
             self.window.setWindowState(self._saved_state & ~Qt.WindowState.WindowMinimized)
             self.window.show()  # not showNormal(): that un-maximizes / un-snaps on Windows
+            self.window.raise_()
+            self.window.activateWindow()
+        elif failed:  # a minimized window comes back too, so the error message can be seen
+            self.window.setWindowState(self.window.windowState() & ~Qt.WindowState.WindowMinimized)
+            self.window.show()
             self.window.raise_()
             self.window.activateWindow()
         else:
