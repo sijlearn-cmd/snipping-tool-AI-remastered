@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QRect, QSettings, Qt
 
 from snapdoc import capture
 from snapdoc.gui import main_window as mw
@@ -70,3 +70,41 @@ def test_save_error_leaves_row(window, monkeypatch, qtbot):
     assert "status" not in window.doc.steps[0].extra
     assert window.steps_panel.list.item(0).data(step_list.STATUS_ROLE) in ("", None)
     assert "Autosave failed" in window.statusBar().currentMessage()
+
+
+def _assert_buttons_visible(window, qtbot):
+    """Every row's three buttons lie inside the list's viewport, keep 24 px and show their label."""
+    lst = window.steps_panel.list
+    for i in range(12):  # enough rows for a vertical scroll bar, which takes width from them
+        window.add_image(Image.new("RGB", (80, 50)), f"more {i}")
+    qtbot.waitUntil(lst.verticalScrollBar().isVisible)
+    for row in range(lst.count()):
+        rects = step_list.row_button_rects(lst.visualItemRect(lst.item(row)))
+        for status, label, _w in step_list.RESULT_BUTTONS:
+            rect = rects[status]
+            assert rect.left() >= 0 and rect.right() < lst.viewport().width(), status
+            assert rect.width() >= 24, status  # WCAG 2.2 SC 2.5.8
+            assert rect.width() >= lst.fontMetrics().horizontalAdvance(label), status
+        assert not rects["pass"].intersects(rects["fail"])
+        assert not rects["fail"].intersects(rects["blocked"])
+
+
+def test_buttons_inside_row_in_1024_window(window, qtbot):
+    window.setFixedSize(1024, 800)  # fixed: font differences can raise the minimum above 1024
+    _assert_buttons_visible(window, qtbot)
+
+
+def test_buttons_inside_row_at_minimum_width(window, qtbot):
+    window.splitter.setSizes([1, 2000, 300])  # drag the list as narrow as it goes
+    assert window.steps_panel.width() == window.steps_panel.minimumSizeHint().width()
+    _assert_buttons_visible(window, qtbot)
+
+
+def test_wide_row_buttons_unchanged():
+    for width in (274, 500):  # 274 is the narrowest row that holds the full-size buttons
+        rects = step_list.row_button_rects(QRect(3, 3, width, step_list.ROW_HEIGHT))
+        assert rects == {
+            "pass": QRect(113, 75, 64, 28),
+            "fail": QRect(183, 75, 56, 28),
+            "blocked": QRect(245, 75, 32, 28),
+        }

@@ -9,11 +9,11 @@ size: S
 **Why:** Bug B6, reproduced at 1024 px window width.
 
 ## Acceptance criteria
-- [ ] Given a window 1024 px wide, then Pass, Fail and Blocked are fully visible on every row.
-- [ ] Given the list is dragged as narrow as it goes, then the three buttons are still fully visible.
-- [ ] Given a wide window, then the rows look as they do today.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a window 1024 px wide, then Pass, Fail and Blocked are fully visible on every row.
+- [x] Given the list is dragged as narrow as it goes, then the three buttons are still fully visible.
+- [x] Given a wide window, then the rows look as they do today.
+- [x] Each new test was seen to fail before the change (say so in the PR). The wide-window guard test passed before, as it guards unchanged behaviour.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
