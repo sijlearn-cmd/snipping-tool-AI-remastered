@@ -76,4 +76,113 @@ def test_kinds_filter():
 
 
 def test_registry_order():
-    assert [d.id for d in DETECTORS] == ["email", "card", "iban", "phone", "ipv4", "jwt", "api_key"]
+    assert [d.id for d in DETECTORS] == [
+        "password",
+        "bearer",
+        "aws_secret",
+        "email",
+        "ipv6",
+        "card",
+        "iban",
+        "ssn",
+        "phone",
+        "ipv4",
+        "jwt",
+        "api_key",
+    ]
+
+
+def found(text):
+    boxes = [TextBox(text, 0, 0, len(text) * 10, 20)]
+    return [(f.kind, f.text) for f in find_sensitive(boxes)]
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("password=hunter2", "hunter2"),
+        ("Password: Tr0ub4dor&3", "Tr0ub4dor&3"),
+        ("pwd: s3cret!", "s3cret!"),
+        ('"password": "two words"', "two words"),
+        ("NewPassword = a@b.com!", "a@b.com!"),
+    ],
+)
+def test_password_value_without_label(text, value):
+    assert found(text) == [("password", value)]
+    (f,) = find_sensitive([TextBox(text, 0, 0, len(text) * 10, 20)])
+    assert f.x > 0
+
+
+# Made-up keys, built by joining so secret scanners don't flag this file.
+AWS_SECRET = "wJalrXUtnFEMI" + "/K7MDENG/" + "bPxRfiCYEXAMPLEKEY"
+STRIPE = "sk_" + "live_" + "a1B2c3D4" * 3
+BEARER = "a1B2c3D4" * 4
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Authorization: Bearer " + BEARER, ("bearer", BEARER)),
+        (STRIPE, ("api_key", STRIPE)),
+        (AWS_SECRET, ("aws_secret", AWS_SECRET)),
+        ("aws_secret_access_key=" + AWS_SECRET, ("aws_secret", AWS_SECRET)),
+    ],
+)
+def test_tokens_and_keys(text, expected):
+    assert found(text) == [expected]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bearer authentication",
+        "0123456789abcdef0123456789abcdef01234567",  # commit id
+        "src/snapdoc/export/templates/defaults/v2",  # path
+        "Users/Bob/Docs/Test2/Src/App/Main/Ab/Cde",  # path, mixed case
+    ],
+)
+def test_not_a_key(text):
+    assert found(text) == []
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+        "2001:db8::8a2e:370:7334",
+        "fe80::1",
+        "::1",
+        "::ffff:192.168.0.1",
+    ],
+)
+def test_ipv6(address):
+    assert found("IP " + address + ".") == [("ipv6", address)]
+
+
+@pytest.mark.parametrize("text", ["12:30:45", "00:1A:2B:3C:4D:5E", "std::string", "a :: b"])
+def test_not_ipv6(text):
+    assert found(text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Order 20261228001",
+        "Build 1234567",
+        "Order no. 20261228001",
+        "Build #1234567",
+        "Ticket ID: 20261228001",
+    ],
+)
+def test_reference_number_is_not_a_phone(text):
+    assert found(text) == []
+
+
+@pytest.mark.parametrize("text", ["Call 07946095800", "Order line +44 20 7946 0958"])
+def test_phone_still_found_in_a_sentence(text):
+    assert [k for k, _ in found(text)] == ["phone"]
+
+
+def test_us_social_security_number():
+    (f,) = find_sensitive([TextBox("123-45-6789", 0, 0, 110, 20)])
+    assert (f.kind, f.label) == ("ssn", "US Social Security number")
