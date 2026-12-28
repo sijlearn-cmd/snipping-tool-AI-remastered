@@ -9,12 +9,12 @@ size: S
 **Why:** Bug B7, reproduced: `_decorate` draws them on one line with no width limit.
 
 ## Acceptance criteria
-- [ ] Given a header or title wider than the page, then it is shortened with "…" and stays inside the margins.
-- [ ] Given a long footer, then it is shortened and the page number is still shown in full.
-- [ ] Given short text, then the page is the same as today.
-- [ ] Given a logo and a long header, then they don't overlap.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a header or title wider than the page, then it is shortened with "…" and stays inside the margins.
+- [x] Given a long footer, then it is shortened and the page number is still shown in full.
+- [x] Given short text, then the page is the same as today.
+- [x] Given a logo and a long header, then they don't overlap.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

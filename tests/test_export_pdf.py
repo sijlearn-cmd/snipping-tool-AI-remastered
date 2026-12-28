@@ -4,9 +4,10 @@ import re
 
 import pytest
 from pypdf import PdfReader
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
 from snapdoc.export import export, export_pdf
-from snapdoc.export.common import status_lines_height_in
+from snapdoc.export.common import resolve_template, status_lines_height_in
 from snapdoc.model import Step
 
 
@@ -455,3 +456,102 @@ def test_same_picture_stored_once(tmp_path, settings, quality):
     settings.image_quality = quality
     pdf = _build(tmp_path, _bar_steps(tmp_path, [GREEN, GREEN]), settings)
     assert _picture(pdf.pages[1])[0] == _picture(pdf.pages[2])[0]
+
+
+LONG_TEXT = "Very long project title for the checkout and payment regression round " * 4
+
+
+def _band_text(page, settings, band):
+    """(text, left, right) of each string in the top ("header") or bottom ("footer") margin, in points."""
+    t = resolve_template(settings, None)
+    margin_top = t.margin_top_in * 72
+    page_h = float(page.mediabox.height)
+    found = []
+
+    def grab(op, args, cm, tm):
+        if op != b"Tj":
+            return
+        x, y = tm[4] * cm[0] + cm[4], tm[5] * cm[3] + cm[5]
+        if (y > page_h - margin_top) if band == "header" else (y < margin_top):
+            text = getattr(args[0], "original_bytes", args[0]).decode("cp1252")
+            found.append((text, x, x + stringWidth(text, t.font_pdf, 8.5)))
+
+    page.extract_text(visitor_operand_before=grab)
+    return found
+
+
+def _side_margins(page, settings):
+    """Left and right edge of the text area, in points."""
+    margin = resolve_template(settings, None).margin_side_in * 72
+    return margin, float(page.mediabox.width) - margin
+
+
+def _logo_edges(page):
+    """(left, right) of the header logo, which is the last picture drawn on the page."""
+    drawn = []
+
+    def grab(op, args, cm, tm):
+        if op == b"Do":
+            drawn.append((cm[4], cm[4] + cm[0]))
+
+    page.extract_text(visitor_operand_before=grab)
+    return drawn[-1]
+
+
+@pytest.mark.parametrize("field", ["header_text", "title"])
+def test_long_header_fits(tmp_path, sample_steps, settings, field):
+    settings.header_text = ""
+    setattr(settings, field, LONG_TEXT)
+    pdf = _build(tmp_path, sample_steps, settings)
+    for page in pdf.pages[1:]:
+        left, right = _side_margins(page, settings)
+        [(text, x0, x1)] = _band_text(page, settings, "header")
+        assert x0 >= left - 0.01 and x1 <= right + 0.01
+        assert text.endswith("…") and LONG_TEXT.startswith(text[:-1])
+        assert x1 - x0 > (right - left) * 0.9  # only as short as it has to be
+
+
+@pytest.mark.parametrize("numbers", [True, False])
+def test_long_footer_keeps_page_number(tmp_path, sample_steps, settings, numbers):
+    settings.footer_text = LONG_TEXT
+    settings.page_numbers = numbers
+    pdf = _build(tmp_path, sample_steps, settings)
+    total = len(pdf.pages)
+    for n, page in enumerate(pdf.pages[1:], 2):
+        left, right = _side_margins(page, settings)
+        [(text, x0, x1)] = _band_text(page, settings, "footer")
+        assert x0 >= left - 0.01 and x1 <= right + 0.01
+        cut = text.removesuffix(f"    |    Page {n} of {total}") if numbers else text
+        assert (cut != text) is numbers  # the page number is there, in full
+        assert cut.endswith("…") and LONG_TEXT.startswith(cut[:-1])
+
+
+@pytest.mark.parametrize("size", [(200, 100), (3000, 100)])
+def test_long_header_clear_of_logo(tmp_path, sample_steps, settings, size):
+    settings.logo_path = _logo(tmp_path, size=size)
+    settings.header_text = LONG_TEXT
+    pdf = _build(tmp_path, sample_steps, settings)
+    for page in pdf.pages[1:]:
+        left, right = _side_margins(page, settings)
+        [(text, x0, x1)] = _band_text(page, settings, "header")
+        logo_left, logo_right = _logo_edges(page)
+        assert logo_left >= left - 0.01
+        assert logo_right < x0 and x1 <= right + 0.01
+        assert logo_right - logo_left >= 0.5 * 72  # the logo is not squeezed away
+        assert text.endswith("…")
+
+
+def test_short_header_footer_unchanged(tmp_path, sample_steps, settings):
+    settings.logo_path = _logo(tmp_path)
+    pdf = _build(tmp_path, sample_steps, settings)
+    t = resolve_template(settings, None)
+    for n, page in enumerate(pdf.pages[1:], 2):
+        left, right = _side_margins(page, settings)
+        [(header, _, header_right)] = _band_text(page, settings, "header")
+        assert header == "ACME QA" and header_right == pytest.approx(right, abs=0.01)
+        [(footer, x0, x1)] = _band_text(page, settings, "footer")
+        assert footer == f"Internal use    |    Page {n} of {len(pdf.pages)}"
+        assert (x0 + x1) / 2 == pytest.approx(float(page.mediabox.width) / 2, abs=0.01)
+        logo_left, logo_right = _logo_edges(page)
+        assert logo_left == pytest.approx(left, abs=0.01)
+        assert logo_right - logo_left == pytest.approx(2 * t.logo_height_in * 72, abs=0.1)
