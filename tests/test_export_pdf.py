@@ -397,3 +397,61 @@ def test_short_notes_layout_unchanged(tmp_path, make_png, settings, per_page, he
     pdf = _build(tmp_path, steps, settings)
     assert len(pdf.pages) == (3 if per_page == 1 else 2)
     assert [h for _, h in _pictures(pdf)] == pytest.approx([height, height], abs=0.01)
+
+
+# --- same layout, other colours (card 132) -----------------------------------------
+GREEN, RED = (30, 140, 60), (200, 35, 35)
+
+
+def _bar_steps(tmp_path, colours, palette_png=False):
+    """One step per colour: a white 800 x 500 screenshot with one bar. No text (it hides the bug)."""
+    from PIL import Image, ImageDraw
+
+    steps = []
+    for i, colour in enumerate(colours):
+        img = Image.new("RGB", (800, 500), "white")
+        ImageDraw.Draw(img).rectangle((100, 200, 700, 300), fill=colour)
+        if palette_png:
+            img = img.quantize(2, dither=Image.Dither.NONE)
+        path = tmp_path / f"bar{i}.png"
+        img.save(path)
+        steps.append(Step(str(path), f"Do {i + 1}", "2026-01-01 10:00:00"))
+    return steps
+
+
+def _picture(page):
+    """(object number, stored XObject) of the one picture on a page.
+
+    pypdf's `page.images` reads these 2-colour pictures as plain white, so tests look at the objects.
+    """
+    xobjects = page["/Resources"]["/XObject"]
+    (name,) = xobjects.keys()
+    return xobjects.raw_get(name).idnum, xobjects[name]
+
+
+@pytest.mark.parametrize(
+    ("quality", "palette_png"),
+    [("standard", False), ("compact", False), ("high", False), ("original", False), ("original", True)],
+    ids=["standard", "compact", "high", "original", "original-palette-png"],
+)
+def test_same_layout_different_colours(tmp_path, settings, quality, palette_png):
+    settings.image_quality = quality
+    pdf = _build(tmp_path, _bar_steps(tmp_path, [GREEN, RED], palette_png), settings)
+    ids = []
+    for page, colour in zip(pdf.pages[1:], [GREEN, RED], strict=True):
+        idnum, image = _picture(page)
+        ids.append(idnum)
+        space = image["/ColorSpace"]
+        if isinstance(space, list):  # indexed: the colours are in the palette
+            stored = space[3].original_bytes
+        else:
+            stored = image.get_data()
+        assert bytes(colour) in {stored[i : i + 3] for i in range(0, len(stored), 3)}
+    assert ids[0] != ids[1]
+
+
+@pytest.mark.parametrize("quality", ["standard", "original"])
+def test_same_picture_stored_once(tmp_path, settings, quality):
+    settings.image_quality = quality
+    pdf = _build(tmp_path, _bar_steps(tmp_path, [GREEN, GREEN]), settings)
+    assert _picture(pdf.pages[1])[0] == _picture(pdf.pages[2])[0]
