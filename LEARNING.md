@@ -593,6 +593,11 @@ keeps its full size and flows to the next page.
 ## 134. Typed by a person or set by the program (card 118)
 Qt's `textEdited` signal fires only when a person changes a text box; `setText` in code does not trigger it. The card uses it to know whether it has anything new to save. A small window can also watch another window's events (an "event filter"), here to save its text when the main window closes.
 
+## 135. Don't share output folders (card 120)
+Two reports writing to one `images/` folder silently overwrote each other. Name a folder after the file it
+belongs to, delete only files your program certainly made, and percent-encode names in links (a space
+becomes `%20`) so they still work.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

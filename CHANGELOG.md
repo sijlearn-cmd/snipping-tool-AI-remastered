@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Fix: each Markdown and JSON report has its own pictures folder.** Saving a second report in the same
+  place no longer replaces the first report's screenshots. The folder is now `<report name>_md_images/` or
+  `<report name>_json_images/` instead of `images/` (scripts that hard-code `images/` need to read the
+  `image` value instead). Old `images/` folders are left alone, and only `step_NN.png` files are replaced.
 - **Quick card keeps your caption:** text typed on the card is now saved when the next capture or a recording starts, when the card times out and when you quit SnapDoc. A card you didn't type in no longer overwrites a caption typed in the main window.
 - **Quick card kept out of screenshots:** SnapDoc's pop-up card now closes as soon as the next capture or a recording starts, so it no longer appears in your evidence.
 - **Results in HTML and Markdown reports:** each step now shows Pass / Fail / Blocked, Expected and Actual, as the Word and PDF reports do.
