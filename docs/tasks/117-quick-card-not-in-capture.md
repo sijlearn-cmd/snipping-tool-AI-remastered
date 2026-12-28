@@ -15,13 +15,13 @@ size: S
 - The recorder grabs the screen itself: also close the card when `RecorderFlow.toggled` reports that recording started. `recorder_flow` is built after `quick_card.connect(self)` runs, so connect that signal later in `main_window.py`.
 
 ## Acceptance criteria
-- [ ] Given the quick card is open, when any capture starts (full, region, repeat, window), then the card is hidden before the screen is grabbed.
-- [ ] Given that capture finishes, then one new card appears, for the new step.
-- [ ] Given the quick card is open, when recording starts, then the card closes.
-- [ ] Given a capture is refused (already busy, or the system blocks capture), then the open card stays.
-- [ ] Given mini mode is on, then the card is also hidden and the mini bar still comes back after the capture.
-- [ ] Each new test was seen to fail before the fix (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the quick card is open, when any capture starts (full, region, repeat, window), then the card is hidden before the screen is grabbed.
+- [x] Given that capture finishes, then one new card appears, for the new step.
+- [x] Given the quick card is open, when recording starts, then the card closes.
+- [x] Given a capture is refused (already busy, or the system blocks capture), then the open card stays.
+- [x] Given mini mode is on, then the card is also hidden and the mini bar still comes back after the capture.
+- [x] Each new test was seen to fail before the fix (say so in the PR). `test_refused_capture_keeps_card` describes behaviour that already worked, so it passed before the fix; it was seen to fail against a deliberately wrong fix (signal emitted before the refusal checks).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
