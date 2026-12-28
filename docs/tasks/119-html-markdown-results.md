@@ -15,12 +15,12 @@ size: S
 - Markdown: `**FAIL**`, then `**Expected:** ...`. `md_text` joins lines, so handle each line separately to keep a pasted log's line breaks.
 
 ## Acceptance criteria
-- [ ] Given a step with Fail, Expected and Actual, when exported to HTML and to Markdown, then all three appear in that step's section.
-- [ ] Given a step without a result or notes, then its section is the same as today.
-- [ ] Given a note with several lines, then the lines stay separate in both formats.
-- [ ] Error case: given a note containing `<script>` or Markdown symbols, then it shows as plain text and nothing runs.
-- [ ] Each new test was seen to fail before the fix (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a step with Fail, Expected and Actual, when exported to HTML and to Markdown, then all three appear in that step's section.
+- [x] Given a step without a result or notes, then its section is the same as today.
+- [x] Given a note with several lines, then the lines stay separate in both formats.
+- [x] Error case: given a note containing `<script>` or Markdown symbols, then it shows as plain text and nothing runs.
+- [ ] Each new test was seen to fail before the fix (say so in the PR). 6 of 8 failed first; the two `test_no_status_step_unchanged` tests guard today's output, so they passed before the fix.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

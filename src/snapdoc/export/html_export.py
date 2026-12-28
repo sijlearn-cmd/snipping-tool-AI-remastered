@@ -20,7 +20,10 @@ from snapdoc.export.common import (
     logo_file,
     prepared_images,
     resolve_template,
+    status_color,
     step_heading,
+    step_notes,
+    step_status,
 )
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
@@ -55,6 +58,18 @@ def _logo_tag(path: Path, height_in: float) -> str:
         mime = Image.MIME.get(img.format or "", "image/png")
     data = base64.b64encode(path.read_bytes()).decode("ascii")
     return f'<img class="logo" src="data:{mime};base64,{data}" alt="Logo" style="height:{height_in}in">'
+
+
+def _result_tags(step: Step, t: ReportTemplate) -> list[str]:
+    """The step's result and notes; empty when the tester filled in none."""
+    tags = []
+    status = step_status(step)
+    if status:  # the word as well as the colour, for readers who can't tell colours apart
+        tags.append(f'<p><strong style="color:{status_color(t, status)}">{status.upper()}</strong></p>')
+    for label, text in step_notes(step):
+        lines = "<br>".join(escape(line) for line in text.splitlines())
+        tags.append(f"<p><strong>{label}:</strong> {lines}</p>")
+    return tags
 
 
 def export_html(
@@ -100,6 +115,7 @@ def export_html(
         for i, (step, img) in enumerate(zip(steps, images, strict=True), 1):
             heading = step_heading(i, step)
             parts.append(f'<section class="step" id="step-{i}"><h2>{escape(heading)}</h2>')
+            parts += _result_tags(step, t)
             if s.show_timestamps and step.captured_at:
                 parts.append(f'<p class="meta">Captured {escape(step.captured_at)}</p>')
             parts.append(_img_tag(img, heading) + "</section>")

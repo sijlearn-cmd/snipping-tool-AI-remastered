@@ -13,7 +13,14 @@ import shutil
 from html import escape
 from pathlib import Path
 
-from snapdoc.export.common import DEFAULT_TITLE, info_rows, prepared_images, step_heading
+from snapdoc.export.common import (
+    DEFAULT_TITLE,
+    info_rows,
+    prepared_images,
+    step_heading,
+    step_notes,
+    step_status,
+)
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
 
@@ -29,6 +36,35 @@ def md_text(text: str) -> str:
     text = escape(text, quote=False)
     text = re.sub(r"([\\`*_\[\]|#])", r"\\\1", text)
     return " ".join(text.split())  # one line: a newline would break a heading or table cell
+
+
+def _note_line(line: str) -> str:
+    """`md_text` for a line that gets its own paragraph, such as a line of a pasted log.
+
+    At the start of a line `-`, `+`, `=` or `1.` would make a list or a rule, and `~~~` a
+    code block, so those get a backslash too. `md_text` has already removed indentation.
+    """
+    text = md_text(line).replace("~", r"\~")
+    text = re.sub(r"^([-+=])", r"\\\1", text)
+    return re.sub(r"^(\d+)([.)])(?= |$)", r"\1\\\2", text)
+
+
+def _result_lines(step: Step) -> list[str]:
+    """The step's result and notes; empty when the tester filled in none.
+
+    Each line of a note is its own paragraph (a blank line after it), because Markdown
+    joins neighbouring lines into one.
+    """
+    lines = []
+    status = step_status(step)
+    if status:
+        lines += [f"**{status.upper()}**", ""]
+    for label, text in step_notes(step):
+        first, *rest = [_note_line(line) for line in text.splitlines() if line.strip()]
+        lines += [f"**{label}:** {first}", ""]
+        for line in rest:
+            lines += [line, ""]
+    return lines
 
 
 def export_markdown(
@@ -63,6 +99,7 @@ def export_markdown(
             name = f"step_{i:02d}.png"
             shutil.copyfile(img, img_dir / name)
             lines += [f"## {md_text(step_heading(i, step))}", ""]
+            lines += _result_lines(step)
             if s.show_timestamps and step.captured_at:
                 lines += [f"_Captured {md_text(step.captured_at)}_", ""]
             lines += [f"![Step {i}]({IMAGES_DIR}/{name})", ""]
