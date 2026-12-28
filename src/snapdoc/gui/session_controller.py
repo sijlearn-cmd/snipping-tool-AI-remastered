@@ -96,7 +96,8 @@ class SessionController(QObject):
         self.opened.emit(self.doc)
         if self.doc.missing_files:
             self.status.emit(
-                f"{len(self.doc.missing_files)} screenshot file(s) were missing and were skipped."
+                f"{len(self.doc.missing_files)} screenshot file(s) are missing. "
+                "Those steps are hidden but kept."
             )
 
     # ---------- autosave ----------
