@@ -2,7 +2,7 @@
 
 import re
 
-from snapdoc.export import export, export_html
+from snapdoc.export import export, export_html, templates
 from snapdoc.imaging import Box
 
 
@@ -103,3 +103,49 @@ def test_cover_and_pairs_ignored(tmp_path, sample_steps, settings):
     settings.cover_page = True
     settings.steps_per_page = 2
     assert _build(tmp_path, sample_steps, settings) == plain
+
+
+def _section(page, i):
+    """The HTML of one step's section, with the embedded picture's data left out."""
+    section = re.search(rf'<section class="step" id="step-{i}">.*?</section>', page, re.S).group(0)
+    return re.sub(r"base64,[^\"]+", "base64,", section)
+
+
+def test_step_status_and_notes(tmp_path, sample_steps, settings):
+    sample_steps[0].extra = {"status": "fail", "expected": "Login works", "actual": "Error 500"}
+    section = _section(_build(tmp_path, sample_steps, settings), 1)
+    colour = templates.get(settings.template).status_fail
+    wanted = [
+        "<h2>",
+        f'<strong style="color:{colour}">FAIL</strong>',
+        "<strong>Expected:</strong> Login works",
+        "<strong>Actual:</strong> Error 500",
+        "Captured ",
+        "<img ",
+    ]
+    positions = [section.index(text) for text in wanted]
+    assert positions == sorted(positions)  # same order as Word and PDF
+
+
+def test_no_status_step_unchanged(tmp_path, sample_steps, settings):
+    sample_steps[0].extra = {"status": "unknown", "expected": "  ", "actual": ""}
+    page = _build(tmp_path, sample_steps, settings)
+    assert _section(page, 1) == (
+        '<section class="step" id="step-1"><h2>Step 1: Open the login page</h2>\n'
+        '<p class="meta">Captured 2026-01-01 10:00:00</p>\n'
+        '<img src="data:image/png;base64," alt="Step 1: Open the login page"></section>'
+    )
+
+
+def test_multiline_note(tmp_path, sample_steps, settings):
+    sample_steps[0].extra = {"actual": "first line\r\nsecond line\nthird line"}
+    section = _section(_build(tmp_path, sample_steps, settings), 1)
+    assert "first line<br>second line<br>third line" in section
+
+
+def test_note_is_escaped(tmp_path, sample_steps, settings):
+    sample_steps[0].extra = {"expected": "<script>alert(1)</script>", "actual": "A & <b>B</b>"}
+    page = _build(tmp_path, sample_steps, settings)
+    assert "<script>" not in page and "<b>B" not in page
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
+    assert "A &amp; &lt;b&gt;B&lt;/b&gt;" in page
