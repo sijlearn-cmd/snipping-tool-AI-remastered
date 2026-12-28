@@ -1,9 +1,11 @@
 """Word export: open the generated file with python-docx and check its contents."""
 
+import pytest
 from docx import Document
 from docx.oxml.ns import qn
 
 from snapdoc.export import export_docx
+from snapdoc.export.common import status_lines_height_in
 from snapdoc.model import Step
 
 
@@ -246,7 +248,7 @@ def test_two_per_page_tall_image_fits_half(tmp_path, make_png, settings):
 
 def test_two_per_page_with_notes_fits(tmp_path, make_png, settings):
     steps = _many(make_png, 2)
-    steps[0].extra.update(status="fail", expected="E " * 100, actual="A " * 100)
+    steps[0].extra.update(status="fail", expected="E " * 50, actual="A " * 50)
     doc = _two_per_page(tmp_path, steps, settings)
     shapes = list(doc.inline_shapes)
     assert shapes[0].height < shapes[1].height  # the step with notes gets a smaller box
@@ -319,3 +321,59 @@ def test_contents_off_unchanged(tmp_path, sample_steps, settings):
     assert not any(p.text == "Contents" for p in doc.paragraphs)
     assert not list(doc.element.body.iter(f"{_W}bookmarkStart"))
     assert doc.settings.element.find(f"{_W}updateFields") is None
+
+
+# --- long Expected / Actual notes (card 121) ---------------------------------------
+LONG_NOTE = " ".join(f"w{i:04d}" for i in range(834))  # about 5,000 characters
+SHORT_LINES = "\n".join(f"line{i:02d}" for i in range(60))
+
+
+def _noted(tmp_path, make_png, settings, per_page, note):
+    settings.steps_per_page = per_page
+    steps = _many(make_png, 2)
+    steps[0].extra.update(status="fail", actual=note)
+    return _build(tmp_path, steps, settings)
+
+
+def _assert_readable(doc, per_page):
+    """Both pictures have a positive size and at least the smallest readable height.
+
+    Inline pictures sit in their own paragraph, so Word can't put them over text.
+    """
+    min_h = 2.5 if per_page == 1 else 1.25
+    assert len(doc.inline_shapes) == 2
+    for shape in doc.inline_shapes:
+        assert shape.width > 0 and shape.height >= min_h * 914400  # EMU per inch
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_long_note_exports_in_full(tmp_path, make_png, settings, per_page):
+    doc = _noted(tmp_path, make_png, settings, per_page, LONG_NOTE)
+    assert f"Actual: {LONG_NOTE}" in [p.text for p in doc.paragraphs]
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_long_note_image_is_readable(tmp_path, make_png, settings, per_page):
+    _assert_readable(_noted(tmp_path, make_png, settings, per_page, LONG_NOTE), per_page)
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_many_short_lines_note(tmp_path, make_png, settings, per_page):
+    step = _many(make_png, 1)[0]
+    step.extra.update(actual=SHORT_LINES)
+    assert status_lines_height_in(step) >= 0.3 * 60  # line breaks count, not only characters
+    doc = _noted(tmp_path, make_png, settings, per_page, SHORT_LINES)
+    assert f"Actual: {SHORT_LINES}" in [p.text for p in doc.paragraphs]
+    _assert_readable(doc, per_page)
+
+
+@pytest.mark.parametrize(("per_page", "height"), [(1, 6.1), (2, 1.375)])
+def test_short_notes_layout_unchanged(tmp_path, make_png, settings, per_page, height):
+    """Regression guard: the sizes and page breaks below are what 0.3.0 produces."""
+    settings.steps_per_page = per_page
+    steps = _many(make_png, 2, size=(400, 4000))
+    for st in steps:
+        st.extra.update(status="fail", expected="E " * 50, actual="A " * 50)
+    doc = _build(tmp_path, steps, settings)
+    assert _breaks(doc) == (["Step 1", "Step 2"] if per_page == 1 else ["Step 1"])
+    assert [s.height / 914400 for s in doc.inline_shapes] == pytest.approx([height] * 2, abs=0.01)

@@ -74,9 +74,11 @@ def status_lines_height_in(step: Step, chars_per_line: int = 80) -> float:
     """Rough height (inches) of the status label and notes, so the screenshot shrinks to fit.
 
     Without this, a full-page screenshot under three extra lines spills onto a blank page.
+    Line breaks count as well as characters: a pasted log has many short lines.
     """
     lines = 1 if step_status(step) else 0
-    lines += sum(1 + len(f"{k}: {v}") // chars_per_line for k, v in step_notes(step))
+    for label, text in step_notes(step):
+        lines += sum(1 + len(line) // chars_per_line for line in f"{label}: {text}".split("\n"))
     return 0.3 * lines
 
 
@@ -96,6 +98,11 @@ def safe_filename(name: str) -> str:
 
 SCREEN_DPI = 96  # a screenshot pixel is shown at this size when "not scaled"
 
+# The smallest readable screenshot height (our own choice): 2.5 in, or less where the box is small
+# (two steps per page), so that short notes still share the page with their picture.
+MIN_IMAGE_H_IN = 2.5
+MIN_IMAGE_SHARE = 0.45  # ...of the box height
+
 
 def fit_image(
     px_size: tuple[int, int], box_in: tuple[float, float], max_upscale: float = 1.5
@@ -107,8 +114,25 @@ def fit_image(
     """
     w_px, h_px = px_size
     natural_w, natural_h = w_px / SCREEN_DPI, h_px / SCREEN_DPI
-    scale = min(box_in[0] / natural_w, box_in[1] / natural_h, max_upscale)
+    box_w, box_h = (max(side, 0.1) for side in box_in)  # never a size of zero or less
+    scale = min(box_w / natural_w, box_h / natural_h, max_upscale)
     return natural_w * scale, natural_h * scale
+
+
+def fit_step_image(
+    step: Step, px_size: tuple[int, int], box_in: tuple[float, float], max_upscale: float = 1.5
+) -> tuple[float, float, bool]:
+    """(width, height, own_page): the size of a step's screenshot under its status and notes.
+
+    The picture shrinks to make room for the notes. If that would make it unreadable, it keeps the
+    whole box instead and `own_page` is True: the notes print in full and the picture flows on to
+    the next page.
+    """
+    full_w, full_h = fit_image(px_size, box_in, max_upscale)
+    room = box_in[1] - status_lines_height_in(step)
+    if room >= min(MIN_IMAGE_H_IN, MIN_IMAGE_SHARE * box_in[1], full_h):
+        return (*fit_image(px_size, (box_in[0], room), max_upscale), False)
+    return full_w, full_h, True
 
 
 def logo_file(settings: ReportSettings, template: ReportTemplate) -> Path | None:
