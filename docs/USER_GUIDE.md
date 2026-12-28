@@ -255,9 +255,16 @@ The format you export with becomes the new default. The file opens when it's don
 probably open in another program (Word, Acrobat...): close it and retry.
 - **Word / PDF:** the evidence report to hand to a person.
 - **HTML:** one web page you can email or open in a browser.
-- **Markdown:** a `.md` file plus an `images/` folder, for wikis and Git.
+- **Markdown:** a `.md` file plus its own pictures folder, for wikis and Git. Saving `Login test.md`
+  makes `Login test_md_images/` next to it; keep the two together.
 - **JSON:** the same run as data, for scripts and test-management tools (not for reading). It
-  comes with an `images/` folder next to it; keep the two together.
+  has its own pictures folder too (`Login test_json_images/`); keep the two together.
+
+Each report has its own pictures folder, so saving several reports in one place is safe. Saving a report
+again under the same name replaces only its own `step_01.png`, `step_02.png`, ... pictures; other files
+in that folder stay. A very long name is shortened in the folder name. If you rename a report, don't rename
+its folder, or the pictures won't show. Reports saved by an older SnapDoc use a shared `images/` folder,
+which is left as it is.
 
 If the file is over 20 MB, a bar at the bottom of the window warns you that it may be too big to email. For a
 Word, PDF or HTML report the bar also offers **Re-export at Standard**, which saves a smaller copy without

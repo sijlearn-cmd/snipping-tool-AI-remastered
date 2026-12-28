@@ -53,7 +53,7 @@ def test_format_json(tmp_path, make_png):
     make_png("01_a.png")
     assert cli.main([str(tmp_path), "--format", "json", "--title", "T"]) == 0
     assert (tmp_path / "T.json").exists()
-    assert (tmp_path / "images").is_dir()
+    assert (tmp_path / "T_json_images").is_dir()
 
 
 def test_every_exporter_is_a_choice(tmp_path, make_png):

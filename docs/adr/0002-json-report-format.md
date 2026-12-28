@@ -69,3 +69,20 @@ the watermark is off; `system` is `{}` when "include environment info" is off, a
 - A shared "write step images" helper for Markdown and JSON is a possible later refactor; card 37
   doesn't touch `markdown_export.py`, so it stays a one-file change.
 - No JSON Schema file (json-schema.org) yet: this ADR is the contract. Add one if users ask for it.
+
+## Amendment 2026-12-28: each report has its own images folder (card 120)
+Markdown and JSON no longer share one `images/` folder. A second report saved in the same place
+replaced the first one's screenshots, so an older report showed another test's evidence.
+
+- Screenshots go to **`<report file name>_<format>_images/step_NN.png`** next to the report, for
+  example `Login test_json_images/step_01.png` for `Login test.json` (`export/images_folder.py`).
+  Names over 100 bytes are shortened and get a fingerprint; a file without the usual extension gets
+  `<whole file name>_images_<format>`. Read the folder from `image`; don't build it yourself.
+- `image` is still a relative path with forward slashes, so **`schema_version` stays 1**. It is a
+  plain file path, not percent-encoded (Markdown links are). It contains the report's file name,
+  which the reader of the file already has; no parent folders are written.
+- Exporting again removes only files named exactly `step_<digits>.png` from that report's own
+  folder. Old `images/` folders are never touched, because older reports link to them.
+- This replaces the folder named in "Decision" and in the example above. The "one folder serves
+  both" benefit in "Context" no longer applies.
+

@@ -1,4 +1,4 @@
-"""JSON export: a .json file (ADR 0002, schema version 1) plus an images/ folder."""
+"""JSON export: a .json file (ADR 0002, schema version 1) plus its own images folder."""
 
 import json
 
@@ -44,7 +44,7 @@ def test_schema_version_and_top_level_keys(tmp_path, sample_steps, settings):
 def test_images_written_and_linked(tmp_path, sample_steps, settings):
     data = _build(tmp_path, sample_steps, settings)
     links = [s["image"] for s in data["steps"]]
-    assert links == ["images/step_01.png", "images/step_02.png", "images/step_03.png"]
+    assert links == [f"report_json_images/step_0{i}.png" for i in (1, 2, 3)]
     for link in links:
         assert (tmp_path / link).read_bytes().startswith(b"\x89PNG")
     assert [s["number"] for s in data["steps"]] == [1, 2, 3]
@@ -77,7 +77,9 @@ def test_marks_counted_image_rendered(tmp_path, sample_steps, settings):
     data = json.loads(text)
     assert data["steps"][0]["marks"] == 1
     assert data["steps"][1]["marks"] == 0
-    assert (tmp_path / "images/step_01.png").read_bytes() != open(sample_steps[0].image_path, "rb").read()
+    assert (tmp_path / "report_json_images/step_01.png").read_bytes() != open(
+        sample_steps[0].image_path, "rb"
+    ).read()
     assert sample_steps[0].image_path not in text
     assert "annotations" not in text
     assert '"x"' not in text
@@ -99,7 +101,7 @@ def test_no_steps(tmp_path, settings):
     data = _build(tmp_path, [], settings)
     assert data["steps"] == []
     assert data["summary"] == {"steps": 0, "passed": 0, "failed": 0, "blocked": 0, "not_set": 0}
-    assert not (tmp_path / "images").exists()
+    assert not (tmp_path / "report_json_images").exists()
 
 
 def test_privacy_env_off_and_timestamps_off(tmp_path, sample_steps, settings):
@@ -126,9 +128,12 @@ def test_privacy_env_off_and_timestamps_off(tmp_path, sample_steps, settings):
 def test_old_images_removed(tmp_path, sample_steps, settings):
     many = sample_steps * 2  # 6 steps
     _build(tmp_path, many[:5], settings)
-    assert len(list((tmp_path / "images").glob("step_*.png"))) == 5
+    assert len(list((tmp_path / "report_json_images").glob("step_*.png"))) == 5
     _build(tmp_path, sample_steps[:2], settings)
-    assert sorted(p.name for p in (tmp_path / "images").iterdir()) == ["step_01.png", "step_02.png"]
+    assert sorted(p.name for p in (tmp_path / "report_json_images").iterdir()) == [
+        "step_01.png",
+        "step_02.png",
+    ]
 
 
 def test_unwritable_output_raises_and_leaves_no_file(tmp_path, sample_steps, settings):
