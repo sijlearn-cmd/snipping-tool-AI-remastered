@@ -590,6 +590,9 @@ The picture's height was "space left after the notes". With enough notes that nu
 When you subtract to get a size, decide what happens when little or nothing is left: here the picture
 keeps its full size and flows to the next page.
 
+## 134. Typed by a person or set by the program (card 118)
+Qt's `textEdited` signal fires only when a person changes a text box; `setText` in code does not trigger it. The card uses it to know whether it has anything new to save. A small window can also watch another window's events (an "event filter"), here to save its text when the main window closes.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
