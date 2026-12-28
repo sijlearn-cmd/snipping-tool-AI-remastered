@@ -9,11 +9,11 @@ size: S
 **Why:** Bug B5, reproduced by forcing an error: `CaptureFlow._grab` catches only `CaptureError`, so anything else leaves the window hidden and `busy` stays true.
 
 ## Acceptance criteria
-- [ ] Given any error while grabbing (full, repeat, window, region), then the window comes back and a message says the capture failed.
-- [ ] Given that error, then the next capture works.
-- [ ] Given that error, then the details are in the log, and the message shows no stack trace.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given any error while grabbing (full, repeat, window, region), then the window comes back and a message says the capture failed.
+- [x] Given that error, then the next capture works.
+- [x] Given that error, then the details are in the log, and the message shows no stack trace.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
