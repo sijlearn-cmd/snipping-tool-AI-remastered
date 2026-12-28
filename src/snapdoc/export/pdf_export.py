@@ -80,7 +80,11 @@ def _png_flowable(path: str, width: float, height: float):
     from reportlab.platypus import Flowable
 
     data, px_w, px_h, depth, colours, palette = _png_passthrough(path)
-    name = hashlib.sha1(data).hexdigest()  # same picture twice -> stored once
+    # Same picture twice -> stored once. The name covers everything that decides how it looks (palette
+    # pixels are only colour numbers); the fixed-size header with the palette's length keeps fields apart.
+    colour_table = palette or b""
+    header = struct.pack(">IIBBI", px_w, px_h, depth, colours, len(colour_table))
+    name = hashlib.sha1(header + colour_table + data).hexdigest()
 
     class _Hex(pdfdoc.PDFObject):
         def __init__(self, raw: bytes) -> None:
