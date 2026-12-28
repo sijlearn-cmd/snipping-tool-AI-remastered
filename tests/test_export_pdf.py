@@ -2,7 +2,6 @@
 
 import re
 
-import pdfplumber
 import pytest
 from pypdf import PdfReader
 
@@ -333,19 +332,26 @@ def _assert_readable(path, per_page):
     assert len(pictures) == 2
     for width, height in pictures:
         assert width > 0 and height >= min_h
-    with pdfplumber.open(str(path)) as doc:
-        for page in doc.pages:
-            for im in page.images:
-                assert im["top"] >= 0 and im["bottom"] <= page.height
-                over = [
-                    w["text"]
-                    for w in page.extract_words()
-                    if w["x0"] < im["x1"]
-                    and w["x1"] > im["x0"]
-                    and w["top"] < im["bottom"] - 0.5
-                    and w["bottom"] > im["top"] + 0.5
-                ]
-                assert not over, over
+    for page in PdfReader(str(path)).pages:
+        boxes, baselines = _layout(page)
+        for bottom, top in boxes:
+            assert bottom >= 0 and top <= float(page.mediabox.height)
+            # pictures sit between lines of text, so no line (about 7 pt tall) may share their height
+            assert not [y for y in baselines if y + 7 > bottom and y < top]
+
+
+def _layout(page):
+    """(bottom, top) of each picture and the baseline of each piece of text, in points."""
+    boxes, baselines = [], []
+
+    def grab(op, args, cm, tm):
+        if op == b"Do":
+            boxes.append((cm[5], cm[5] + cm[3]))
+        elif op in (b"Tj", b"TJ"):
+            baselines.append(tm[4] * cm[1] + tm[5] * cm[3] + cm[5])
+
+    page.extract_text(visitor_operand_before=grab)
+    return boxes, baselines
 
 
 def _all_text(pdf):
