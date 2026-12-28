@@ -615,6 +615,25 @@ The PDF stores each picture once by naming it with a hash (a short fingerprint) 
 must cover everything that changes how the picture looks: with a colour palette, the pixels are only colour
 numbers, so leaving the palette out gave two different pictures the same name.
 
+## 140. Data tied to the old picture (card 123)
+A crop is saved as "keep this rectangle", measured in the pixels of one particular screenshot. The picture
+file is never cut, so the rectangle stays in the step's data. Swap in a picture of another size and the
+same numbers can point at a tiny corner, or outside it. When you replace something, check what else was
+measured against it: marks and crop are (so they are removed), but "shrink to at most 1000 px wide" is
+not (so it stays). A test that reproduces the bug is written first and seen to fail, which shows it really
+checks the fix.
+
+## 141. Making drawn buttons fit their row (card 126)
+The result buttons are painted by hand, so no Qt layout resizes them for us. One function, `row_button_rects`, works out
+where they sit, and both painting and clicking use it. When the row is too narrow, it shrinks all three in proportion,
+never below 24 px. Pictures: `changes/126-pictures/`.
+
+## 142. Text in a PDF does not wrap by itself (card 127)
+In the page header and footer, a PDF draws text exactly where it is told, even past the edge of the paper. The program has to measure the text's width first and shorten it if it is too wide.
+
+## 143. Redact the value, keep the label (card 130)
+A search pattern can name one part of its match (here `value`), so `Password: x` blacks out only `x` and the report still says what was hidden. Where two patterns overlap, the earlier one in the list wins, so whole secrets are listed first. A search like this is a helper, not a guarantee: the tester still reviews the screenshot.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI

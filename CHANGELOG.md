@@ -10,6 +10,10 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Replace screenshot:** a crop on the old picture is now removed when the new one has a different size, so it isn't cut to a sliver.
+- **Blocked button stays on screen:** in a small window or a narrow step list, the Pass, Fail and Blocked buttons on each row get a little narrower instead of being cut off.
+- **Long PDF headers and footers fit the page:** a long title, header or footer is now shortened with "…"; the page number and the logo stay fully visible.
+- **Better sensitive-data search:** finds passwords (only the value is blacked out), Bearer tokens, Stripe and AWS secret keys, IPv6 addresses and US Social Security numbers, and no longer calls order or build numbers phone numbers.
 - **Missing screenshot:** if a screenshot file is missing when a session opens, its step is now hidden but kept (caption, result, notes, marks) and comes back when the file does. Before, saving deleted it.
 - **A failed capture brings SnapDoc back:** if anything goes wrong while taking a screenshot, the window returns (also from the taskbar) with a short message, the next capture works, and the details go to the log.
 - **Decision (ADR 0007):** PDF reports will ship with their own open fonts, so names in Polish, Czech, Nepali and Chinese print properly. The fix itself is a follow-up card.
