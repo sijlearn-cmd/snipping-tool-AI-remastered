@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Quick card keeps your caption:** text typed on the card is now saved when the next capture or a recording starts, when the card times out and when you quit SnapDoc. A card you didn't type in no longer overwrites a caption typed in the main window.
 - **Quick card kept out of screenshots:** SnapDoc's pop-up card now closes as soon as the next capture or a recording starts, so it no longer appears in your evidence.
 - **Results in HTML and Markdown reports:** each step now shows Pass / Fail / Blocked, Expected and Actual, as the Word and PDF reports do.
 - **Long notes no longer break a report:** a long error log in Expected or Actual now exports to Word

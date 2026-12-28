@@ -274,7 +274,7 @@ evidence, so they come before new features.
 | [x] done | [117 The quick card never appears in a screenshot](117-quick-card-not-in-capture.md) | S | — | — (bug) |
 | [x] done | [119 HTML and Markdown reports show each step's result and notes](119-html-markdown-results.md) | S | — | — (bug) |
 | [x] done | [121 Long notes never break a Word or PDF report](121-long-notes-export.md) | M | — | — (bug) |
-| [ ] | [118 The quick card never loses a caption](118-quick-card-keeps-captions.md) | S | 117 | — (bug) |
+| [x] done | [118 The quick card never loses a caption](118-quick-card-keeps-captions.md) | S | 117 | — (bug) |
 | [ ] | [120 Each Markdown / JSON report gets its own images folder](120-report-own-images-folder.md) | M | 119 | — (bug) |
 
 Parallel waves (no shared files inside a wave): **117, 119, 121** → **118, 120**.
