@@ -3,6 +3,7 @@
 The tester types a caption and clicks Pass or Fail without going back to SnapDoc. One job only:
 turn the card's buttons into `Document` edits (through `MainWindow`), then autosave.
 `connect(window)` wires it to `CaptureFlow.captured`; `main_window.py` calls it once.
+The card is closed before anything grabs the screen, so it never ends up in a screenshot.
 """
 
 from __future__ import annotations
@@ -171,7 +172,14 @@ class QuickCard(QWidget):
 def connect(window: MainWindow) -> None:
     """Show a card for every step added by a capture (not imports or the recorder)."""
     window.quick_card = None
+    window.capture_flow.starting.connect(lambda: close_open(window))
     window.capture_flow.captured.connect(lambda *_: _on_captured(window))
+
+
+def close_open(window: MainWindow) -> None:
+    """Close the open card, if any (`close()` hides it at once; deletion happens later)."""
+    if window.quick_card is not None:
+        window.quick_card.close()
 
 
 def _on_captured(window: MainWindow) -> None:
@@ -182,8 +190,7 @@ def _on_captured(window: MainWindow) -> None:
     if not steps or steps[-1].id == getattr(window, "_quick_card_last", None):
         return
     window._quick_card_last = steps[-1].id
-    if window.quick_card is not None:
-        window.quick_card.close()
+    close_open(window)
     card = QuickCard(window, steps[-1].id)
     window.quick_card = card
     card.destroyed.connect(

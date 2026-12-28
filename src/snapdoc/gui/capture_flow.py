@@ -40,6 +40,7 @@ class CaptureFlow(QObject):
     # PIL.Image, the control that had the focus (ElementInfo, or None: button capture, unknown, or not Windows)
     captured = Signal(object, object)
     status = Signal(str)
+    starting = Signal()  # a capture was accepted and the screen is about to be grabbed
     region_remembered = Signal()  # a region exists now, so "Repeat region" can be enabled
 
     def __init__(
@@ -191,6 +192,7 @@ class CaptureFlow(QObject):
             QMessageBox.warning(self.window, APP_NAME, str(e))
             return
         self.busy = True
+        self.starting.emit()  # before HIDE_DELAY_MS, so our own pop-ups are gone by the grab
         self._from_hotkey = from_hotkey
         stay_hidden = from_hotkey and self.window.isMinimized()
         self._restore_after = not stay_hidden

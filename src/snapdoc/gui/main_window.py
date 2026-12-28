@@ -160,6 +160,7 @@ class MainWindow(QMainWindow):
         self.capture_flow.status.connect(self._status)
         self.recorder_flow = RecorderFlow(self)
         self.recorder_flow.status.connect(self._status)
+        self.recorder_flow.toggled.connect(lambda on: quick_card.close_open(self) if on else None)
         self._build_toolbar()
         self._build_body()
         self.capture_flow.setup_hotkeys(global_hotkeys)
