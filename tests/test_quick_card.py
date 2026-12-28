@@ -7,6 +7,7 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtWidgets import QApplication
 
 from snapdoc import capture, recorder, window_info
+from snapdoc.document import Document
 from snapdoc.geometry import MonitorInfo, Rect
 from snapdoc.gui import capture_flow, quick_card
 from snapdoc.gui import main_window as mw
@@ -41,11 +42,11 @@ def test_shows_without_focus(win):
     assert not card.thumb.pixmap().isNull()
 
 
-def test_caption_and_fail_saved(win, monkeypatch):
+def test_caption_and_fail_saved(win, qtbot, monkeypatch):
     saves = []
     monkeypatch.setattr(win, "save_session", lambda: saves.append(1))
     card = capture_one(win)
-    card.caption.setText("Login fails")
+    qtbot.keyClicks(card.caption, "Login fails")
     card.fail_btn.click()
     step = win.doc.steps[-1]
     assert step.caption == "Login fails"
@@ -272,3 +273,80 @@ def test_card_hidden_in_mini_mode(win, qtbot, grabs):
     assert not win.isVisible()
     assert visible_cards(win) == [win.quick_card]
     win.leave_mini()
+
+
+# ---------- card 118: the card never loses a caption ----------
+def type_on_card(qtbot, card, text):
+    """Replace the card's caption the way a tester does (setText would not emit textEdited)."""
+    card.caption.selectAll()
+    qtbot.keyClicks(card.caption, text)
+
+
+@pytest.mark.parametrize("button, status", (("pass_btn", "pass"), ("fail_btn", "fail"), ("markup_btn", None)))
+def test_untouched_card_keeps_window_caption(win, button, status):
+    card = capture_one(win)
+    win.step_flow.on_caption_edited("Typed in the window")
+    getattr(card, button).click()
+    step = win.doc.steps[-1]
+    assert step.caption == "Typed in the window"
+    assert step.extra.get("status") == status
+
+
+def test_card_text_saved_on_next_capture(win, qtbot, grabs):
+    card = capture_one(win)
+    type_on_card(qtbot, card, "First step")
+    run_capture(win, qtbot, "full")
+    assert [s.caption for s in win.doc.steps] == ["First step", ""]
+
+
+def test_card_text_saved_on_timeout(win, qtbot):
+    card = capture_one(win)
+    type_on_card(qtbot, card, "Slow typist")
+    card._on_fade()
+    assert not card.isVisible()
+    assert Document.open(win.doc.folder).steps[-1].caption == "Slow typist"
+
+
+def test_clearing_caption_on_card(win, qtbot):
+    win.capture_flow.captured.emit(Image.new("RGB", (40, 30), "white"), None)
+    win.step_flow.on_caption_edited("Unwanted")
+    quick_card.close_open(win)
+    card = quick_card.QuickCard(win, win.doc.steps[-1].id)
+    qtbot.addWidget(card)
+    card.caption.selectAll()
+    qtbot.keyClick(card.caption, Qt.Key_Backspace)
+    qtbot.keyClick(card.caption, Qt.Key_Return)
+    assert win.doc.steps[-1].caption == ""
+
+
+def test_undo_saves_nothing(win, qtbot):
+    capture_one(win)
+    card = capture_one(win)
+    type_on_card(qtbot, card, "Thrown away")
+    card.undo_btn.click()
+    assert [s.caption for s in win.doc.steps] == [""]
+
+
+def test_close_after_step_deleted(win, qtbot):
+    card = capture_one(win)
+    type_on_card(qtbot, card, "Gone")
+    win.step_flow.delete_steps([card.step_id])
+    card.close()
+    assert not card.isVisible()
+    assert win.doc.steps == []
+
+
+def test_card_text_saved_when_app_closes(win, qtbot):
+    card = capture_one(win)
+    type_on_card(qtbot, card, "Before quitting")
+    win.close()
+    assert not card.isVisible()
+    assert Document.open(win.doc.folder).steps[-1].caption == "Before quitting"
+
+
+def test_later_window_caption_wins(win, qtbot):
+    card = capture_one(win)
+    type_on_card(qtbot, card, "Older card text")
+    win.step_flow.on_caption_edited("Newer window text")
+    card.close()
+    assert win.doc.steps[-1].caption == "Newer window text"

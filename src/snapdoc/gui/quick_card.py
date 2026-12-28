@@ -2,6 +2,8 @@
 
 The tester types a caption and clicks Pass or Fail without going back to SnapDoc. One job only:
 turn the card's buttons into `Document` edits (through `MainWindow`), then autosave.
+A caption typed on the card is saved however the card closes (except Undo capture); an untouched
+card never writes its caption, so it can't overwrite one typed in the main window.
 `connect(window)` wires it to `CaptureFlow.captured`; `main_window.py` calls it once.
 The card is closed before anything grabs the screen, so it never ends up in a screenshot.
 """
@@ -10,8 +12,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QEvent, QSettings, Qt, QTimer
-from PySide6.QtGui import QCursor, QEnterEvent, QGuiApplication, QPixmap
+from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QCursor, QEnterEvent, QGuiApplication, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from snapdoc import window_info
@@ -48,6 +50,8 @@ class QuickCard(QWidget):
         self.w = window
         self.step_id = step_id
         self.hovered = False
+        self.edited = False  # the tester changed the card's caption and it isn't saved yet
+        self.typed_over = ""  # the step's caption when the tester last typed on the card
         self.previous_window: int | None = None
         step = window.doc.get(step_id)
 
@@ -57,6 +61,7 @@ class QuickCard(QWidget):
         self.caption = QLineEdit(step.caption)
         self.caption.setPlaceholderText("Caption")
         self.caption.setFocusPolicy(Qt.ClickFocus)
+        self.caption.textEdited.connect(self._on_text_edited)  # not emitted by program changes
         self.pass_btn = QPushButton("✓ Pass")
         self.fail_btn = QPushButton("✕ Fail")
         self.markup_btn = QPushButton("Mark up")
@@ -92,6 +97,7 @@ class QuickCard(QWidget):
         self.fade_timer.setSingleShot(True)
         self.fade_timer.setInterval(FADE_MS)
         self.fade_timer.timeout.connect(self._on_fade)
+        window.installEventFilter(self)  # a Tool window is not closed when the app quits
 
     @staticmethod
     def _thumbnail(path: str) -> QPixmap:
@@ -132,6 +138,18 @@ class QuickCard(QWidget):
         self.fade_timer.start()
         super().leaveEvent(e)
 
+    def eventFilter(self, obj: QObject, e: QEvent) -> bool:
+        if obj is self.w and e.type() == QEvent.Close:
+            self.close()
+        return False
+
+    def closeEvent(self, e: QCloseEvent) -> None:
+        """Timeout, new capture, recording or quit: keep what was typed."""
+        if self._save_caption():
+            self.w.step_flow.refresh()
+            self.w.save_session()
+        super().closeEvent(e)
+
     # ---------- actions (all edits go through Document) ----------
     def _has_step(self) -> bool:
         return any(s.id == self.step_id for s in self.w.doc.steps)
@@ -141,18 +159,33 @@ class QuickCard(QWidget):
         if self.previous_window is not None:
             window_info.activate(self.previous_window, **self.focus_kwargs)
 
+    def _on_text_edited(self, _text: str) -> None:
+        self.edited = True
+        if self._has_step():
+            self.typed_over = self.w.doc.get(self.step_id).caption
+
+    def _save_caption(self) -> bool:
+        """The one place the card writes its caption. True if it did."""
+        if not self.edited or not self._has_step():
+            return False
+        self.edited = False
+        if self.w.doc.get(self.step_id).caption != self.typed_over:
+            return False  # retyped in the main window since; the later text wins
+        self.w.doc.set_caption(self.step_id, self.caption.text())
+        return True
+
     def _finish(self, status: str | None) -> None:
         if self._has_step():
-            doc = self.w.doc
-            doc.set_caption(self.step_id, self.caption.text())
+            self._save_caption()
             if status:
-                doc.set_status(self.step_id, status)
+                self.w.doc.set_status(self.step_id, status)
             self.w.step_flow.refresh()
             self.w.save_session()
         self.close()
         self._restore_focus()
 
     def _undo(self) -> None:
+        self.edited = False  # the step goes away; save nothing
         if self._has_step():
             self.w.step_flow.delete_steps([self.step_id])
         self.close()
@@ -160,7 +193,7 @@ class QuickCard(QWidget):
 
     def _mark_up(self) -> None:
         if self._has_step():
-            self.w.doc.set_caption(self.step_id, self.caption.text())
+            self._save_caption()
             self.w.step_flow.refresh(self.step_id)
             self.w.schedule_save()
             self.w.showNormal() if self.w.isMinimized() else None
