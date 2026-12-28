@@ -29,6 +29,7 @@ class Document:
         self.settings = settings or ReportSettings()
         self.steps: list[Step] = list(steps or [])
         self.missing_files: list[str] = []
+        self.hidden: list[session.HiddenStep] = []  # screenshot missing: not shown, still saved
         self.history = History()  # undo/redo of marks; in memory only
 
     # ---------- creating / opening / saving ----------
@@ -47,10 +48,11 @@ class Document:
         loaded = session.load(folder)
         doc = cls(loaded.folder, loaded.settings, loaded.steps)
         doc.missing_files = loaded.missing_files
+        doc.hidden = loaded.hidden
         return doc
 
     def save(self) -> None:
-        session.save(session.Session(self.folder, self.settings, self.steps))
+        session.save(session.Session(self.folder, self.settings, self.steps, hidden=self.hidden))
 
     # ---------- reading ----------
     def get(self, step_id: str) -> Step:

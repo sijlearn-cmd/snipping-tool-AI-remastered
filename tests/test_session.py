@@ -6,8 +6,12 @@ from pathlib import Path
 
 import pytest
 from PIL import Image, ImageChops
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QWidget
 
 from snapdoc import session
+from snapdoc.document import Document
+from snapdoc.gui.session_controller import SessionController
 from snapdoc.model import ReportSettings, Step
 
 
@@ -57,6 +61,105 @@ def test_missing_image_is_skipped_and_reported(tmp_path):
     loaded = session.load(s.folder)
     assert len(loaded.steps) == 1
     assert loaded.missing_files == [Path(missing).name]
+
+
+def _entries(folder):
+    return json.loads((folder / session.SESSION_FILE).read_text(encoding="utf-8"))["steps"]
+
+
+def _hide_entry(folder, index):
+    """Give one saved step data this version doesn't know, then take its screenshot away."""
+    p = folder / session.SESSION_FILE
+    data = json.loads(p.read_text(encoding="utf-8"))
+    entry = data["steps"][index]
+    entry["annotations"] = [{"type": "from_the_future", "points": [[1, 2]]}]
+    entry["extra"] = {"status": "fail", "expected": "OK", "actual": "Error 500", "new_key": [1]}
+    entry["added_later"] = {"keep": True}
+    p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    png = folder / entry["file"]
+    png.rename(png.with_suffix(".away"))
+    return entry, png
+
+
+def test_missing_step_survives_two_saves(tmp_path):
+    s = _session(tmp_path, 3)
+    session.save(s)
+    # With nothing missing, open + save writes the same bytes as before.
+    before = (s.folder / session.SESSION_FILE).read_bytes()
+    Document.open(s.folder).save()
+    assert (s.folder / session.SESSION_FILE).read_bytes() == before
+
+    entry, _ = _hide_entry(s.folder, 1)
+    doc = Document.open(s.folder)
+    assert [x.caption for x in doc.steps] == ["caption 0", "caption 2"]
+    doc.save()
+    doc.save()
+    assert _entries(s.folder)[1] == entry
+    # Opened again (the file is still missing) and saved twice more.
+    again = Document.open(s.folder)
+    again.save()
+    again.save()
+    assert _entries(s.folder)[1] == entry
+    assert len(_entries(s.folder)) == 3
+
+
+def test_missing_step_returns_when_file_returns(tmp_path):
+    s = _session(tmp_path, 4)
+    session.save(s)
+    # Two neighbours and the first step missing: order among hidden entries must hold too.
+    hidden = [_hide_entry(s.folder, i) for i in (0, 2, 3)]
+    doc = Document.open(s.folder)
+    doc.save()
+    doc.save()
+    for _, png in hidden:
+        png.with_suffix(".away").rename(png)
+    back = Document.open(s.folder)
+    assert [x.caption for x in back.steps] == [f"caption {i}" for i in range(4)]
+    assert back.missing_files == []
+    assert back.steps[2].extra["actual"] == "Error 500"
+
+
+def test_hidden_entry_survives_edits(tmp_path):
+    s = _session(tmp_path, 4)  # A B hidden D
+    session.save(s)
+    entry, png = _hide_entry(s.folder, 2)
+    doc = Document.open(s.folder)
+    a, b, d = doc.ids()
+    new = doc.add_image(Image.new("RGB", (20, 20), "blue"), "new")
+    doc.reorder([d, new.id, b, a])
+    doc.save()
+    # It follows the step that was before it (B).
+    assert [e["caption"] for e in _entries(s.folder)] == [
+        "caption 3",
+        "new",
+        "caption 1",
+        "caption 2",
+        "caption 0",
+    ]
+    doc.remove([b])  # its neighbour goes, so it follows the one before that (A)
+    doc.save()
+    assert [e["caption"] for e in _entries(s.folder)] == ["caption 3", "new", "caption 0", "caption 2"]
+    doc.remove(doc.ids())  # every visible step deleted
+    doc.save()
+    assert _entries(s.folder) == [entry]
+    png.with_suffix(".away").rename(png)
+    assert [x.caption for x in Document.open(s.folder).steps] == ["caption 2"]
+
+
+def test_missing_step_message_says_hidden_but_kept(qtbot, tmp_path):
+    s = _session(tmp_path)
+    session.save(s)
+    os.remove(s.steps[0].image_path)
+    parent = QWidget()
+    qtbot.addWidget(parent)
+    qs = QSettings(str(tmp_path / "qs.ini"), QSettings.Format.IniFormat)
+    controller = SessionController(parent, tmp_path, qs)
+    messages = []
+    controller.status.connect(messages.append)
+    controller.load(s.folder)
+    assert len(messages) == 1
+    assert "hidden" in messages[0] and "kept" in messages[0]
+    assert "skipped" not in messages[0]
 
 
 def test_backup_used_when_main_file_is_damaged(tmp_path):
