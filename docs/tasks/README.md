@@ -281,6 +281,27 @@ Parallel waves (no shared files inside a wave): **117, 119, 121** → **118, 120
 Dependencies: 117 → 118 (same file); 119 → 120 (same file). Card 120 changes the folder named in
 [ADR 0002](../adr/0002-json-report-format.md): the owner accepts that by merging it.
 
+### Round 14: Evidence safety and everyday fixes (cards 122-131)
+Input: [live app check, 2026-12-28](../APP_CHECK_2026-12-28.md) (bugs B1-B8 and improvements 1, 2, 4).
+
+| | Card | Size | Depends on | Roadmap item |
+|---|---|---|---|---|
+| [ ] | [122 A missing screenshot never deletes its caption and notes](122-missing-screenshot-keeps-step.md) | M | — | — |
+| [ ] | [124 A failed capture never leaves SnapDoc hidden](124-capture-error-restores-window.md) | S | — | — |
+| [ ] | [127 Long PDF headers and footers stay on the page](127-pdf-long-header-footer.md) | S | — | — |
+| [ ] | [131 ADR 0007: PDF text in any language](131-adr-pdf-fonts.md) | S | — | — |
+| [ ] | [123 Replacing a screenshot clears a crop that no longer fits](123-replace-image-clears-crop.md) | S | 122 | — |
+| [ ] | [125 A screenshot deleted while open raises no errors](125-missing-file-while-open.md) | S | 122 | — |
+| [ ] | [126 The Blocked button is never cut off](126-blocked-button-fits.md) | S | — | — |
+| [ ] | [130 Better sensitive-data search](130-better-sensitive-search.md) | M | — | — |
+| [ ] | [128 Undo deleting a step](128-undo-delete-step.md) | M | 123, 125, 126 | — |
+| [ ] | [129 Multi-line Expected and Actual boxes](129-multiline-notes.md) | S | — | — |
+
+Parallel waves (no shared files inside a wave): **122, 124, 127, 131** → **123, 125, 126, 130** → **128, 129**.
+Why this order: the bugs that destroy evidence or lock up the app go first. 128 waits because it shares files with
+123, 125 and 126. 131 only decides the PDF font approach; the fix is a later card.
+Left for Round 15: paste / drag-and-drop images, faster step list, undo for crop, the two smaller observations.
+
 ### Bugs
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
