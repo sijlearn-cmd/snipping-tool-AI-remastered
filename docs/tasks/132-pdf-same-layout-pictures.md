@@ -24,11 +24,11 @@ How often: every time on very simple screens (28 of 28 colour pairs tried), rare
 - Keep storing an identical picture only once, so files don't grow.
 
 ## Acceptance criteria
-- [ ] Given two steps whose screenshots have the same layout but different colours, when exported to PDF at each image quality, then each step shows its own picture.
-- [ ] Given two "Original" quality steps whose PNG files have a palette, then the same holds.
-- [ ] Given the same picture in two steps, then the PDF still stores it once.
-- [ ] Each new test was seen to fail before the fix (say so in the PR). `test_same_picture_stored_once` and the High / Original RGB cases describe what already works, so they pass before the fix.
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given two steps whose screenshots have the same layout but different colours, when exported to PDF at each image quality, then each step shows its own picture.
+- [x] Given two "Original" quality steps whose PNG files have a palette, then the same holds.
+- [x] Given the same picture in two steps, then the PDF still stores it once.
+- [x] Each new test was seen to fail before the fix (say so in the PR). `test_same_picture_stored_once` and the High / Original RGB cases describe what already works, so they pass before the fix.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
