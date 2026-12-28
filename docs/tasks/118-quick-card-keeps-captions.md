@@ -15,14 +15,14 @@ size: S
 - Leaving an unedited caption alone also keeps its "Written from your click" source (`Document.set_caption` drops the source when the text changes).
 
 ## Acceptance criteria
-- [ ] Given a caption typed in the main window and an untouched card, when the tester clicks Pass, Fail or Mark up on the card, then the caption stays and the result is saved.
-- [ ] Given text typed in the card, when a new capture starts, then the first step keeps that text and the new step does not get it.
-- [ ] Given text typed in the card, when the card times out or closes, then the text is saved.
-- [ ] Given the tester clears the card's caption on purpose and presses Enter, then the caption is empty.
-- [ ] Given Undo capture, then the step is removed and nothing is saved to another step.
-- [ ] Error case: given the step was deleted while its card was open, when the card closes, then nothing fails.
+- [x] Given a caption typed in the main window and an untouched card, when the tester clicks Pass, Fail or Mark up on the card, then the caption stays and the result is saved.
+- [x] Given text typed in the card, when a new capture starts, then the first step keeps that text and the new step does not get it.
+- [x] Given text typed in the card, when the card times out or closes, then the text is saved.
+- [x] Given the tester clears the card's caption on purpose and presses Enter, then the caption is empty.
+- [x] Given Undo capture, then the step is removed and nothing is saved to another step.
+- [x] Error case: given the step was deleted while its card was open, when the card closes, then nothing fails.
 - [ ] Each new test was seen to fail before the fix (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
