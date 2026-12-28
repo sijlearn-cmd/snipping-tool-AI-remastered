@@ -286,10 +286,10 @@ Input: [live app check, 2026-12-28](../APP_CHECK_2026-12-28.md) (bugs B1-B8 and 
 
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
-| [ ] | [122 A missing screenshot never deletes its caption and notes](122-missing-screenshot-keeps-step.md) | M | — | — |
-| [ ] | [124 A failed capture never leaves SnapDoc hidden](124-capture-error-restores-window.md) | S | — | — |
+| [x] done | [122 A missing screenshot never deletes its caption and notes](122-missing-screenshot-keeps-step.md) | M | — | — |
+| [x] done | [124 A failed capture never leaves SnapDoc hidden](124-capture-error-restores-window.md) | S | — | — |
 | [ ] | [127 Long PDF headers and footers stay on the page](127-pdf-long-header-footer.md) | S | — | — |
-| [ ] | [131 ADR 0007: PDF text in any language](131-adr-pdf-fonts.md) | S | — | — |
+| [x] done | [131 ADR 0007: PDF text in any language](131-adr-pdf-fonts.md) | S | — | — |
 | [ ] | [123 Replacing a screenshot clears a crop that no longer fits](123-replace-image-clears-crop.md) | S | 122 | — |
 | [ ] | [125 A screenshot deleted while open raises no errors](125-missing-file-while-open.md) | S | 122 | — |
 | [ ] | [126 The Blocked button is never cut off](126-blocked-button-fits.md) | S | — | — |
@@ -306,7 +306,7 @@ Left for Round 15: paste / drag-and-drop images, faster step list, undo for crop
 | | Card | Size | Depends on | Roadmap item |
 |---|---|---|---|---|
 | [x] done | [40 Smooth (anti-aliased) lines, arrows and circles](40-smooth-marks.md) | S | — | — (bug: jagged marks in preview and exports) |
-| [ ] | [132 A PDF never shows one screenshot in place of another](132-pdf-same-layout-pictures.md) | S | — (before 127: same files) | — (bug: wrong evidence in PDF reports) |
+| [x] done | [132 A PDF never shows one screenshot in place of another](132-pdf-same-layout-pictures.md) | S | — (before 127: same files) | — (bug: wrong evidence in PDF reports) |
 
 ## Dependency list
 - **Marks:** 05 → 06 → 07 → 09 (also needs 08) → 10 (also needs 06), 11.

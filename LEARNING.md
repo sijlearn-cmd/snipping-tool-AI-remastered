@@ -598,6 +598,23 @@ Two reports writing to one `images/` folder silently overwrote each other. Name 
 belongs to, delete only files your program certainly made, and percent-encode names in links (a space
 becomes `%20`) so they still work.
 
+## 136. Keeping data you can't show (card 122)
+The app saves by writing the whole list of steps again, so anything left out of the list when
+loading is deleted at the next save. Now a step whose picture is missing is set aside exactly as it
+was read, remembers which steps came before it, and is slotted back in when the file is written.
+The general rule: when a program can't use some data, it should pass it through, not drop it.
+
+## 137. Cleaning up after any error (card 124)
+The app hides its window before a screenshot, so every way out of that step has to show it again. The old code only expected our own `CaptureError`; any other error skipped the "show the window" line and left the app invisible and "busy". At a point like this it is right to catch every `Exception`: log the full details for the developer (`log.error(..., exc_info=error)`), show the tester one plain sentence, and undo what was half done (the window, the busy flag, any overlay already on screen). Keep the `try` block small: handing the finished image to the rest of the app happens after it, so a bug there is not reported as a failed capture.
+
+## 138. Fonts, glyphs and shaping (card 131)
+A font only has pictures (glyphs) for some letters; a missing one prints as a box. Nepali also needs *shaping*: letters join and swap places, so a program (HarfBuzz) must pick the right glyphs first. Text copied out of a PDF can look right while the page is wrong, so check the rendered page as an image.
+
+## 139. Naming data by its content (card 132)
+The PDF stores each picture once by naming it with a hash (a short fingerprint) of its content. The fingerprint
+must cover everything that changes how the picture looks: with a colour palette, the pixels are only colour
+numbers, so leaving the palette out gave two different pictures the same name.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
