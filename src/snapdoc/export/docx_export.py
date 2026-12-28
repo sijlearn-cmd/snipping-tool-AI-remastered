@@ -5,12 +5,11 @@ from __future__ import annotations
 from PIL import Image
 
 from snapdoc.export.common import (
-    fit_image,
+    fit_step_image,
     logo_file,
     prepared_images,
     resolve_template,
     status_color,
-    status_lines_height_in,
     step_heading,
     step_notes,
     step_pages,
@@ -94,10 +93,21 @@ def _add_step(doc, number, step, image, t, s, image_box, new_page):
         p.runs[0].font.size = Pt(9)
         p.runs[0].font.color.rgb = _rgb(t.muted)
     with Image.open(image) as im:
-        box = (image_box[0], image_box[1] - status_lines_height_in(step))
-        w_in, h_in = fit_image(im.size, box, t.max_upscale)
+        w_in, h_in, _ = fit_step_image(step, im.size, image_box, t.max_upscale)
     doc.add_picture(image, width=Inches(w_in), height=Inches(h_in))
     doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def _page_groups(steps, images, t, s, image_box) -> list[list[int]]:
+    """`step_pages`, except that a pair is split when either step needs a page of its own."""
+    groups = []
+    for group in step_pages(len(steps), s.steps_per_page):
+        own_page = []
+        for i in group:
+            with Image.open(images[i]) as im:
+                own_page.append(fit_step_image(steps[i], im.size, image_box, t.max_upscale)[2])
+        groups += [[i] for i in group] if any(own_page) else [group]
+    return groups
 
 
 def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTemplate, out_path: str) -> str:
@@ -142,15 +152,16 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
     # Title block (on its own first page when a cover page is asked for)
     add_title_block(doc, s, t, steps, logo, content_w)
 
-    pages = step_pages(len(steps), s.steps_per_page)
+    # Steps: one or two per page (steps_per_page)
+    if s.steps_per_page == 2:  # each half page keeps its own 1.6 in for heading + timestamp
+        half_h = (content_h - extra - 2 * 1.6 - t.pair_gap_in) / 2
+        image_box = (image_box[0], half_h)
+    pages = _page_groups(steps, images, t, s, image_box)
     add_contents(doc, s, t, [step_heading(i + 1, st) for i, st in enumerate(steps)], pages, content_w)
     if s.table_of_contents and steps:
         enable_update_fields(doc)
 
-    # Steps: one or two per page (steps_per_page); the first heading of each page breaks the page
-    if s.steps_per_page == 2:  # each half page keeps its own 1.6 in for heading + timestamp
-        half_h = (content_h - extra - 2 * 1.6 - t.pair_gap_in) / 2
-        image_box = (image_box[0], half_h)
+    # The first heading of each page breaks the page
     for page in pages:
         for pos, idx in enumerate(page):
             _add_step(doc, idx + 1, steps[idx], images[idx], t, s, image_box, new_page=pos == 0)

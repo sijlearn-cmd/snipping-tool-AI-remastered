@@ -2,10 +2,12 @@
 
 import re
 
+import pdfplumber
 import pytest
 from pypdf import PdfReader
 
 from snapdoc.export import export, export_pdf
+from snapdoc.export.common import status_lines_height_in
 from snapdoc.model import Step
 
 
@@ -297,3 +299,95 @@ def test_contents_off_unchanged(tmp_path, sample_steps, settings):
     assert len(pdf.pages) == 1 + len(sample_steps)
     assert "Contents" not in pdf.pages[1].extract_text()
     assert f"Page {len(pdf.pages)} of {len(pdf.pages)}" in pdf.pages[-1].extract_text()
+
+
+# --- long Expected / Actual notes (card 121) ---------------------------------------
+LONG_NOTE = " ".join(f"w{i:04d}" for i in range(834))  # about 5,000 characters
+SHORT_LINES = "\n".join(f"line{i:02d}" for i in range(60))
+
+
+def _noted(make_png, settings, per_page, note, size=(1600, 900)):
+    settings.steps_per_page = per_page
+    steps = _steps(make_png, 2, size=size)
+    steps[0].extra.update(status="fail", actual=note)
+    return steps
+
+
+def _pictures(pdf):
+    """(width, height) in inches of every drawn picture, signed as in its drawing matrix."""
+    drawn = []
+
+    def grab(op, args, cm, tm):
+        if op == b"Do":
+            drawn.append((cm[0] / 72, cm[3] / 72))
+
+    for page in pdf.pages:
+        page.extract_text(visitor_operand_before=grab)
+    return drawn
+
+
+def _assert_readable(path, per_page):
+    """Both pictures are upright, at least the smallest readable height, on the page, over no text."""
+    min_h = 2.5 if per_page == 1 else 1.25
+    pictures = _pictures(PdfReader(str(path)))
+    assert len(pictures) == 2
+    for width, height in pictures:
+        assert width > 0 and height >= min_h
+    with pdfplumber.open(str(path)) as doc:
+        for page in doc.pages:
+            for im in page.images:
+                assert im["top"] >= 0 and im["bottom"] <= page.height
+                over = [
+                    w["text"]
+                    for w in page.extract_words()
+                    if w["x0"] < im["x1"]
+                    and w["x1"] > im["x0"]
+                    and w["top"] < im["bottom"] - 0.5
+                    and w["bottom"] > im["top"] + 0.5
+                ]
+                assert not over, over
+
+
+def _all_text(pdf):
+    return "\n".join(p.extract_text() for p in pdf.pages)
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_long_note_exports_in_full(tmp_path, make_png, settings, per_page):
+    pdf = _build(tmp_path, _noted(make_png, settings, per_page, LONG_NOTE), settings)
+    text = _all_text(pdf)
+    assert not [w for w in LONG_NOTE.split() if w not in text]
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_long_note_image_is_readable(tmp_path, make_png, settings, per_page):
+    _build(tmp_path, _noted(make_png, settings, per_page, LONG_NOTE), settings)
+    _assert_readable(tmp_path / "report.pdf", per_page)
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_long_note_image_not_flipped(tmp_path, make_png, settings, per_page):
+    pdf = _build(tmp_path, _noted(make_png, settings, per_page, LONG_NOTE), settings)
+    assert all(width > 0 and height > 0 for width, height in _pictures(pdf))
+
+
+@pytest.mark.parametrize("per_page", [1, 2])
+def test_many_short_lines_note(tmp_path, make_png, settings, per_page):
+    steps = _noted(make_png, settings, per_page, SHORT_LINES)
+    assert status_lines_height_in(steps[0]) >= 0.3 * 60  # line breaks count, not only characters
+    pdf = _build(tmp_path, steps, settings)
+    lines = _all_text(pdf).splitlines()
+    assert all(f"line{i:02d}" in lines for i in range(1, 60))  # each on its own line, as typed
+    _assert_readable(tmp_path / "report.pdf", per_page)
+
+
+@pytest.mark.parametrize(("per_page", "height"), [(1, 6.6), (2, 1.875)])
+def test_short_notes_layout_unchanged(tmp_path, make_png, settings, per_page, height):
+    """Regression guard: the sizes and page count below are what 0.3.0 produces."""
+    settings.steps_per_page = per_page
+    steps = _steps(make_png, 2, size=(400, 4000))
+    for st in steps:
+        st.extra.update(status="fail", expected="E " * 50, actual="A " * 50)
+    pdf = _build(tmp_path, steps, settings)
+    assert len(pdf.pages) == (3 if per_page == 1 else 2)
+    assert [h for _, h in _pictures(pdf)] == pytest.approx([height, height], abs=0.01)
