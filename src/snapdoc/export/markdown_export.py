@@ -1,17 +1,20 @@
-"""Markdown export: a .md file plus an images/ folder next to it.
+"""Markdown export: a .md file plus its own images folder next to it.
 
 Markdown is plain text that GitHub, GitLab, Jira and most wikis show as a formatted
 page. Images can't live inside a .md file, so each step's screenshot is saved as
-images/step_01.png, ... and linked with a relative path: `![Step 1](images/step_01.png)`.
-Upload or commit the .md together with its images/ folder.
+step_01.png, ... in `<report name>_md_images/` (see images_folder.py) and linked with a
+relative path: `![Step 1](Login_md_images/step_01.png)`. Spaces and other special characters
+are percent-encoded in the link. Upload or commit the .md together with that folder.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 from snapdoc.export.common import (
     DEFAULT_TITLE,
@@ -21,10 +24,9 @@ from snapdoc.export.common import (
     step_notes,
     step_status,
 )
+from snapdoc.export.images_folder import clear_step_images, images_folder_name
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import ReportSettings, Step
-
-IMAGES_DIR = "images"
 
 
 def md_text(text: str) -> str:
@@ -70,17 +72,18 @@ def _result_lines(step: Step) -> list[str]:
 def export_markdown(
     steps: list[Step], settings: ReportSettings, out_path: str, template: ReportTemplate | None = None
 ) -> str:
-    """Write the .md file and its images/ folder. Returns out_path.
+    """Write the .md file and its images folder. Returns out_path.
 
     `template` is accepted so every exporter has the same signature; Markdown has no page
     layout or colours, so it isn't used.
     """
     s = settings
     out = Path(out_path)
-    img_dir = out.parent / IMAGES_DIR
+    folder = images_folder_name(out, "md")
+    img_dir = out.parent / folder
     img_dir.mkdir(parents=True, exist_ok=True)
-    for old in img_dir.glob("step_*.png"):  # drop screenshots from an earlier, longer export
-        old.unlink()
+    clear_step_images(img_dir)
+    link_dir = quote(os.fsencode(folder))  # a space or bracket would break the link
 
     lines: list[str] = []
     if s.header_text:
@@ -102,7 +105,7 @@ def export_markdown(
             lines += _result_lines(step)
             if s.show_timestamps and step.captured_at:
                 lines += [f"_Captured {md_text(step.captured_at)}_", ""]
-            lines += [f"![Step {i}]({IMAGES_DIR}/{name})", ""]
+            lines += [f"![Step {i}]({link_dir}/{name})", ""]
     if s.footer_text:
         lines += ["---", "", f"_{md_text(s.footer_text)}_", ""]
     out.write_text("\n".join(lines), encoding="utf-8")

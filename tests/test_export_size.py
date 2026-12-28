@@ -99,7 +99,9 @@ def test_marks_drawn_before_shrink(tmp_path):
 def test_markdown_and_json_keep_full_size(exporter, steps, tmp_path):
     out = tmp_path / "report.out"
     exporter(steps[:2], ReportSettings(image_quality="standard"), str(out))
-    for png in (tmp_path / "images").glob("step_*.png"):
+    pngs = list(tmp_path.glob("report.out_images_*/step_*.png"))
+    assert len(pngs) == 2
+    for png in pngs:
         with Image.open(png) as img:
             assert img.size == SIZE
 

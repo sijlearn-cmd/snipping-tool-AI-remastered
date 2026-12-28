@@ -1,9 +1,9 @@
-"""JSON export: a .json file plus an images/ folder next to it (ADR 0002, schema version 1).
+"""JSON export: a .json file plus its own images folder next to it (ADR 0002, schema version 1).
 
 For programs, not people: a team's scripts can read the steps, results and screenshots
 without parsing a document. Screenshots are saved already rendered (marks applied) as
-images/step_01.png, ...; marks appear only as a count, and no file paths, host name or
-user name are written.
+step_01.png, ... in `<report name>_json_images/`; marks appear only as a count, and no
+full file paths, host name or user name are written.
 """
 
 from __future__ import annotations
@@ -20,11 +20,11 @@ from snapdoc import __version__
 from snapdoc.env_info import env_rows
 from snapdoc.export.common import prepared_images as _prepared_images
 from snapdoc.export.common import step_heading, step_status
+from snapdoc.export.images_folder import clear_step_images, images_folder_name
 from snapdoc.export.templates import ReportTemplate
 from snapdoc.model import STEP_STATUSES, ReportSettings, Step
 
 SCHEMA_VERSION = 1
-IMAGES_DIR = "images"
 
 
 def _snake(label: str) -> str:
@@ -65,7 +65,7 @@ def _report(s: ReportSettings) -> dict[str, Any]:
     }
 
 
-def _step_dict(i: int, step: Step, s: ReportSettings) -> dict[str, Any]:
+def _step_dict(i: int, step: Step, s: ReportSettings, folder: str) -> dict[str, Any]:
     return {
         "number": i,
         "id": step.id,
@@ -76,14 +76,14 @@ def _step_dict(i: int, step: Step, s: ReportSettings) -> dict[str, Any]:
         "expected": _note(step, "expected"),
         "actual": _note(step, "actual"),
         "marks": len(step.annotations),
-        "image": f"{IMAGES_DIR}/step_{i:02d}.png",
+        "image": f"{folder}/step_{i:02d}.png",
     }
 
 
 def export_json(
     steps: list[Step], settings: ReportSettings, out_path: str, template: ReportTemplate | None = None
 ) -> str:
-    """Write the .json file and its images/ folder. Returns out_path.
+    """Write the .json file and its images folder. Returns out_path.
 
     `template` is accepted so every exporter has the same signature; only its id
     (`settings.template`) is written. The file is written to a temporary name and
@@ -92,12 +92,11 @@ def export_json(
     s = settings
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    img_dir = out.parent / IMAGES_DIR
+    folder = images_folder_name(out, "json")
+    img_dir = out.parent / folder
     if steps:
         img_dir.mkdir(exist_ok=True)
-    if img_dir.is_dir():
-        for old in img_dir.glob("step_*.png"):  # drop screenshots from an earlier, longer export
-            old.unlink()
+    clear_step_images(img_dir)
 
     data: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -111,7 +110,7 @@ def export_json(
     with _prepared_images(steps) as images:
         for i, (step, img) in enumerate(zip(steps, images, strict=True), 1):
             shutil.copyfile(img, img_dir / f"step_{i:02d}.png")
-            data["steps"].append(_step_dict(i, step, s))
+            data["steps"].append(_step_dict(i, step, s, folder))
 
     tmp = out.with_name(out.name + ".tmp")
     try:

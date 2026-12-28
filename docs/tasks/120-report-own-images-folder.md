@@ -17,13 +17,13 @@ size: M
 - Leave existing `images/` folders alone: older reports still link to them.
 
 ## Acceptance criteria
-- [ ] Given two Markdown reports with different names in one folder, then each report's links open its own screenshots.
-- [ ] Given a Markdown and a JSON report with the same name in one folder, then neither changes the other's pictures.
-- [ ] Given the same report exported again with fewer steps, then its extra old pictures are gone.
-- [ ] Given a user file such as `step_logo.png` in the pictures folder, or an old `images/` folder, then it is untouched.
-- [ ] Given a report name with spaces, brackets or non-English letters, then every Markdown link and JSON `image` path points to a real file.
-- [ ] Given the user guide and ADR 0002, then both describe the new folder.
-- [ ] Each new test was seen to fail before the fix (say so in the PR).
+- [x] Given two Markdown reports with different names in one folder, then each report's links open its own screenshots.
+- [x] Given a Markdown and a JSON report with the same name in one folder, then neither changes the other's pictures.
+- [x] Given the same report exported again with fewer steps, then its extra old pictures are gone.
+- [x] Given a user file such as `step_logo.png` in the pictures folder, or an old `images/` folder, then it is untouched.
+- [x] Given a report name with spaces, brackets or non-English letters, then every Markdown link and JSON `image` path points to a real file.
+- [x] Given the user guide and ADR 0002, then both describe the new folder.
+- [x] Each new test was seen to fail before the fix (say so in the PR).
 - [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read

@@ -232,7 +232,7 @@ def test_export_json_writes_file(monkeypatch, tmp_path, window):
     assert seen["filter"] == "JSON data (*.json)"
     saved = tmp_path / "report.json"
     assert saved.exists() and saved.stat().st_size > 0
-    assert (tmp_path / "images").is_dir()
+    assert (tmp_path / "report_json_images").is_dir()
 
 
 def test_export_json_without_steps_writes_nothing(monkeypatch, tmp_path, window):
