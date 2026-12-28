@@ -6,7 +6,8 @@ import pytest
 from PIL import Image
 
 from snapdoc.document import Document
-from snapdoc.imaging import Box, Resize
+from snapdoc.imaging import Box, Crop, Resize
+from snapdoc.imaging.operations import apply_all
 from snapdoc.model import ReportSettings
 
 
@@ -230,6 +231,31 @@ def test_replace_image_same_size_keeps_marks(doc):
     doc.add_annotation(s.id, Box(5, 5, 20, 20))
     doc.replace_image(s.id, Image.new("RGB", (40, 30), "blue"))
     assert len(s.annotations) == 1
+
+
+def test_replace_other_size_drops_crop(doc):
+    s = doc.steps[1]
+    doc.set_operations(s.id, [Crop(10, 10, 20, 15), Resize(max_width=1000)])
+    doc.set_status(s.id, "fail")
+    doc.set_note(s.id, "expected", "ok")
+    doc.set_note(s.id, "actual", "boom")
+    doc.replace_image(s.id, Image.new("RGB", (500, 400), "red"))
+    assert s.operations == [Resize(max_width=1000)]  # only the crop is tied to the old pixels
+    with Image.open(s.image_path) as im:
+        assert apply_all(im, s.operations).size == (500, 400)  # the whole new picture shows
+    assert s.caption == "b"
+    assert s.extra["status"] == "fail"
+    assert s.extra["expected"] == "ok" and s.extra["actual"] == "boom"
+    assert doc.index(s.id) == 1
+
+
+def test_replace_same_size_keeps_crop(doc):
+    s = doc.steps[0]
+    doc.set_operations(s.id, [Crop(5, 5, 20, 15)])
+    doc.add_annotation(s.id, Box(5, 5, 20, 20))
+    doc.replace_image(s.id, Image.new("RGB", (40, 30), "blue"))
+    assert s.operations == [Crop(5, 5, 20, 15)]
+    assert s.annotations == [Box(5, 5, 20, 20)]
 
 
 def test_duplicate_and_replace_survive_save_and_reopen(doc):

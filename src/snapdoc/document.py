@@ -19,7 +19,7 @@ from snapdoc.colours import normalise
 from snapdoc.history import History
 from snapdoc.imaging.annotations import Annotation, next_badge_number
 from snapdoc.imaging.hit import moved
-from snapdoc.imaging.operations import Operation
+from snapdoc.imaging.operations import Crop, Operation
 from snapdoc.model import CAPTION_SOURCE_KEY, STEP_NOTE_KEYS, STEP_STATUSES, ReportSettings, Step, new_id
 
 
@@ -99,7 +99,9 @@ class Document:
     def replace_image(self, step_id: str, img: Image.Image) -> None:
         """Swap the screenshot, keeping caption, status, notes and position.
 
-        Marks are cleared when the new image has a different size (their pixels no longer apply).
+        Marks and the crop are cleared when the new image has a different size (their pixels no
+        longer apply); a resize is only a size limit, so it stays. "Size" is that of the stored
+        screenshots, before any operation.
         The old PNG stays on disk as a backup, like removed steps.
         """
         step = self.get(step_id)
@@ -109,6 +111,7 @@ class Document:
         if not same_size:
             self.history.forget(step_id)
             step.annotations = []
+            step.operations = [op for op in step.operations if not isinstance(op, Crop)]
 
     def remove(self, step_ids: list[str]) -> None:
         """Remove steps from the report. Their PNG files stay on disk as a backup."""
