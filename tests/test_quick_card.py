@@ -2,14 +2,14 @@
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QEvent, QPointF, QSettings, Qt
+from PySide6.QtCore import QEvent, QObject, QPointF, QSettings, Qt, Signal
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtWidgets import QApplication
 
-from snapdoc import capture
-from snapdoc.geometry import MonitorInfo
+from snapdoc import capture, recorder, window_info
+from snapdoc.geometry import MonitorInfo, Rect
+from snapdoc.gui import capture_flow, quick_card
 from snapdoc.gui import main_window as mw
-from snapdoc.gui import quick_card
 
 
 @pytest.fixture
@@ -170,3 +170,105 @@ def test_activate_failure_still_closes(win, fake_user32, monkeypatch):
     card = capture_one(win)
     card.pass_btn.click()
     assert not card.isVisible()
+
+
+# ---------- card 117: the card never appears in a screenshot ----------
+MODES = ("full", "region", "repeat", "window")
+
+
+def visible_cards(win):
+    return [
+        x
+        for x in QApplication.topLevelWidgets()
+        if isinstance(x, quick_card.QuickCard) and x.w is win and x.isVisible()
+    ]
+
+
+@pytest.fixture
+def grabs(win, monkeypatch):
+    """Fake every screen grab; each entry is the number of cards visible when the screen was grabbed."""
+    seen = []
+
+    def shot(*_args):
+        seen.append(len(visible_cards(win)))
+        return Image.new("RGB", (40, 30), "white")
+
+    class FakeOverlay(QObject):
+        selected = Signal(object, object)
+        cancelled = Signal()
+
+        def start(self):
+            self.selected.emit(shot(), Rect(0, 0, 40, 30))
+
+    monkeypatch.setattr(capture_flow, "HIDE_DELAY_MS", 0)
+    monkeypatch.setattr(capture_flow, "RegionCapture", FakeOverlay)
+    monkeypatch.setattr(capture, "grab", shot)
+    monkeypatch.setattr(capture, "grab_rect", shot)
+    monkeypatch.setattr(window_info, "active_window", lambda: None)
+    win.qs.setValue(capture_flow.LAST_REGION_KEY, capture.rect_to_text(Rect(0, 0, 40, 30)))
+    return seen
+
+
+def run_capture(win, qtbot, mode):
+    with qtbot.waitSignal(win.capture_flow.captured):
+        win.capture_flow.start(mode)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_card_hidden_before_grab(win, qtbot, grabs, mode):
+    capture_one(win)
+    assert len(visible_cards(win)) == 1
+    run_capture(win, qtbot, mode)
+    assert grabs == [0]
+
+
+def test_new_card_after_second_capture(win, qtbot, grabs):
+    first = capture_one(win).step_id
+    run_capture(win, qtbot, "full")
+    assert grabs == [0]
+    assert visible_cards(win) == [win.quick_card]
+    assert win.quick_card.step_id == win.doc.steps[-1].id != first
+
+
+def test_card_closes_when_recording_starts(win, monkeypatch):
+    class FakeClicks:
+        def start(self, on_click):
+            pass
+
+        def stop(self):
+            pass
+
+    monkeypatch.setattr(recorder, "is_supported", lambda: True)
+    monkeypatch.setattr(win.recorder_flow, "source", FakeClicks())
+    capture_one(win)
+    win.recorder_flow.start()
+    assert win.recorder_flow.recording
+    assert visible_cards(win) == []
+    win.recorder_flow.stop()
+
+
+@pytest.mark.parametrize("refusal", ("busy", "blocked"))
+def test_refused_capture_keeps_card(win, monkeypatch, refusal):
+    card = capture_one(win)
+    if refusal == "busy":
+        win.capture_flow.busy = True
+    else:
+
+        def blocked(*_a, **_k):
+            raise capture.CaptureError("blocked")
+
+        monkeypatch.setattr(capture, "check_supported", blocked)
+        monkeypatch.setattr(capture_flow.QMessageBox, "warning", lambda *a, **k: None)
+    win.capture_flow.start("full")
+    assert visible_cards(win) == [card]
+
+
+def test_card_hidden_in_mini_mode(win, qtbot, grabs):
+    win.enter_mini()
+    capture_one(win)
+    run_capture(win, qtbot, "full")
+    assert grabs == [0]
+    qtbot.waitUntil(win.mini_bar.isVisible)
+    assert not win.isVisible()
+    assert visible_cards(win) == [win.quick_card]
+    win.leave_mini()
