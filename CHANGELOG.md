@@ -10,6 +10,16 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **Undo delete:** an "Undo delete" button on the step list puts deleted steps back where they were, with
+  caption, result, notes and marks. After a delete the next step is selected instead of the first.
+- **Multi-line results:** Expected and Actual now hold several lines, so a pasted error log keeps its line breaks in the app and in reports. The boxes start two lines high, grow to four, then scroll.
+- **PDF text in any language:** names and notes in Nepali, Hindi, Chinese, Polish, Czech, Vietnamese, Greek and
+  Cyrillic are now readable everywhere in a PDF report: title, captions, notes, contents page, header, footer and
+  watermark. PDFs now use the Noto Sans font, so line breaks may move a little. The app is about 16 MB bigger.
+- **Long watermarks fit:** a watermark wider than the page is made smaller, so it stays on one line inside the page.
+- **Letters SnapDoc can't draw** (such as Korean or Arabic) print as a white box, and the log names the script.
+- **Known limit:** Nepali looks right on the page, but searching or copying it from a PDF is unreliable.
+- **Export warns about missing screenshots:** if some steps have no screenshot file, Export now says how many will be left out and offers Export anyway or Cancel.
 - **A deleted screenshot no longer causes errors:** the preview names the missing file, copy, auto-fit and duplicate show a message, the caption and notes can still be edited, and Replace repairs the step. Replace keeps the marks and redaction boxes, removes the crop, and asks you to check the marks, as they may not line up with the new picture.
 - **Replace screenshot:** a crop on the old picture is now removed when the new one has a different size, so it isn't cut to a sliver.
 - **Blocked button stays on screen:** in a small window or a narrow step list, the Pass, Fail and Blocked buttons on each row get a little narrower instead of being cut off.

@@ -637,6 +637,23 @@ A search pattern can name one part of its match (here `value`), so `Password: x`
 ## 144. Files can disappear while a program runs (card 125)
 A step only remembers where its picture is saved, not the picture itself. Someone can delete that file while the app is open, so the app checks that it is there (or catches the "file not found" error) and shows a message instead of failing.
 
+## 145. Undo with a stack (card 128)
+Each delete is remembered in memory as a list of (position, step) and pushed on a stack (last in, first out).
+Undo takes the newest one off and inserts the steps at their old positions. Nothing is written to disk, so
+opening or starting a session begins with an empty stack.
+
+## 146. One-line and multi-line text boxes (card 129)
+In Qt, `QLineEdit` holds one line and `QPlainTextEdit` holds many. The new `NoteEdit` class builds on the
+caption box (inheritance) and overrides only what differs: its height, and that Enter and paste keep line
+breaks. `setTabChangesFocus(True)` makes Tab move to the next field instead of typing a tab.
+
+## 147. Fonts, glyphs and shaping (card 133)
+A *glyph* is one drawn shape in a font. In English one letter is one glyph, but in Nepali letters join and swap places,
+so "क् + ष" becomes one new shape. Working out the shapes is called *shaping*; the HarfBuzz library (`uharfbuzz`) does it,
+as it does in Chrome. No single font has every letter, so SnapDoc cuts text into *runs* and picks a font for each:
+Noto Sans for "Step 1", Noto Sans Devanagari for "नेपाली", Noto Sans SC for "中文". The test reads the drawn shapes back
+from the PDF, because text copied out of a shaped word is not reliable.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
