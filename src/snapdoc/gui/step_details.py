@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
+    QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -34,6 +34,8 @@ WIDTH_KEY = "layout/details_width"  # QSettings key, in px
 MAX_SHARE = 0.5  # a saved width above half the window is treated as stale (e.g. from a bigger screen)
 EMPTY_TEXT = "Capture a step to see its details"
 SOURCE_TEXT = "Written from your click \u2014 {kind} \u201c{name}\u201d"
+MIN_NOTE_LINES = 2  # our own choice: enough to show that the box takes more than one line
+MAX_NOTE_LINES = 4  # then it scrolls; two full boxes still fit a 1366x768 screen
 
 
 def usable_width(saved: object, window_width: int) -> int:
@@ -68,6 +70,19 @@ def _stack_report_fields(header: ReportHeader) -> None:
         field.setMinimumWidth(0)
         field.setMaximumWidth(16777215)
         form.addRow(label, field)
+
+
+class NoteEdit(CaptionEdit):
+    """An Expected / Actual box: CaptionEdit's growing and Tab handling, but line breaks are kept."""
+
+    def visible_lines(self) -> int:
+        return max(MIN_NOTE_LINES, min(MAX_NOTE_LINES, self._content_lines()))
+
+    def keyPressEvent(self, e) -> None:
+        QPlainTextEdit.keyPressEvent(self, e)  # Enter starts a new line
+
+    def insertFromMimeData(self, source) -> None:
+        QPlainTextEdit.insertFromMimeData(self, source)  # pasted logs keep their lines
 
 
 class StepDetails(QWidget):
@@ -136,10 +151,10 @@ class StepDetails(QWidget):
         chip_row.addStretch(1)
         block.addWidget(chips)
 
-        self.notes: dict[str, QLineEdit] = {}
+        self.notes: dict[str, NoteEdit] = {}
         for key in STEP_NOTE_KEYS:
             block.addWidget(self._section_label(f"{key.capitalize()} result"))
-            e = QLineEdit()
+            e = NoteEdit()
             e.setPlaceholderText(f"{key.capitalize()} result")
             e.textEdited.connect(lambda text, k=key: self.noteEdited.emit(k, text))
             block.addWidget(e)
