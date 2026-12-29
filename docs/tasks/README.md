@@ -294,10 +294,10 @@ Input: [live app check, 2026-12-28](../APP_CHECK_2026-12-28.md) (bugs B1-B8 and 
 | [x] done | [125 A screenshot deleted while open raises no errors](125-missing-file-while-open.md) | S | 122 | — |
 | [x] done | [126 The Blocked button is never cut off](126-blocked-button-fits.md) | S | — | — |
 | [x] done | [130 Better sensitive-data search](130-better-sensitive-search.md) | M | — | — |
-| [ ] | [128 Undo deleting a step](128-undo-delete-step.md) | M | 123, 125, 126 | — |
-| [ ] | [129 Multi-line Expected and Actual boxes](129-multiline-notes.md) | S | — | — |
-| [ ] | [133 PDF text in any language](133-pdf-any-language.md) | M | 127, 131 | — (bug) |
-| [ ] | [134 Export warns when steps with a missing screenshot are left out](134-export-warns-missing-screenshots.md) | S | 122 | — |
+| [x] done | [128 Undo deleting a step](128-undo-delete-step.md) | M | 123, 125, 126 | — |
+| [x] done | [129 Multi-line Expected and Actual boxes](129-multiline-notes.md) | S | — | — |
+| [x] done | [133 PDF text in any language](133-pdf-any-language.md) | M | 127, 131 | — (bug) |
+| [x] done | [134 Export warns when steps with a missing screenshot are left out](134-export-warns-missing-screenshots.md) | S | 122 | — |
 
 Parallel waves (no shared files inside a wave): **122, 124, 127, 131** → **123, 125, 126, 130** → **128, 129, 133, 134**.
 Why this order: the bugs that destroy evidence or lock up the app go first. 128 waits because it shares files with
