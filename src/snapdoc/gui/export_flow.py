@@ -127,6 +127,18 @@ def _ask_options(
     return chosen_kind
 
 
+def _confirm_left_out(parent: QWidget, count: int) -> bool:
+    """Warn that `count` steps with a missing screenshot won't be in the report. True = export anyway."""
+    steps = "1 step" if count == 1 else f"{count} steps"
+    reason = "its screenshot file is" if count == 1 else "their screenshot files are"
+    box = QMessageBox(QMessageBox.Warning, APP_NAME, "", parent=parent)
+    box.setText(f"{steps} will be left out of the report because {reason} missing.")
+    go = box.addButton("Export anyway", QMessageBox.AcceptRole)
+    box.setDefaultButton(box.addButton(QMessageBox.Cancel))
+    box.exec()
+    return box.clickedButton() is go
+
+
 def run_export(
     parent: QWidget,
     doc: Document,
@@ -144,6 +156,8 @@ def run_export(
     both (used to re-export to the same file). A successful export remembers the format."""
     if not doc.steps:
         QMessageBox.information(parent, APP_NAME, "Capture at least one screenshot first.")
+        return None
+    if doc.hidden and not _confirm_left_out(parent, len(doc.hidden)):
         return None
     if path is None:
         templates = templates or {doc.settings.template: template}
