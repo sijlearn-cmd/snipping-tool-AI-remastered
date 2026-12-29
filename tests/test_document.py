@@ -258,6 +258,17 @@ def test_replace_same_size_keeps_crop(doc):
     assert s.annotations == [Box(5, 5, 20, 20)]
 
 
+def test_replace_missing_file_keeps_marks_drops_crop(doc):
+    s = doc.steps[0]
+    doc.set_operations(s.id, [Crop(5, 5, 20, 15), Resize(max_width=1000)])
+    doc.add_annotation(s.id, Box(5, 5, 20, 20))
+    Path(s.image_path).unlink()
+    doc.replace_image(s.id, Image.new("RGB", (500, 400), "red"))
+    assert s.annotations == [Box(5, 5, 20, 20)]  # redactions are never dropped silently
+    assert s.operations == [Resize(max_width=1000)]  # a kept crop could cut the picture to a sliver
+    assert Path(s.image_path).is_file()
+
+
 def test_duplicate_and_replace_survive_save_and_reopen(doc):
     first = doc.steps[0]
     copy = doc.duplicate(first.id)

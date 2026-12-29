@@ -162,6 +162,7 @@ class StepFlow:
         )
         if not f:
             return
+        was_missing = not Path(step.image_path).is_file()
         try:
             with Image.open(f) as im:
                 self.w.doc.replace_image(step.id, im.convert("RGB"))
@@ -171,6 +172,13 @@ class StepFlow:
         self.refresh(step.id)
         self.w.editor.set_step(step)
         self.w.save_session()
+        if was_missing and step.annotations:  # old size unknown: the marks may not line up
+            QMessageBox.warning(
+                self.w,
+                APP_NAME,
+                "Check the marks and redaction boxes on this step. The old screenshot was missing, "
+                "so they may not line up with the new picture.",
+            )
 
     # ---------- auto-fit ----------
     def auto_fit(self) -> None:

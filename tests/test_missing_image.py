@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from snapdoc import ocr
 from snapdoc.gui import main_window as mw
+from snapdoc.imaging.annotations import Redact
 
 
 @pytest.fixture
@@ -88,6 +89,18 @@ def test_replace_repairs_missing_file(monkeypatch, tmp_path, window, messages):
     Image.new("RGB", (640, 480), "red").save(new)
     monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(new), ""))
     window.step_flow.replace_selected_image()
-    assert messages == []
+    assert messages == []  # no marks, nothing to check
     assert Path(gone.image_path).exists() and gone.caption == "gone"
     assert window.editor.preview.isVisible() and not window.editor.missing_label.isVisible()
+
+
+def test_replace_missing_file_with_marks_warns(monkeypatch, tmp_path, window, messages):
+    gone, _ = _two_steps_first_missing(window)
+    window.doc.add_annotation(gone.id, Redact(5, 5, 20, 20))
+    new = tmp_path / "new.png"
+    Image.new("RGB", (640, 480), "red").save(new)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(new), ""))
+    window.step_flow.replace_selected_image()
+    assert len(messages) == 1
+    assert "Check the marks and redaction boxes" in messages[0]
+    assert gone.annotations == [Redact(5, 5, 20, 20)]
