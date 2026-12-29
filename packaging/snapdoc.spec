@@ -33,6 +33,10 @@ if sys.platform == "win32":
 # Libraries that read their own template/font files at runtime. Without these, Word export
 # crashed in the packaged app ("default-header.xml not found"); `--self-test` catches this.
 datas = collect_data_files("docx") + collect_data_files("reportlab")
+# PDF text in any language (ADR 0007): the bundled fonts, and the library that joins Nepali letters.
+# ReportLab imports uharfbuzz in a try block and silently does without it, so name it here.
+datas += collect_data_files("snapdoc", includes=["fonts/*"])
+hidden += collect_submodules("uharfbuzz")
 # python-docx finds templates via "docx/parts/../templates", so the docx/parts folder must exist
 # on disk too: also copy python-docx's .py files next to the bundle ("pyz+py").
 collection_mode = {"docx": "pyz+py"}

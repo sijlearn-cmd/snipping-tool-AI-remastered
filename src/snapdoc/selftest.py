@@ -115,6 +115,23 @@ def check_uia(platform: str | None = None, element_module=None) -> str | None:
     return "UI Automation self-test passed: wrapper loaded"
 
 
+class PdfFontsSelfTestError(Exception):
+    """A PDF font or the shaping library is missing from this copy; the message says which."""
+
+
+def check_pdf_fonts() -> str:
+    """Prove the bundled PDF fonts and `uharfbuzz` are installed and work; return a pass line or raise.
+
+    Without `uharfbuzz` ReportLab draws Nepali unjoined and reports nothing, so it must be checked here.
+    """
+    from snapdoc.export import pdf_fonts
+
+    found = pdf_fonts.problems()
+    if found:
+        raise PdfFontsSelfTestError(f"PDF font self-test failed: {'; '.join(found)}")
+    return "PDF font self-test passed: 5 fonts loaded, Nepali letters join"
+
+
 def run(out_dir: str | Path, ocr_check: bool | None = None, opener=None) -> list[Path]:
     """Write sample.docx and sample.pdf into out_dir; returns their paths.
 
@@ -144,6 +161,7 @@ def run(out_dir: str | Path, ocr_check: bool | None = None, opener=None) -> list
         watermark_text="SAMPLE",
     )
     paths = [out / "sample.docx", out / "sample.pdf"]
+    print(check_pdf_fonts())
     export_docx(steps, s, str(paths[0]))
     export_pdf(steps, s, str(paths[1]))
     uia_line = check_uia()

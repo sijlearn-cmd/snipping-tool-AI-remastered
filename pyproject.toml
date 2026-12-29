@@ -17,7 +17,8 @@ dependencies = [
     "mss>=9.0",
     "Pillow>=10.0",
     "python-docx>=1.1",
-    "reportlab>=4.0",
+    "reportlab>=5.1.3",  # first version tested with text shaping (ADR 0007)
+    "uharfbuzz>=0.57",  # joins Nepali letters in the PDF export
     "pynput>=1.7",
     "comtypes>=1.4; sys_platform == 'win32'",
 ]
@@ -45,6 +46,9 @@ snapdoc-report = "snapdoc.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+snapdoc = ["fonts/*"]  # fonts embedded in PDF reports, with their licences
 
 [tool.setuptools.dynamic]
 version = { attr = "snapdoc.__version__" }

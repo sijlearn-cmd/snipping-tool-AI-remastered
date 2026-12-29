@@ -461,19 +461,32 @@ def test_same_picture_stored_once(tmp_path, settings, quality):
 LONG_TEXT = "Very long project title for the checkout and payment regression round " * 4
 
 
+def _decoded(page, font_key, raw):
+    """The text of one drawn string, read through its font's table from codes to letters."""
+    font = page["/Resources"]["/Font"][font_key]
+    if "/ToUnicode" not in font:
+        return raw.decode("cp1252")
+    table = re.findall(r"^<(\w\w)> <(\w{4})>$", font["/ToUnicode"].get_data().decode("latin-1"), re.M)
+    letters = {int(code, 16): chr(int(letter, 16)) for code, letter in table}
+    return "".join(letters[code] for code in raw)
+
+
 def _band_text(page, settings, band):
     """(text, left, right) of each string in the top ("header") or bottom ("footer") margin, in points."""
     t = resolve_template(settings, None)
     margin_top = t.margin_top_in * 72
     page_h = float(page.mediabox.height)
-    found = []
+    found, font_key = [], ""
 
     def grab(op, args, cm, tm):
+        nonlocal font_key
+        if op == b"Tf":
+            font_key = str(args[0])
         if op != b"Tj":
             return
         x, y = tm[4] * cm[0] + cm[4], tm[5] * cm[3] + cm[5]
         if (y > page_h - margin_top) if band == "header" else (y < margin_top):
-            text = getattr(args[0], "original_bytes", args[0]).decode("cp1252")
+            text = _decoded(page, font_key, args[0].original_bytes)
             found.append((text, x, x + stringWidth(text, t.font_pdf, 8.5)))
 
     page.extract_text(visitor_operand_before=grab)
@@ -555,3 +568,74 @@ def test_short_header_footer_unchanged(tmp_path, sample_steps, settings):
         logo_left, logo_right = _logo_edges(page)
         assert logo_left == pytest.approx(left, abs=0.01)
         assert logo_right - logo_left == pytest.approx(2 * t.logo_height_in * 72, abs=0.1)
+
+
+# --- any language: header, logo and watermark (card 133) ----------------------------
+LONG_NEPALI = "नेपाली परीक्षण राष्ट्रिय कार्यक्रम " * 8
+
+
+def _drawn_strings(page):
+    """(x, y, how far it runs right, how far it runs up) in points, for each string drawn in a big font."""
+    found, size = [], 0.0
+
+    def grab(op, args, cm, tm):
+        nonlocal size
+        if op == b"Tf":
+            size = float(args[1])
+        elif op in (b"Tj", b"TJ"):
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            found.append((x, y, cm[0] * size, cm[1] * size, size))
+
+    page.extract_text(visitor_operand_before=grab)
+    return found
+
+
+@pytest.mark.parametrize("text", [LONG_NEPALI, "中文测试报告" * 20, "Zażółć gęślą jaźń " * 10])
+def test_long_header_any_language_clear_of_logo(tmp_path, sample_steps, settings, text):
+    settings.logo_path = _logo(tmp_path)
+    settings.header_text = text
+    settings.footer_text = text
+    pdf = _build(tmp_path, sample_steps, settings)
+    page = pdf.pages[1]
+    left, right = _side_margins(page, settings)
+    _, logo_right = _logo_edges(page)
+    top = float(page.mediabox.height) - resolve_template(settings, None).margin_top_in * 72
+    header = [s for s in _drawn_strings(page) if s[1] > top]
+    footer = [s for s in _drawn_strings(page) if s[1] < 60]
+    assert header and footer
+    assert len({round(y, 1) for _, y, *_ in header}) == 1  # one line
+    assert logo_right < min(x for x, *_ in header) < logo_right + 40  # as long as it can be
+    assert min(x for x, *_ in footer) >= left - 0.01
+    assert max(x for x, *_ in header + footer) <= right + 0.01
+
+
+@pytest.mark.parametrize("template_id", ["standard", "landscape"])
+@pytest.mark.parametrize(
+    "text",
+    ["CONFIDENTIAL – INTERNAL USE ONLY – DO NOT SHARE", "MMMMMMMMMMMMMM", LONG_NEPALI, "中文测试报告" * 5],
+    ids=["latin", "wide-word", "nepali", "chinese"],
+)
+def test_wide_watermark_is_one_line_inside_the_page(tmp_path, settings, text, template_id):
+    settings.watermark_on = True
+    settings.watermark_text = text
+    settings.template = template_id
+    page = _build(tmp_path, [], settings).pages[0]
+    big = [s for s in _drawn_strings(page) if s[3] > 0]  # turned text = the watermark
+    assert big
+    assert len({round(y - x, 0) for x, y, *_ in big}) == 1  # all on one 45 degree line
+    from snapdoc.export.pdf_fonts import ReportFonts
+
+    x, y, _, up, size = big[0]
+    along = up / size * ReportFonts("NotoSans").width(" ".join(text.split()), size, bold=True)
+    above, below = 0.95 * up, 0.3 * up  # how far letters reach over and under their line
+    width, height = float(page.mediabox.width), float(page.mediabox.height)
+    assert x - above >= 10 and y - below >= 10
+    assert x + along + below <= width - 10 and y + along + above <= height - 10
+    assert along > min(width, height) * 0.75  # shrunk only as much as it has to be
+
+
+def test_short_watermark_keeps_its_size(tmp_path, settings):
+    settings.watermark_on = True
+    page = _build(tmp_path, [], settings).pages[0]
+    assert [size for _, _, _, up, size in _drawn_strings(page) if up > 0] == [80]

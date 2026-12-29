@@ -10,17 +10,17 @@ size: M
 It touches more files than the usual four, because the fonts, the package and the installer must change together.
 
 ## Acceptance criteria
-- [ ] Given Polish, Czech, Nepali and Chinese text in the title, captions, notes, info table, contents page, header, footer and watermark, when I export a PDF, then every letter is readable in each place. The rendered pages were looked at, not only checked by tests.
-- [ ] Given the 9 test words in ADR 0007, when they are drawn, then a test finds the shaped glyphs in the PDF (not extracted text), and it fails if shaping is off.
-- [ ] Given bold text in Nepali, then it uses the bold Devanagari font.
-- [ ] Given a long header and a logo, then they don't overlap; a long watermark stays on one line.
-- [ ] Given a watermark wider than the page, then it stays inside the page (reported during card 127, not reproduced).
-- [ ] Given a user template with `font_pdf` set to Helvetica or Times-Roman, then it still works and missing letters come from the bundled fonts.
-- [ ] Given Korean text, then the export succeeds and the log names the script, never the text.
+- [x] Given Polish, Czech, Nepali and Chinese text in the title, captions, notes, info table, contents page, header, footer and watermark, when I export a PDF, then every letter is readable in each place. The rendered pages were looked at, not only checked by tests.
+- [x] Given the 9 test words in ADR 0007, when they are drawn, then a test finds the shaped glyphs in the PDF (not extracted text), and it fails if shaping is off.
+- [x] Given bold text in Nepali, then it uses the bold Devanagari font.
+- [x] Given a long header and a logo, then they don't overlap; a long watermark stays on one line.
+- [x] Given a watermark wider than the page, then it stays inside the page (reported during card 127, not reproduced).
+- [x] Given a user template with `font_pdf` set to Helvetica or Times-Roman, then it still works and missing letters come from the bundled fonts.
+- [x] Given Korean text, then the export succeeds and the log names the script, never the text.
 - [ ] Given the packaged Windows app, when `--self-test` runs, then it fails if a font or `uharfbuzz` is missing.
-- [ ] Given `src/snapdoc/fonts/`, then each font has its licence, and the static SC font's source, how it was made and its SHA-256 are recorded; a test checks the hash.
+- [x] Given `src/snapdoc/fonts/`, then each font has its licence, and the static SC font's source, how it was made and its SHA-256 are recorded; a test checks the hash.
 - [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
