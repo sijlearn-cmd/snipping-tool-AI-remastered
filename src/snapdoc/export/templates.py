@@ -38,7 +38,7 @@ class ReportTemplate:
     status_fail: str = "#C62828"  # FAIL label (red)
     status_blocked: str = "#B26A00"  # BLOCKED label (amber)
     font_docx: str = "Calibri"
-    font_pdf: str = "Helvetica"
+    font_pdf: str = "NotoSans"  # or "Helvetica", "Times-Roman", "Courier"; missing letters use Noto fonts
     max_upscale: float = 1.5  # small screenshots are enlarged at most this much (keeps them sharp)
     logo: str = ""  # path to a logo image; relative paths in a user JSON resolve against its folder
     logo_height_in: float = 0.5  # logo in the page header

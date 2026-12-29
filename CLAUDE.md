@@ -19,6 +19,7 @@ exact file lists, are in `docs/ARCHITECTURE.md`; read the matching recipe before
 | Mark palettes, colour names, width presets, recent colours, contrast (no Qt) | `src/snapdoc/colours.py` (`COLOUR_NAMES`, `palette_for`, `uses_width`, `WIDTH_PRESETS`, `width_label`, `contrast_ratio`) |
 | Report templates (page size, margins, colours) | `src/snapdoc/export/templates.py` |
 | Word / PDF / HTML / Markdown export, shared helpers | `src/snapdoc/export/docx_export.py`, `pdf_export.py`, `html_export.py`, `markdown_export.py`, `common.py` |
+| PDF fonts: which font has each letter, Nepali shaping, one-line text (header, footer, watermark) | `src/snapdoc/export/pdf_fonts.py`, font files + sources in `src/snapdoc/fonts/` (ADR 0007) |
 | Toolbar icons (QPainter, 20 px grid, tinted from theme) / mark-up tool glyphs / report environment details (no Qt) | `gui/icons.py` / `gui/tool_icons.py` / `src/snapdoc/env_info.py` |
 | Mark-up row (`TOOL_KEYS` letter keys, `TOOL_GROUPS`) / colour chip + width menu / colour pop-over (`Swatch`) | `gui/markup_bar.py` / `gui/colour_bar.py` / `gui/colour_popover.py` |
 | Screen grab, OS permission errors, DPI math | `src/snapdoc/capture.py`, `geometry.py` |
@@ -102,6 +103,12 @@ Gotchas:
 - `smooth.py` scales number fields in `GEOMETRY_FIELDS` and lists of points in `POINT_FIELDS` (e.g. `Marker.points`):
   a new mark with a point list must be added to `POINT_FIELDS` or it is drawn unscaled (no guard test; `test_marker_points_scaled` covers `Marker` only).
 - Recorder captions: `RecorderFlow._on_click` starts `element_info.element_at` on a `QThreadPool` worker per click (token in `_pending`); the step is added when the grab and lookup are ready or at `recorder.LOOKUP_DEADLINE_MS` (900). Check boxes are asked again at 0.5 s (`recorder.look_up_element`). Never use the window title.
+- PDF text: never use a plain `Paragraph`, `drawString` or `stringWidth` for typed text; use `ReportFonts.paragraph` /
+  `markup` / `draw_line` / `width`, or letters outside Western Europe go missing. ReportLab shapes a whole word with its
+  first font, so `TextParagraph` shapes each font's part itself. After wrapping, `getPlainText()` returns shaped
+  characters: use `TextParagraph.plain`. Letters no font has print as a box and log one warning with the script names only.
+- Changing a font file needs its new SHA-256 in `src/snapdoc/fonts/SOURCES.md` (a test compares them). The Chinese font
+  is over the pre-commit limit of 1 MB per new file, so replacing it locally needs `SKIP=check-added-large-files`.
 - The all-steps sensitive-data search is wired in `gui/redaction_wiring.py` (steps, goto, `allRedactionsAccepted`).
 
 ## Playbook settings
