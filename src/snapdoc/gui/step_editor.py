@@ -6,6 +6,8 @@ the main window applies them to the Document.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PIL import ImageDraw
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -121,6 +123,11 @@ class StepEditor(QWidget):
         self.redaction_flow.redactionsAccepted.connect(self.annotationsAdded)
         lay.addWidget(self.redaction_flow.bar)
         lay.addWidget(self.preview, 1)
+        self.missing_label = QLabel("")  # takes the preview's place when the PNG is gone
+        self.missing_label.setAlignment(Qt.AlignCenter)
+        self.missing_label.setWordWrap(True)
+        set_role(self.missing_label, "caption")
+        lay.addWidget(self.missing_label, 1)
         self.info = QLabel("")
         set_role(self.info, "caption")
         lay.addLayout(self._zoom_bar())
@@ -225,6 +232,7 @@ class StepEditor(QWidget):
             self._cancel_text()  # an unfinished label belongs to the old step
             self.redaction_flow.drop()  # so do proposed redactions
         self.step = step
+        self._show_missing(None)
         enabled = step is not None
         widgets = (
             self.clear_btn,
@@ -251,6 +259,20 @@ class StepEditor(QWidget):
         self.refresh()
         self.preview.fit()  # a new step always starts at Fit
 
+    def _show_missing(self, name: str | None) -> None:
+        """Say that screenshot file `name` is missing and switch the image tools off; None = all fine.
+
+        Caption, result and notes stay editable: they live in `details`, not here.
+        """
+        found = name is None
+        self.missing_label.setText(
+            "" if found else f"The screenshot file is missing:\n{name}\n\nUse Replace to pick an image."
+        )
+        self.missing_label.setVisible(not found)
+        self.preview.setVisible(found)
+        # The whole row, so that a finished search can't switch its own button back on.
+        self.markup_bar.setEnabled(found)
+
     def set_position(self, index: int | None, total: int) -> None:
         """Tell the heading which step this is ("Step 2 of 5"); index is 0-based."""
         self.header.set_position(index, total)
@@ -260,7 +282,17 @@ class StepEditor(QWidget):
         if self.step is None:
             return
         # Operations (e.g. resize) are left out here so mouse positions map 1:1 to screenshot pixels.
-        img = render_step(self.step, apply_operations=False)
+        try:
+            img = render_step(self.step, apply_operations=False)
+        except FileNotFoundError:  # deleted while SnapDoc is open
+            self._show_missing(Path(self.step.image_path).name)
+            self.preview.set_pixmap(None)
+            self.preview.set_marks([])
+            self.info.setText("")
+            for b in self.zoom_buttons.values():
+                b.setEnabled(False)
+            return
+        self._show_missing(None)
         crop = next((op for op in self.step.operations if isinstance(op, Crop)), None)
         if crop is not None:  # show the crop as a dashed frame; the report gets only that area
             img = _with_crop_frame(img, crop)

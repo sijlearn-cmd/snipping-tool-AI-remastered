@@ -9,11 +9,13 @@ size: S
 **Why:** Bug B8, reproduced: selecting, copying or auto-fitting that step raises `FileNotFoundError`.
 
 ## Acceptance criteria
-- [ ] Given the file is gone, when the step is selected, then the preview says the screenshot file is missing and names it.
-- [ ] Given the file is gone, when the tester copies, auto-fits, replaces or duplicates it, then a message appears and nothing crashes. Replace still works, so the step can be repaired.
-- [ ] Given the file is gone, then its caption and notes can still be edited.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given the file is gone, when the step is selected, then the preview says the screenshot file is missing and names it.
+- [x] Given the file is gone, when the tester copies, auto-fits or duplicates it, then a message appears and nothing crashes.
+- [x] Given the file is gone, when the tester replaces it, then nothing crashes and the step is repaired: marks are kept (so redactions aren't silently dropped) and the crop is removed (a kept crop could cut the new picture to a sliver).
+- [x] Given the file is gone and the step has marks, when it is replaced, then a message tells the tester to check the marks and redaction boxes (a different-sized picture can leave a box in the wrong place).
+- [x] Given the file is gone, then its caption and notes can still be edited.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
@@ -21,14 +23,18 @@ size: S
 - src/snapdoc/gui/step_flow.py
 - tests/test_step_editor.py
 - tests/conftest.py
+- src/snapdoc/document.py (`replace_image`)
+- tests/test_document.py (the replace tests)
 
 ## Files to change
 - src/snapdoc/gui/step_editor.py
 - src/snapdoc/gui/step_flow.py
 - tests/test_missing_image.py (new)
+- src/snapdoc/document.py (added with the owner's approval)
+- tests/test_document.py (added with the owner's approval)
 
 ## Tests to add
-- `test_select_missing_file`, `test_actions_on_missing_file` (copy, auto-fit, duplicate), `test_replace_repairs_missing_file`.
+- `test_select_missing_file`, `test_actions_on_missing_file` (copy, auto-fit, duplicate), `test_replace_repairs_missing_file`, `test_replace_missing_file_with_marks_warns`, `test_replace_missing_file_keeps_marks_drops_crop`.
 
 ## Ready-to-paste prompt
 ```

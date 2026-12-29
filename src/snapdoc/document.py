@@ -103,15 +103,22 @@ class Document:
         longer apply); a resize is only a size limit, so it stays. "Size" is that of the stored
         screenshots, before any operation.
         The old PNG stays on disk as a backup, like removed steps.
+        If the old PNG is gone, its size is unknown: the marks are kept, so a redaction is never
+        dropped silently, and the crop is cleared, so it can't cut the new picture to a sliver.
         """
         step = self.get(step_id)
-        with Image.open(step.image_path) as old:
-            same_size = old.size == img.size
+        try:
+            with Image.open(step.image_path) as old:
+                old_size = old.size
+        except FileNotFoundError:
+            old_size = None
         step.image_path = str(session.save_image(self.folder, img))
-        if not same_size:
+        if old_size == img.size:
+            return
+        step.operations = [op for op in step.operations if not isinstance(op, Crop)]
+        if old_size is not None:
             self.history.forget(step_id)
             step.annotations = []
-            step.operations = [op for op in step.operations if not isinstance(op, Crop)]
 
     def remove(self, step_ids: list[str]) -> None:
         """Remove steps from the report. Their PNG files stay on disk as a backup."""
