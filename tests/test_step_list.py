@@ -7,12 +7,13 @@ import json
 import pytest
 from PIL import Image
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtWidgets import QApplication, QToolButton
+from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
 
 from snapdoc import capture, session
 from snapdoc.gui import main_window as mw
 from snapdoc.gui import theme
 from snapdoc.gui.step_list import StepListPanel
+from snapdoc.imaging import Box
 from snapdoc.model import Step
 
 
@@ -370,3 +371,88 @@ def test_letter_keys_ignored_in_caption(window, make_png, qtbot):
     window.editor.caption.setFocus()
     qtbot.keyClick(window.editor.caption, Qt.Key_P)
     assert window.doc.steps[0].extra.get("status", "") == ""
+
+
+# ---------- card 128: undo deleting a step ----------
+def _add_steps(window, captions="abc"):
+    for c in captions:
+        window.add_image(Image.new("RGB", (50, 50)), caption=c)
+
+
+def _captions(window):
+    return [s.caption for s in window.doc.steps]
+
+
+def _select(window, *rows):
+    lst = window.steps_panel.list
+    lst.setCurrentRow(rows[0])
+    for row in rows[1:]:
+        lst.item(row).setSelected(True)
+
+
+def test_undo_delete_button(window):
+    _add_steps(window)
+    panel = window.steps_panel
+    assert not panel.undo_btn.isVisible()
+    sid = window.doc.ids()[1]
+    window.doc.set_status(sid, "fail")
+    window.doc.set_note(sid, "actual", "boom")
+    window.doc.add_annotation(sid, Box(1, 2, 3, 4))
+    _select(window, 1)
+    panel.buttons["delete"].click()
+    assert _captions(window) == ["a", "c"]
+    assert panel.undo_btn.isVisible() and panel.undo_btn.text() == "Undo delete"
+    panel.undo_btn.click()
+    assert _captions(window) == ["a", "b", "c"]
+    step = window.doc.get(sid)
+    assert step.extra == {"status": "fail", "actual": "boom"}
+    assert step.annotations == [Box(1, 2, 3, 4)]
+    assert panel.current_id() == sid
+    assert not panel.undo_btn.isVisible()
+    saved = json.loads((window.doc.folder / session.SESSION_FILE).read_text())
+    assert [s["caption"] for s in saved["steps"]] == ["a", "b", "c"]
+
+
+def test_undo_restores_several_steps_in_order(window, monkeypatch):
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: asked.append(a[2]) or QMessageBox.Yes)
+    _add_steps(window, "abcd")
+    _select(window, 2, 0)
+    window.steps_panel.buttons["delete"].click()
+    assert asked == ["Remove 2 steps?"]
+    assert _captions(window) == ["b", "d"]
+    window.steps_panel.undo_btn.click()
+    assert _captions(window) == ["a", "b", "c", "d"]
+
+
+@pytest.mark.parametrize(
+    "rows, selected",
+    [((0,), "b"), ((1,), "c"), ((3,), "c"), ((1, 2), "d"), ((3, 2), "b")],
+)
+def test_selection_after_delete(window, monkeypatch, rows, selected):
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.Yes)
+    _add_steps(window, "abcd")
+    _select(window, *rows)
+    window.steps_panel.buttons["delete"].click()
+    assert window.doc.get(window.steps_panel.current_id()).caption == selected
+
+
+def test_selection_kept_when_another_step_is_deleted(window):
+    _add_steps(window)
+    _select(window, 2)
+    window.step_flow.delete_steps([window.doc.ids()[0]])
+    assert window.doc.get(window.steps_panel.current_id()).caption == "c"
+
+
+@pytest.mark.parametrize("how", ["new", "open"])
+def test_undo_cleared_on_new_session(window, how):
+    _add_steps(window)
+    first = window.doc.folder
+    _select(window, 0)
+    window.steps_panel.buttons["delete"].click()
+    assert window.steps_panel.undo_btn.isVisible()
+    if how == "new":
+        window.sessions.new()
+    else:
+        window.sessions.load(first)
+    assert not window.steps_panel.undo_btn.isVisible()

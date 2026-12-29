@@ -338,3 +338,25 @@ def test_duplicate_copies_caption_source(tmp_path):
     assert d.caption_source(twin.id) == SOURCE
     d.set_caption(twin.id, "other")
     assert d.caption_source(step.id) == SOURCE  # a deep copy, not shared
+
+
+def test_restore_removed_steps(doc):
+    a, b, c = doc.ids()
+    doc.set_status(b, "fail")
+    doc.set_note(b, "actual", "boom")
+    doc.add_annotation(b, Box(1, 2, 3, 4))
+    assert not doc.can_restore
+    assert doc.restore_removed() == []
+    doc.remove([b])
+    doc.remove([c, a])  # one batch, given out of order
+    assert doc.steps == [] and doc.can_restore
+    assert doc.restore_removed() == [a, c]  # latest delete first
+    assert captions(doc) == ["a", "c"]
+    assert doc.restore_removed() == [b]
+    assert captions(doc) == ["a", "b", "c"]
+    step = doc.get(b)
+    assert step.extra == {"status": "fail", "actual": "boom"}
+    assert step.annotations == [Box(1, 2, 3, 4)]
+    assert not doc.can_restore
+    doc.remove(["nope"])
+    assert not doc.can_restore
