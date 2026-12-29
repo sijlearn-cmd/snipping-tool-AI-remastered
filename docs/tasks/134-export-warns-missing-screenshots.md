@@ -9,11 +9,12 @@ size: S
 **Why:** Reported while doing card 122. Steps whose screenshot file is missing are kept in the session but not exported, and only the open-session message says so.
 
 ## Acceptance criteria
-- [ ] Given hidden steps, when the tester exports, then a message says how many steps will be left out and offers Export anyway or Cancel.
-- [ ] Given Cancel, then no file is written.
-- [ ] Given no hidden steps, then no new message appears.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given hidden steps, when the tester exports, then a message says how many steps will be left out and offers Export anyway or Cancel.
+- [x] Given Cancel, then no file is written.
+- [x] Given no hidden steps, then no new message appears.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+  (The no-warning test guards existing behaviour, so it was seen to fail against an always-warn version of the change.)
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md
