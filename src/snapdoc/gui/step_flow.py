@@ -58,6 +58,7 @@ class StepFlow:
         w.steps_panel.currentChanged.connect(self.on_current_changed)
         w.steps_panel.orderChanged.connect(self.on_order_changed)
         w.steps_panel.deleteRequested.connect(self.delete_steps)
+        w.steps_panel.undoDeleteRequested.connect(self.undo_delete)
         w.steps_panel.copyImageRequested.connect(self.copy_image)
         w.steps_panel.copyCaptionRequested.connect(self.copy_caption)
         w.steps_panel.copyTextRequested.connect(self.copy_text)
@@ -80,6 +81,7 @@ class StepFlow:
         """Redraw the step list (keeping or moving the selection) and the window title."""
         w = self.w
         w.steps_panel.set_steps(w.doc.steps, current or w.steps_panel.current_id())
+        w.steps_panel.set_undo_available(w.doc.can_restore)  # a newly opened session has none
         w.update_title()
         self.show_position(w.steps_panel.current_id())
 
@@ -228,9 +230,25 @@ class StepFlow:
         w = self.w
         if len(ids) > 1 and QMessageBox.question(w, APP_NAME, f"Remove {len(ids)} steps?") != QMessageBox.Yes:
             return
+        target = self._selection_after_delete(ids)
         w.doc.remove(ids)  # image files stay on disk as a backup
-        self.refresh()
+        self.refresh(target)
         w.save_session()
+
+    def _selection_after_delete(self, ids: list[str]) -> str | None:
+        """The current step if it stays, else the next one that does, else the previous one."""
+        current = self.w.steps_panel.current_id()
+        if not current:
+            return None
+        order = self.w.doc.ids()
+        i = order.index(current)
+        return next((s for s in order[i:] + order[:i][::-1] if s not in ids), None)
+
+    def undo_delete(self) -> None:
+        """Put the last deleted step(s) back and select the first of them."""
+        if restored := self.w.doc.restore_removed():
+            self.refresh(restored[0])
+            self.w.save_session()
 
     def copy_image(self) -> None:
         """Put the current step's image, with marks and operations, on the clipboard."""
