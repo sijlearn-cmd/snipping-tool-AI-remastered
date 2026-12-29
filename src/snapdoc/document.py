@@ -31,6 +31,8 @@ class Document:
         self.missing_files: list[str] = []
         self.hidden: list[session.HiddenStep] = []  # screenshot missing: not shown, still saved
         self.history = History()  # undo/redo of marks; in memory only
+        # one batch of (old position, step) per delete, newest last; in memory only
+        self._removed: list[list[tuple[int, Step]]] = []
 
     # ---------- creating / opening / saving ----------
     @classmethod
@@ -123,9 +125,25 @@ class Document:
     def remove(self, step_ids: list[str]) -> None:
         """Remove steps from the report. Their PNG files stay on disk as a backup."""
         drop = set(step_ids)
+        batch = [(i, s) for i, s in enumerate(self.steps) if s.id in drop]
+        if batch:
+            self._removed.append(batch)
         self.steps = [s for s in self.steps if s.id not in drop]
         for step_id in drop:
             self.history.forget(step_id)
+
+    @property
+    def can_restore(self) -> bool:
+        return bool(self._removed)
+
+    def restore_removed(self) -> list[str]:
+        """Put the last removed steps back at their old positions. Returns their ids ([] if none)."""
+        if not self._removed:
+            return []
+        batch = self._removed.pop()
+        for i, step in batch:  # ascending, so each old position is right again
+            self.steps.insert(i, step)
+        return [step.id for _, step in batch]
 
     def move(self, step_id: str, delta: int) -> bool:
         """Move a step up (delta<0) or down. Returns False if it is already at the edge."""

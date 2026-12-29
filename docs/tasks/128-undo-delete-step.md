@@ -9,13 +9,13 @@ size: M
 **Why:** Bug B4, reproduced: one step deletes with no confirmation and no undo, and the selection jumps to step 1. Undo is preferred over a confirmation box (our own choice; a common best practice in UI design).
 
 ## Acceptance criteria
-- [ ] Given a deleted step, then an "Undo delete" button shows on the step list; clicking it puts the step back at its old position with caption, result, notes and marks.
-- [ ] Given several steps deleted together, then one click restores them all in order.
-- [ ] Given a delete, then the selection moves to the next step (or the previous one at the end).
-- [ ] Given another session is opened or a new one started, then the button is gone.
-- [ ] Given a delete of several steps, then the confirmation question still appears, as today.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given a deleted step, then an "Undo delete" button shows on the step list; clicking it puts the step back at its old position with caption, result, notes and marks.
+- [x] Given several steps deleted together, then one click restores them all in order.
+- [x] Given a delete, then the selection moves to the next step (or the previous one at the end).
+- [x] Given another session is opened or a new one started, then the button is gone.
+- [x] Given a delete of several steps, then the confirmation question still appears, as today.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QPushButton,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -221,6 +222,7 @@ class StepListPanel(QWidget):
     currentChanged = Signal(object)  # step id, or None when nothing is selected
     orderChanged = Signal(list)  # all step ids in the new order
     deleteRequested = Signal(list)  # ids of the selected steps
+    undoDeleteRequested = Signal()  # put the last deleted step(s) back
     copyImageRequested = Signal()  # copy the current step's marked-up image
     copyCaptionRequested = Signal()  # copy the current step's caption text
     copyTextRequested = Signal()  # read the text off the current step's image and copy it
@@ -247,6 +249,11 @@ class StepListPanel(QWidget):
         self.list.statusRequested.connect(self.statusRequested)
         self.list.dropped.connect(lambda: self.orderChanged.emit(self.ids()))
         lay.addWidget(self.list)
+        self.undo_btn = QPushButton("Undo delete")
+        self.undo_btn.setToolTip("Put the last deleted step(s) back")
+        self.undo_btn.clicked.connect(self.undoDeleteRequested)
+        self.undo_btn.hide()
+        lay.addWidget(self.undo_btn)
         sc = QShortcut(QKeySequence.Delete, self.list, activated=self.request_delete)
         sc.setContext(Qt.WidgetShortcut)  # only when the list has focus
         cp = QShortcut(QKeySequence.Copy, self.list, activated=self.copyImageRequested.emit)
@@ -341,6 +348,9 @@ class StepListPanel(QWidget):
         ids = self.selected_ids() or ([self.current_id()] if self.current_id() else [])
         if ids:
             self.deleteRequested.emit(ids)
+
+    def set_undo_available(self, available: bool) -> None:
+        self.undo_btn.setVisible(available)
 
     def set_steps(self, steps: list[Step], current: str | None = None) -> None:
         """Rebuild the list (thumbnails are cached by Qt, so this stays fast)."""
