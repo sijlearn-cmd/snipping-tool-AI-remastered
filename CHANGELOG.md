@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
   into `gui/step_flow.py` (211 lines left in main_window, no behaviour change).
 
 ### Added
+- **A deleted screenshot no longer causes errors:** the preview names the missing file, copy, auto-fit and duplicate show a message, the caption and notes can still be edited, and Replace repairs the step. Replace keeps the marks and redaction boxes, removes the crop, and asks you to check the marks, as they may not line up with the new picture.
 - **Replace screenshot:** a crop on the old picture is now removed when the new one has a different size, so it isn't cut to a sliver.
 - **Blocked button stays on screen:** in a small window or a narrow step list, the Pass, Fail and Blocked buttons on each row get a little narrower instead of being cut off.
 - **Long PDF headers and footers fit the page:** a long title, header or footer is now shortened with "…"; the page number and the logo stay fully visible.
