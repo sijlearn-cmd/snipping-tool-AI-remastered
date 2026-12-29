@@ -8,6 +8,7 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QToolBar, QToolButton, QWidget
 
 from snapdoc import capture
+from snapdoc.document import Document
 from snapdoc.geometry import MonitorInfo
 from snapdoc.gui import export_dialog, export_flow
 from snapdoc.gui import main_window as mw
@@ -287,3 +288,63 @@ def test_no_steps_no_dialog(window, save_to, dialog):
     window.export("pdf")
     assert dialog["opened"] == 0
     assert save_to == []
+
+
+# ---------- card 134: warn before leaving out steps with a missing screenshot ----------
+@pytest.fixture
+def warning_box(monkeypatch):
+    """Stand-in for the warning's exec(): records it and clicks the button named in `answer`."""
+    state = {"answer": "Export anyway", "seen": []}
+
+    def fake_exec(self):
+        buttons = {b.text(): b for b in self.buttons()}
+        state["seen"].append((self.text(), sorted(buttons)))
+        buttons[state["answer"]].click()
+        return 0
+
+    monkeypatch.setattr(QMessageBox, "exec", fake_exec)
+    return state
+
+
+def _hide_steps(window, tmp_path, count):
+    """Give the window's document `count` steps whose screenshot file has gone missing."""
+    other = Document.new(tmp_path / "other")
+    for _ in range(count):
+        other.add_image(Image.new("RGB", (20, 20), "white"))
+    other.save()
+    for png in other.folder.rglob("*.png"):
+        png.unlink()
+    window.doc.hidden = Document.open(other.folder).hidden
+    assert len(window.doc.hidden) == count
+
+
+@pytest.mark.parametrize(
+    ("count", "wording"), [(1, "1 step will be left out"), (2, "2 steps will be left out")]
+)
+def test_export_warns_about_hidden_steps(window, save_to, warning_box, tmp_path, count, wording):
+    _with_step(window)
+    _hide_steps(window, tmp_path, count)
+    window.export("pdf")
+    [(text, buttons)] = warning_box["seen"]
+    assert wording in text
+    assert buttons == ["Cancel", "Export anyway"]
+    assert (tmp_path / "out.pdf").exists()
+
+
+def test_export_cancelled_writes_nothing(window, qs, save_to, dialog, warning_box, tmp_path):
+    _with_step(window)
+    _hide_steps(window, tmp_path, 1)
+    warning_box["answer"] = "Cancel"
+    window.export("pdf")
+    assert len(warning_box["seen"]) == 1
+    assert dialog["opened"] == 0
+    assert save_to == []
+    assert not (tmp_path / "out.pdf").exists()
+    assert qs.value("export/last_format") is None
+
+
+def test_no_warning_without_hidden_steps(window, save_to, warning_box, tmp_path):
+    _with_step(window)
+    window.export("pdf")
+    assert warning_box["seen"] == []
+    assert (tmp_path / "out.pdf").exists()
