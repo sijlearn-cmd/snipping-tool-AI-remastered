@@ -9,11 +9,11 @@ size: S
 **Why:** Bug B2, reproduced: `Document.replace_image` clears marks but keeps `operations`; a 500 x 400 picture became 1 x 1 pixel.
 
 ## Acceptance criteria
-- [ ] Given a cropped step, when its image is replaced by one of another size, then the crop is removed and the whole new picture shows.
-- [ ] Given a replacement of the same size, then crop and marks stay.
-- [ ] Given another size, then caption, result, notes and position stay.
+- [x] Given a cropped step, when its image is replaced by one of another size, then the crop is removed and the whole new picture shows.
+- [x] Given a replacement of the same size, then crop and marks stay.
+- [x] Given another size, then caption, result, notes and position stay.
 - [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

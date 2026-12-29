@@ -288,12 +288,12 @@ Input: [live app check, 2026-12-28](../APP_CHECK_2026-12-28.md) (bugs B1-B8 and 
 |---|---|---|---|---|
 | [x] done | [122 A missing screenshot never deletes its caption and notes](122-missing-screenshot-keeps-step.md) | M | — | — |
 | [x] done | [124 A failed capture never leaves SnapDoc hidden](124-capture-error-restores-window.md) | S | — | — |
-| [ ] | [127 Long PDF headers and footers stay on the page](127-pdf-long-header-footer.md) | S | — | — |
+| [x] done | [127 Long PDF headers and footers stay on the page](127-pdf-long-header-footer.md) | S | — | — |
 | [x] done | [131 ADR 0007: PDF text in any language](131-adr-pdf-fonts.md) | S | — | — |
-| [ ] | [123 Replacing a screenshot clears a crop that no longer fits](123-replace-image-clears-crop.md) | S | 122 | — |
+| [x] done | [123 Replacing a screenshot clears a crop that no longer fits](123-replace-image-clears-crop.md) | S | 122 | — |
 | [ ] | [125 A screenshot deleted while open raises no errors](125-missing-file-while-open.md) | S | 122 | — |
-| [ ] | [126 The Blocked button is never cut off](126-blocked-button-fits.md) | S | — | — |
-| [ ] | [130 Better sensitive-data search](130-better-sensitive-search.md) | M | — | — |
+| [x] done | [126 The Blocked button is never cut off](126-blocked-button-fits.md) | S | — | — |
+| [x] done | [130 Better sensitive-data search](130-better-sensitive-search.md) | M | — | — |
 | [ ] | [128 Undo deleting a step](128-undo-delete-step.md) | M | 123, 125, 126 | — |
 | [ ] | [129 Multi-line Expected and Actual boxes](129-multiline-notes.md) | S | — | — |
 | [ ] | [133 PDF text in any language](133-pdf-any-language.md) | M | 127, 131 | — (bug) |

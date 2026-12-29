@@ -49,6 +49,8 @@ RESULT_BUTTON_HEIGHT = 28  # px; WCAG 2.2 SC 2.5.8 asks for at least 24 x 24
 # (status, label, width) of the result buttons on each row, left to right
 RESULT_BUTTONS = (("pass", "✓ Pass", 64), ("fail", "✕ Fail", 56), ("blocked", "–", 32))
 RESULT_GAP = 6
+NARROW_RESULT_GAP = 4  # used, with narrower buttons, when a row can't hold them at full width
+MIN_RESULT_WIDTH = 24  # WCAG 2.2 SC 2.5.8
 STATUS_KEYS = {Qt.Key_P: "pass", Qt.Key_F: "fail", Qt.Key_B: "blocked", Qt.Key_0: ""}  # list focus only
 STATUS_ROLE = Qt.UserRole + 2  # the step's result ("pass" / "fail" / "blocked" / ""), for the edge bar
 EDGE_WIDTH = 3  # px; the result colour bar on the row's left edge
@@ -80,13 +82,24 @@ def _with_dot(thumb: QPixmap, status: str) -> QPixmap:
 
 
 def row_button_rects(row: QRect) -> dict[str, QRect]:
-    """Where the Pass / Fail / Blocked buttons sit in a row's rectangle (bottom, beside the thumbnail)."""
+    """Where the Pass / Fail / Blocked buttons sit in a row's rectangle (bottom, beside the thumbnail).
+
+    In a row too narrow for the full widths, all three shrink in proportion so none is cut off.
+    """
     x = row.left() + THUMB.width() + 14
     y = row.bottom() - 3 - RESULT_BUTTON_HEIGHT
+    room = row.right() + 1 - x
+    full = sum(width for _status, _label, width in RESULT_BUTTONS)
+    gaps = len(RESULT_BUTTONS) - 1
+    gap, scale = RESULT_GAP, 1.0
+    if room < full + gaps * RESULT_GAP:
+        gap = NARROW_RESULT_GAP
+        scale = min(1.0, (room - gaps * gap) / full)
     out: dict[str, QRect] = {}
     for status, _label, width in RESULT_BUTTONS:
+        width = max(MIN_RESULT_WIDTH, int(width * scale))
         out[status] = QRect(x, y, width, RESULT_BUTTON_HEIGHT)
-        x += width + RESULT_GAP
+        x += width + gap
     return out
 
 

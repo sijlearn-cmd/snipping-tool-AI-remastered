@@ -151,6 +151,22 @@ def _bold(font: str) -> str:
     return {"Times-Roman": "Times-Bold"}.get(font, f"{font}-Bold")  # reportlab's built-in font names
 
 
+def _fit(text: str, font: str, size: float, width: float) -> str:
+    """`text`, or as much of its start as fits in `width` points with "…" after it."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    if stringWidth(text, font, size) <= width:
+        return text
+    keep, too_long = 0, len(text)
+    while too_long - keep > 1:  # binary search for the longest start that fits
+        mid = (keep + too_long) // 2
+        if stringWidth(text[:mid] + "…", font, size) <= width:
+            keep = mid
+        else:
+            too_long = mid
+    return text[:keep].rstrip() + "…"
+
+
 def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTemplate, out_path: str) -> str:
     from reportlab.lib import colors
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -214,26 +230,34 @@ def _build(steps: list[Step], images: list[str], s: ReportSettings, t: ReportTem
             self.setFont(t.font_pdf, 8.5)
             self.setFillColor(colors.HexColor(t.muted))
             header_y = page_h - margin_top * 0.6
-            header = s.header_text or s.title
-            self.drawRightString(page_w - margin, header_y, header)
             line_y = header_y - 0.07 * inch
+            line_w = page_w - 2 * margin
+            header_room = line_w
+            if logo:
+                height_in = min(t.logo_height_in, (page_h - line_y) / inch - 0.05)  # stay on the page
+                # a long header leaves the logo its own width, up to a quarter of the line
+                kept_w, _ = logo_size_in(logo_px, height_in, line_w / inch / 4)
+                header_room -= (kept_w + 0.2) * inch
+            header = _fit(s.header_text or s.title, t.font_pdf, 8.5, header_room)
+            self.drawRightString(page_w - margin, header_y, header)
             self.setStrokeColor(colors.HexColor(t.table_border))
             self.line(margin, line_y, page_w - margin, line_y)
             if logo:
                 text_w = self.stringWidth(header, t.font_pdf, 8.5)
-                room_in = (page_w - 2 * margin - text_w) / inch - 0.2  # never run into the header text
-                height_in = min(t.logo_height_in, (page_h - line_y) / inch - 0.05)  # stay on the page
+                room_in = (line_w - text_w) / inch - 0.2  # never run into the header text
                 lw, lh = logo_size_in(logo_px, height_in, max(room_in, 0.1))
                 self.drawImage(
                     str(logo), margin, line_y + 0.04 * inch, lw * inch, lh * inch,
                     preserveAspectRatio=True, mask="auto",
                 )  # fmt: skip
-            parts = []
-            if s.footer_text:
-                parts.append(s.footer_text)
+            footer, number, gap = s.footer_text, "", "    |    "
+            footer_room = line_w
             if s.page_numbers:
-                parts.append(f"Page {self._pageNumber} of {total}")  # type: ignore[attr-defined]
-            self.drawCentredString(page_w / 2, margin_top * 0.55, "    |    ".join(parts))
+                number = f"Page {self._pageNumber} of {total}"  # type: ignore[attr-defined]
+                # measured with the widest number, so every page cuts the footer at the same place
+                footer_room -= self.stringWidth(f"{gap}Page {total} of {total}", t.font_pdf, 8.5)
+            footer = _fit(footer, t.font_pdf, 8.5, footer_room)
+            self.drawCentredString(page_w / 2, margin_top * 0.55, gap.join(p for p in (footer, number) if p))
             self.restoreState()
 
     styles = getSampleStyleSheet()
