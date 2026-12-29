@@ -634,6 +634,9 @@ In the page header and footer, a PDF draws text exactly where it is told, even p
 ## 143. Redact the value, keep the label (card 130)
 A search pattern can name one part of its match (here `value`), so `Password: x` blacks out only `x` and the report still says what was hidden. Where two patterns overlap, the earlier one in the list wins, so whole secrets are listed first. A search like this is a helper, not a guarantee: the tester still reviews the screenshot.
 
+## 144. Files can disappear while a program runs (card 125)
+A step only remembers where its picture is saved, not the picture itself. Someone can delete that file while the app is open, so the app checks that it is there (or catches the "file not found" error) and shows a message instead of failing.
+
 ## Principles followed
 - **Single responsibility**: each module has one job (`capture.py` grabs pixels, `session.py`
   saves, `export/` writes documents, `gui/` shows things). Small files are also cheaper for an AI
