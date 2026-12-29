@@ -9,13 +9,13 @@ size: S
 **Why:** Both are one-line fields today. Card 121 already made long, multi-line notes safe in reports.
 
 ## Acceptance criteria
-- [ ] Given pasted text with line breaks, then the box keeps them, saves them and they show in the report.
-- [ ] Given the cursor is in a box, when Tab is pressed, then focus moves on (no tab character).
-- [ ] Given the cursor is in a box, then letter keys type text and pick no mark-up tool.
-- [ ] Given a short note, then the box is about two lines high and grows to a limit, then scrolls.
-- [ ] Given an existing session, then its notes show unchanged.
-- [ ] Each new test was seen to fail before the change (say so in the PR).
-- [ ] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
+- [x] Given pasted text with line breaks, then the box keeps them, saves them and they show in the report.
+- [x] Given the cursor is in a box, when Tab is pressed, then focus moves on (no tab character).
+- [x] Given the cursor is in a box, then letter keys type text and pick no mark-up tool.
+- [x] Given a short note, then the box is about two lines high and grows to a limit, then scrolls.
+- [x] Given an existing session, then its notes show unchanged.
+- [x] Each new test was seen to fail before the change (say so in the PR).
+- [x] ruff, ruff format, mypy (`--python-version 3.12` here), pytest pass.
 
 ## Files to read
 - CLAUDE.md

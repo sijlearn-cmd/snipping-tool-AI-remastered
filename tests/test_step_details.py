@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from PIL import Image
-from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtCore import QMimeData, QSettings, Qt
+from PySide6.QtWidgets import QApplication, QMessageBox
 
+from snapdoc import session
+from snapdoc.export.html_export import export_html
 from snapdoc.gui import main_window as mw
 from snapdoc.gui import step_details
 from snapdoc.gui.step_details import DEFAULT_WIDTH, WIDTH_KEY
@@ -138,3 +142,87 @@ def test_source_box_contrast_dark():
     from snapdoc.gui.theme import DARK
 
     assert contrast_ratio(DARK["muted"], DARK["panel"]) >= 4.5  # the box uses the "caption" role (muted)
+
+
+# --- multi-line Expected / Actual boxes (card 129) ---------------------------------
+
+LOG = "Traceback (most recent call last):\n  File app.py, line 3\nKeyError: 'total'"
+
+
+def _paste(box, text):
+    data = QMimeData()
+    data.setText(text)
+    box.insertFromMimeData(data)
+
+
+def test_note_keeps_line_breaks(qtbot, window, tmp_path):
+    _add_step(window)
+    box = window.editor.notes["actual"]
+    _paste(box, LOG)
+    assert box.text() == LOG
+    assert window.doc.steps[0].extra["actual"] == LOG
+
+    def saved():
+        data = json.loads((window.doc.folder / session.SESSION_FILE).read_text())
+        assert data["steps"][0]["extra"].get("actual") == LOG
+
+    qtbot.waitUntil(saved, timeout=3000)
+    out = tmp_path / "report.html"
+    export_html(window.doc.steps, window.doc.settings, str(out))
+    page = out.read_text(encoding="utf-8")
+    assert "Traceback (most recent call last):<br>" in page and "KeyError" in page
+
+
+def test_tab_leaves_note(qtbot, window):
+    _add_step(window)
+    box = window.editor.notes["expected"]
+    box.setFocus()
+    qtbot.keyClicks(box, "first")
+    qtbot.keyClick(box, Qt.Key_Return)
+    qtbot.keyClicks(box, "second")
+    qtbot.keyClick(box, Qt.Key_Tab)
+    assert QApplication.focusWidget() not in (box, None)
+    assert box.text() == "first\nsecond"  # no tab character
+    assert window.doc.steps[0].extra["expected"] == "first\nsecond"
+
+
+def test_note_letter_keys_type_text(qtbot, window):
+    _add_step(window)
+    box = window.editor.notes["expected"]
+    box.setFocus()
+    qtbot.keyClicks(box, "box")
+    qtbot.keyClick(box, Qt.Key_Return)
+    qtbot.keyClicks(box, "arrow")
+    assert box.text() == "box\narrow"
+    assert window.editor.active_tool() is None
+
+
+def test_note_height_grows_to_limit(qtbot, window):
+    _add_step(window)
+    box = window.editor.notes["actual"]
+    two_lines = box.height()
+    line = box.fontMetrics().lineSpacing()
+    assert 2 * line <= two_lines < 3 * line + 16
+    box.setText("one line")
+    assert box.height() == two_lines
+    box.setText("1\n2\n3")
+    assert box.height() == two_lines + line
+    box.setText("\n".join(str(i) for i in range(40)))
+    limit = box.height()
+    assert limit == two_lines + (step_details.MAX_NOTE_LINES - 2) * line
+    qtbot.waitUntil(lambda: box.verticalScrollBar().maximum() > 0)  # past the limit it scrolls
+    box.setText("word " * 100)  # one long line wraps and grows too
+    qtbot.waitUntil(lambda: box.height() > two_lines)
+    box.setText("")
+    assert box.height() == two_lines
+
+
+def test_existing_notes_show_unchanged(window):
+    _add_step(window)
+    step = window.doc.steps[0]
+    step.extra.update(expected="Total is 10", actual=LOG)
+    window.editor.set_step(step)
+    assert window.editor.notes["expected"].text() == "Total is 10"
+    assert window.editor.notes["actual"].text() == LOG
+    assert window.editor.notes["actual"].document().blockCount() == 3  # shown line by line
+    assert step.extra == {"expected": "Total is 10", "actual": LOG}  # showing a note does not rewrite it
