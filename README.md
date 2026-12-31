@@ -2,6 +2,18 @@
 
 Capture screenshots step by step while you walk through a flow, reorder and caption them, then export a clean **Word (.docx)** or **PDF** report with header, footer, page numbers and an optional watermark.
 
+## How it works
+
+```mermaid
+flowchart LR
+    A["Capture<br/>full screen, region,<br/>window or recorded clicks"] --> B["Edit steps<br/>caption, mark up,<br/>redact, reorder"]
+    B --> C["Export report"]
+    C --> D["Word / PDF / HTML"]
+    C --> E["Markdown / JSON"]
+    A -. saves automatically .-> S[("Session<br/>on your PC")]
+    B -. saves automatically .-> S
+```
+
 ## Features
 
 - Full-screen (**F9**) and region (**F10**) capture, with global hotkeys that work while SnapDoc is minimized
