@@ -76,7 +76,7 @@ jobs:
           "SNAPDOC_OCR_DIR=$env:RUNNER_TEMP\snapdoc-ocr" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Cache the text-recognition pack
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/snapdoc-ocr
           key: ${{ env.OCR_CACHE_KEY }}
